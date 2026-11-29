@@ -60,7 +60,7 @@
 Módulo nacal: Notación Asociativa para un curso de Álgebra Lineal (NAcAL).
 """
 
-__version__ = "0.5.8"
+__version__ = "0.5.9"
 __author__  = "Marcos Bujosa"
 __name__    = "nacal"
 
@@ -4069,7 +4069,7 @@ Capítulo\nbsp{}[[*~Sistemas~ obtenidos tras algunos procedimientos específicos
 def __pow__(self,n):
     """Calcula la n-ésima potencia de una Matrix"""
     if not isinstance(n,int): raise ValueError('La potencia no es un entero')
-    if not self.es_cuadrada():  raise ValueError('Matrix no es cuadrada')
+    if not self.es_cuadrada():  raise ValueError(error_no_cuadrada(self))
 
     M = self if n else I(self.n)
     for i in range(1,abs(n)):
@@ -4086,7 +4086,7 @@ def __pow__(self,n):
 
 def det(self, sust=[]):
     """Calculo del determinate mediante la expansión de Laplace"""
-    if not self.es_cuadrada(): raise ValueError('Matrix no cuadrada')
+    if not self.es_cuadrada(): raise ValueError(error_no_cuadrada(self))
                                                                
     def cof(self,f,c):
         """Cofactor de la fila f y columna c"""
@@ -4145,12 +4145,12 @@ pre-escalonadas no tienen columnas nulas. En caso contrario se dice que es singu
 
 def es_singular(self):
     if not self.es_cuadrada():
-        raise ValueError('La matriz no es cuadrada')
+        raise ValueError(error_no_cuadrada(self))
     return self.rango()<self.n
   
 def es_invertible(self):
     if not self.es_cuadrada():
-        raise ValueError('La matriz no es cuadrada')
+        raise ValueError(error_no_cuadrada(self))
     return self.rango()==self.n
   
 #+END_SRC
@@ -4196,7 +4196,7 @@ def inversa(self, rep=0, sust=[], repsust=0):
     if sust:
         return InvMat(self, rep, sust, repsust)
     if not self.es_cuadrada():
-        raise ValueError('Matrix no cuadrada')
+        raise ValueError(error_no_cuadrada(self))
     
     pasos = self.elim(2).elim(20).elim(10).pasos
     TrF = pasos[0]
@@ -4207,7 +4207,7 @@ def inversa(self, rep=0, sust=[], repsust=0):
         display(Math(tex))
 
     if self.es_singular():
-        raise ValueError('Matrix es singular')
+        raise ValueError(error_singular(self))
 
     Inversa = I(self.n) & T(TrC)
     Inversa.pasos = pasos
@@ -4326,7 +4326,7 @@ except ValueError as error:
 #+END_SRC
 
 #+RESULTS:
-=Matrix es singular=
+=La matriz es singular: no tiene inversa (su rango es 1 y su orden es 2)=
 
 
 ***** Cálculo del determinante
@@ -4336,7 +4336,7 @@ except ValueError as error:
 
 def determinante(self, rep = False, sust = []):
     """Calculo del determinate mediante eliminación"""
-    if not self.es_cuadrada(): raise ValueError('Matrix no cuadrada')
+    if not self.es_cuadrada(): raise ValueError(error_no_cuadrada(self))
     
     return Determinante(self.subs(sust),rep).valor
                        
@@ -4415,7 +4415,7 @@ def espectro_correcto(A, L):
     return False if p!=1 or r!=0 else True
 
 if not D.es_cuadrada():
-    raise ValueError('Matrix no es cuadrada')
+    raise ValueError(error_no_cuadrada(D))
 
 if not isinstance(espectro, list):
     raise ValueError('espectro no es una lista')
@@ -4947,13 +4947,13 @@ class InvMatF(Sistema):
         """
 
         if not sistema.es_cuadrada():
-            raise ValueError('Matrix no cuadrada')
+            raise ValueError(error_no_cuadrada(sistema))
     
         pasos = sistema.elim(26).elim(26).elim(14).pasos
         A = T(pasos[0]) & I(sistema.n)
         A.tex, A.pasos = texYpasos(sistema.concatena(I(sistema.n),1), pasos, rep, sust, repsust)
         if sistema.subs(sust).es_singular():
-            raise ValueError('Matrix es singular')
+            raise ValueError(error_singular(sistema.subs(sust)))
         A.TrF = A.pasos[0]
         A.TrC = A.pasos[1]
         self.__dict__.update(A.__dict__)
@@ -4973,7 +4973,7 @@ class InvMatFC(Sistema):
         """
 
         if not sistema.es_cuadrada():
-            raise ValueError('Matrix no cuadrada')
+            raise ValueError(error_no_cuadrada(sistema))
     
         pasos = sistema.elim(24).elim(10).pasos
         A = sistema.copy()
@@ -4981,7 +4981,7 @@ class InvMatFC(Sistema):
         dummyMatrix = M1(A.n)*nan
         A.tex, A.pasos = texYpasos(A.concatena(I(A.n),1).apila(I(A.n).concatena(dummyMatrix,1),1), pasos, rep, sust, repsust)
         if sistema.subs(sust).es_singular():
-            raise ValueError('Matrix es singular')
+            raise ValueError(error_singular(sistema.subs(sust)))
         A.TrF = A.pasos[0]
         A.TrC = A.pasos[1]
         A.F   = T(A.TrF) & I(A.n)
@@ -7101,7 +7101,7 @@ class EAfin:
 
 La clase ~Homogenea~ calcula el conjunto de soluciones de un sistema homogéneo \SEL{A}{x}{0}; es
 decir, el espacio nulo \nulls{A}. Implementa el procedimiento de la
-{{{libro(target:ResolucionSistemaHomogeneo,Sección 7.4 del libro)}}} (/Resolución de un Sistema Homogéneo por eliminación/).
+{{{libro(target:ResolucionSistemaHomogeneo,Sección 7.4 del libro)}}} (/Resolución de un sistema homogéneo por eliminación/).
 
 La idea es la misma que la del cálculo de la inversa: al pre-escalonar las columnas de la matriz que
 resulta de apilar \Mat{A} sobre la identidad se obtiene
@@ -7734,7 +7734,7 @@ class Determinante:
       
       A  = Matrix(data.subs(sust))
       
-      if not A.es_cuadrada():  raise ValueError('Matrix no cuadrada')
+      if not A.es_cuadrada():  raise ValueError(error_no_cuadrada(A))
       
       self.tex, self.valor, self.pasos = calculoDet( A.subs(sust) )
       
@@ -7882,7 +7882,7 @@ except ValueError as error:
 #+END_SRC
 
 #+RESULTS:
-=Matrix no cuadrada=
+=La matriz no es cuadrada: tiene 2 filas y 3 columnas=
 
 
 * La clase ~FuncionLineal~
@@ -8354,13 +8354,17 @@ terminal) y un aviso de los métodos de diagonalización. La función
 =idioma= permite elegir el idioma de esos textos: español (=es=, por
 defecto) o inglés (=en=). Sin argumentos indica el idioma en uso. Los
 nombres de clases y métodos no se traducen. Tampoco los mensajes de
-error, con dos excepciones, que son los primeros errores con que se
+error, con tres excepciones, que son los primeros errores con que se
 encuentra quien empieza a usar el módulo. Una es el que se obtiene al
 multiplicar dos objetos de tamaños incompatibles: ese mensaje indica
 qué se ha intentado multiplicar y los dos números que deberían
-coincidir. La otra son los que se obtienen al escribir una abreviatura
+coincidir. Otra son los que se obtienen al escribir una abreviatura
 que no corresponde a una transformación elemental, como =T( (0,2) )=,
-=T( (-1,2,2) )= o =T( {1,2,3} )=.
+=T( (-1,2,2) )= o =T( {1,2,3} )=. La tercera, desde la versión 0.5.9,
+son los dos que se obtienen al invertir una matriz que no tiene
+inversa (o al calcular el determinante o una potencia de una matriz no
+cuadrada): uno indica el número de filas y de columnas, y el otro el
+rango y el orden.
 
 #+BEGIN_EXAMPLE
 >>> Matrix([[1,2,3],[4,5,6]]) * Vector([1,2])
@@ -8370,6 +8374,20 @@ ValueError: No se pueden multiplicar: la matriz de la izquierda tiene 3 columnas
 >>> Vector([1,2,3]) * Vector([1,2])
 ValueError: Cannot multiply: the vector on the left has 3 components
             and the vector on the right has 2 components
+#+END_EXAMPLE
+
+#+BEGIN_EXAMPLE
+>>> Matrix([[1,2,3],[4,5,6]]).inversa()
+ValueError: La matriz no es cuadrada: tiene 2 filas y 3 columnas
+>>> Matrix([[1,2],[2,4]])**-1
+ValueError: La matriz es singular: no tiene inversa
+            (su rango es 1 y su orden es 2)
+>>> idioma('en')
+>>> Matrix([[1,2,3],[4,5,6]]).inversa()
+ValueError: The matrix is not square: it has 2 rows and 3 columns
+>>> Matrix([[1,2],[2,4]])**-1
+ValueError: The matrix is singular: it has no inverse
+            (its rank is 1 and its order is 2)
 #+END_EXAMPLE
 
 #+BEGIN_EXAMPLE
@@ -8388,6 +8406,8 @@ TEXTOS_DE_SALIDA = {
             'producto_imposible': 'No se pueden multiplicar: {} de la izquierda tiene {} y {} de la derecha tiene {}',
             'no_es_transformacion': 'T( {} ) no es una transformación elemental',
             'no_es_intercambio': 'El conjunto debe tener uno o dos índices para ser un intercambio',
+            'no_cuadrada':    'La matriz no es cuadrada: tiene {} y {}',
+            'singular':       'La matriz es singular: no tiene inversa (su rango es {} y su orden es {})',
             'vector':         'el vector',
             'matriz':         'la matriz',
             'sistema':        'el sistema',
@@ -8402,6 +8422,8 @@ TEXTOS_DE_SALIDA = {
             'producto_imposible': 'Cannot multiply: {} on the left has {} and {} on the right has {}',
             'no_es_transformacion': 'T( {} ) is not an elementary operation',
             'no_es_intercambio': 'The set must have one or two indices to be an interchange',
+            'no_cuadrada':    'The matrix is not square: it has {} and {}',
+            'singular':       'The matrix is singular: it has no inverse (its rank is {} and its order is {})',
             'vector':         'the vector',
             'matriz':         'the matrix',
             'sistema':        'the system',
@@ -8421,9 +8443,10 @@ def idioma(codigo=None):
     """Elige el idioma de los textos de salida ('es' o 'en')
 
     Sin argumentos devuelve el idioma en uso. Solo afecta a las
-    representaciones de texto y al mensaje de error de un producto
-    imposible (no al código LaTeX, que no contiene palabras, ni a los
-    demás mensajes de error).
+    representaciones de texto y a los mensajes de error de un producto
+    imposible, de una abreviatura que no es una transformación
+    elemental y de una matriz no cuadrada o singular (no al código
+    LaTeX, que no contiene palabras, ni a los demás mensajes de error).
 
     >>> idioma()
     'es'
@@ -8438,6 +8461,25 @@ def texto_de_salida(clave):
     """Texto correspondiente a la clave en el idioma en uso"""
     return TEXTOS_DE_SALIDA[idioma_en_uso[0]][clave]
 
+def cuantos(numero, clave):
+    """Número seguido del nombre en singular o en plural: '1 fila', '3 columnas'"""
+    return str(numero) + ' ' + texto_de_salida(clave)[0 if numero == 1 else 1]
+
+def error_no_cuadrada(A):
+    """Mensaje de error de una operación que pide una Matrix cuadrada
+
+    Indica el número de filas y de columnas de A, en el idioma en uso.
+    """
+    return texto_de_salida('no_cuadrada').format(cuantos(A.m, 'filas'),
+                                                 cuantos(A.n, 'columnas'))
+
+def error_singular(A):
+    """Mensaje de error al invertir una Matrix singular
+
+    Indica el rango y el orden de A, en el idioma en uso.
+    """
+    return texto_de_salida('singular').format(A.rango(), A.n)
+
 def error_de_producto(izda, dcha):
     """Mensaje de error del producto de izda por dcha, en el idioma en uso
 
@@ -8446,9 +8488,6 @@ def error_de_producto(izda, dcha):
     número de componentes del Vector (o de filas de la Matrix) de la
     derecha.
     """
-    def cuantos(numero, clave):
-        return str(numero) + ' ' + texto_de_salida(clave)[0 if numero == 1 else 1]
-
     if isinstance(izda, Vector):
         quien_izda, que_izda = 'vector', 'componentes'
     elif isinstance(izda, Matrix):

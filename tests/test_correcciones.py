@@ -445,3 +445,35 @@ def test_error_de_T_sin_errata_y_traducido():
             assert str(error.value) == mensaje
     finally:
         nacal.idioma(previo)
+
+
+def test_errores_de_la_inversa_explicados_y_traducidos():
+    """Matrix no cuadrada y Matrix singular: el mismo mensaje por todos los caminos"""
+    import nacal
+    R = Matrix([[1, 2, 3], [4, 5, 6]])
+    S = Matrix([[1, 2], [2, 4]])
+    no_cuadrada = {'es': 'La matriz no es cuadrada: tiene 2 filas y 3 columnas',
+                   'en': 'The matrix is not square: it has 2 rows and 3 columns'}
+    singular = {'es': 'La matriz es singular: no tiene inversa (su rango es 1 y su orden es 2)',
+                'en': 'The matrix is singular: it has no inverse (its rank is 1 and its order is 2)'}
+    inversas = (InvMat, InvMatF, InvMatFC, lambda M: M.inversa(), lambda M: M**-1)
+    cuadradas = inversas + (lambda M: M**2, lambda M: M.det(), lambda M: M.determinante(),
+                            Determinante, lambda M: M.es_singular(), lambda M: M.es_invertible())
+    previo = nacal.idioma()
+    try:
+        for lengua in ('es', 'en'):
+            nacal.idioma(lengua)
+            for orden in cuadradas:
+                with pytest.raises(ValueError) as error:
+                    orden(R)
+                assert str(error.value) == no_cuadrada[lengua]
+            for orden in inversas:
+                with pytest.raises(ValueError) as error:
+                    orden(S)
+                assert str(error.value) == singular[lengua]
+        nacal.idioma('en')
+        with pytest.raises(ValueError) as error:
+            Matrix([[1], [2]]).inversa()
+        assert str(error.value) == 'The matrix is not square: it has 2 rows and 1 column'
+    finally:
+        nacal.idioma(previo)

@@ -170,6 +170,8 @@ TEXTOS_DE_SALIDA = {
             'producto_imposible': 'No se pueden multiplicar: {} de la izquierda tiene {} y {} de la derecha tiene {}',
             'no_es_transformacion': 'T( {} ) no es una transformación elemental',
             'no_es_intercambio': 'El conjunto debe tener uno o dos índices para ser un intercambio',
+            'no_cuadrada':    'La matriz no es cuadrada: tiene {} y {}',
+            'singular':       'La matriz es singular: no tiene inversa (su rango es {} y su orden es {})',
             'vector':         'el vector',
             'matriz':         'la matriz',
             'sistema':        'el sistema',
@@ -184,6 +186,8 @@ TEXTOS_DE_SALIDA = {
             'producto_imposible': 'Cannot multiply: {} on the left has {} and {} on the right has {}',
             'no_es_transformacion': 'T( {} ) is not an elementary operation',
             'no_es_intercambio': 'The set must have one or two indices to be an interchange',
+            'no_cuadrada':    'The matrix is not square: it has {} and {}',
+            'singular':       'The matrix is singular: it has no inverse (its rank is {} and its order is {})',
             'vector':         'the vector',
             'matriz':         'the matrix',
             'sistema':        'the system',
@@ -203,9 +207,10 @@ def idioma(codigo=None):
     """Elige el idioma de los textos de salida ('es' o 'en')
 
     Sin argumentos devuelve el idioma en uso. Solo afecta a las
-    representaciones de texto y al mensaje de error de un producto
-    imposible (no al código LaTeX, que no contiene palabras, ni a los
-    demás mensajes de error).
+    representaciones de texto y a los mensajes de error de un producto
+    imposible, de una abreviatura que no es una transformación
+    elemental y de una matriz no cuadrada o singular (no al código
+    LaTeX, que no contiene palabras, ni a los demás mensajes de error).
 
     >>> idioma()
     'es'
@@ -220,6 +225,25 @@ def texto_de_salida(clave):
     """Texto correspondiente a la clave en el idioma en uso"""
     return TEXTOS_DE_SALIDA[idioma_en_uso[0]][clave]
 
+def cuantos(numero, clave):
+    """Número seguido del nombre en singular o en plural: '1 fila', '3 columnas'"""
+    return str(numero) + ' ' + texto_de_salida(clave)[0 if numero == 1 else 1]
+
+def error_no_cuadrada(A):
+    """Mensaje de error de una operación que pide una Matrix cuadrada
+
+    Indica el número de filas y de columnas de A, en el idioma en uso.
+    """
+    return texto_de_salida('no_cuadrada').format(cuantos(A.m, 'filas'),
+                                                 cuantos(A.n, 'columnas'))
+
+def error_singular(A):
+    """Mensaje de error al invertir una Matrix singular
+
+    Indica el rango y el orden de A, en el idioma en uso.
+    """
+    return texto_de_salida('singular').format(A.rango(), A.n)
+
 def error_de_producto(izda, dcha):
     """Mensaje de error del producto de izda por dcha, en el idioma en uso
 
@@ -228,9 +252,6 @@ def error_de_producto(izda, dcha):
     número de componentes del Vector (o de filas de la Matrix) de la
     derecha.
     """
-    def cuantos(numero, clave):
-        return str(numero) + ' ' + texto_de_salida(clave)[0 if numero == 1 else 1]
-
     if isinstance(izda, Vector):
         quien_izda, que_izda = 'vector', 'componentes'
     elif isinstance(izda, Matrix):
@@ -2088,7 +2109,7 @@ class Matrix(BlockM):
     def __pow__(self,n):
         """Calcula la n-ésima potencia de una Matrix"""
         if not isinstance(n,int): raise ValueError('La potencia no es un entero')
-        if not self.es_cuadrada():  raise ValueError('Matrix no es cuadrada')
+        if not self.es_cuadrada():  raise ValueError(error_no_cuadrada(self))
     
         M = self if n else I(self.n)
         for i in range(1,abs(n)):
@@ -2099,7 +2120,7 @@ class Matrix(BlockM):
     
     def det(self, sust=[]):
         """Calculo del determinate mediante la expansión de Laplace"""
-        if not self.es_cuadrada(): raise ValueError('Matrix no cuadrada')
+        if not self.es_cuadrada(): raise ValueError(error_no_cuadrada(self))
                                                                    
         def cof(self,f,c):
             """Cofactor de la fila f y columna c"""
@@ -2132,12 +2153,12 @@ class Matrix(BlockM):
     
     def es_singular(self):
         if not self.es_cuadrada():
-            raise ValueError('La matriz no es cuadrada')
+            raise ValueError(error_no_cuadrada(self))
         return self.rango()<self.n
       
     def es_invertible(self):
         if not self.es_cuadrada():
-            raise ValueError('La matriz no es cuadrada')
+            raise ValueError(error_no_cuadrada(self))
         return self.rango()==self.n
       
     
@@ -2149,7 +2170,7 @@ class Matrix(BlockM):
         if sust:
             return InvMat(self, rep, sust, repsust)
         if not self.es_cuadrada():
-            raise ValueError('Matrix no cuadrada')
+            raise ValueError(error_no_cuadrada(self))
         
         pasos = self.elim(2).elim(20).elim(10).pasos
         TrF = pasos[0]
@@ -2160,7 +2181,7 @@ class Matrix(BlockM):
             display(Math(tex))
     
         if self.es_singular():
-            raise ValueError('Matrix es singular')
+            raise ValueError(error_singular(self))
     
         Inversa = I(self.n) & T(TrC)
         Inversa.pasos = pasos
@@ -2172,7 +2193,7 @@ class Matrix(BlockM):
     
     def determinante(self, rep = False, sust = []):
         """Calculo del determinate mediante eliminación"""
-        if not self.es_cuadrada(): raise ValueError('Matrix no cuadrada')
+        if not self.es_cuadrada(): raise ValueError(error_no_cuadrada(self))
         
         return Determinante(self.subs(sust),rep).valor
                            
@@ -2206,7 +2227,7 @@ class Matrix(BlockM):
             return False if p!=1 or r!=0 else True
         
         if not D.es_cuadrada():
-            raise ValueError('Matrix no es cuadrada')
+            raise ValueError(error_no_cuadrada(D))
         
         if not isinstance(espectro, list):
             raise ValueError('espectro no es una lista')
@@ -2389,7 +2410,7 @@ class Matrix(BlockM):
             return False if p!=1 or r!=0 else True
         
         if not D.es_cuadrada():
-            raise ValueError('Matrix no es cuadrada')
+            raise ValueError(error_no_cuadrada(D))
         
         if not isinstance(espectro, list):
             raise ValueError('espectro no es una lista')
@@ -3389,7 +3410,7 @@ class Determinante:
       
       A  = Matrix(data.subs(sust))
       
-      if not A.es_cuadrada():  raise ValueError('Matrix no cuadrada')
+      if not A.es_cuadrada():  raise ValueError(error_no_cuadrada(A))
       
       self.tex, self.valor, self.pasos = calculoDet( A.subs(sust) )
       
@@ -3513,13 +3534,13 @@ class InvMatF(Sistema):
         """
 
         if not sistema.es_cuadrada():
-            raise ValueError('Matrix no cuadrada')
+            raise ValueError(error_no_cuadrada(sistema))
     
         pasos = sistema.elim(26).elim(26).elim(14).pasos
         A = T(pasos[0]) & I(sistema.n)
         A.tex, A.pasos = texYpasos(sistema.concatena(I(sistema.n),1), pasos, rep, sust, repsust)
         if sistema.subs(sust).es_singular():
-            raise ValueError('Matrix es singular')
+            raise ValueError(error_singular(sistema.subs(sust)))
         A.TrF = A.pasos[0]
         A.TrC = A.pasos[1]
         self.__dict__.update(A.__dict__)
@@ -3536,7 +3557,7 @@ class InvMatFC(Sistema):
         """
 
         if not sistema.es_cuadrada():
-            raise ValueError('Matrix no cuadrada')
+            raise ValueError(error_no_cuadrada(sistema))
     
         pasos = sistema.elim(24).elim(10).pasos
         A = sistema.copy()
@@ -3544,7 +3565,7 @@ class InvMatFC(Sistema):
         dummyMatrix = M1(A.n)*nan
         A.tex, A.pasos = texYpasos(A.concatena(I(A.n),1).apila(I(A.n).concatena(dummyMatrix,1),1), pasos, rep, sust, repsust)
         if sistema.subs(sust).es_singular():
-            raise ValueError('Matrix es singular')
+            raise ValueError(error_singular(sistema.subs(sust)))
         A.TrF = A.pasos[0]
         A.TrC = A.pasos[1]
         A.F   = T(A.TrF) & I(A.n)
