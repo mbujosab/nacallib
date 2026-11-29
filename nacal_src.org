@@ -4926,8 +4926,15 @@ class InvMat(Sistema):
            muestran en Jupyter los pasos dados
 
         """
-        A = sistema.subs(sust).inversa()
-        A.tex, A.pasos = texYpasos(sistema.apila(I(sistema.n),1), A.pasos, rep, sust, repsust)
+        S = sistema.subs(sust)
+        if not S.es_cuadrada():
+            raise ValueError(error_no_cuadrada(S))
+
+        pasos = S.elim(2).elim(20).elim(10).pasos
+        A = I(S.n) & T(pasos[1])
+        A.tex, A.pasos = texYpasos(sistema.apila(I(sistema.n),1), pasos, rep, sust, repsust)
+        if S.es_singular():
+            raise ValueError(error_singular(S))
         A.TrF = A.pasos[0]
         A.TrC = A.pasos[1]
         self.__dict__.update(A.__dict__)

@@ -477,3 +477,22 @@ def test_errores_de_la_inversa_explicados_y_traducidos():
         assert str(error.value) == 'The matrix is not square: it has 2 rows and 1 column'
     finally:
         nacal.idioma(previo)
+
+
+def test_las_inversas_muestran_los_pasos_antes_del_error(monkeypatch):
+    """Con rep=1 y una matriz singular se ven los pasos y después llega el error"""
+    import nacal.nacal as modulo
+    vistos = []
+    monkeypatch.setattr(modulo, 'display', lambda objeto: vistos.append(objeto))
+    S = Matrix([[1, 2], [2, 4]])
+    for inversa in (InvMat, InvMatF, InvMatFC, lambda M, rep: M.inversa(rep)):
+        vistos.clear()
+        with pytest.raises(ValueError, match='singular'):
+            inversa(S, 1)
+        assert len(vistos) == 1
+    A = Matrix([[5, 0], [2, -2]])
+    B = InvMat(A)
+    assert B == A.inversa() and B.tex == A.inversa().tex and B.pasos == A.inversa().pasos
+    a = sympy.symbols('a')
+    P = Matrix([[1, 2], [2, a]])
+    assert InvMat(P, sust=[(a, 5)]) == Matrix([[1, 2], [2, 5]]).inversa()
