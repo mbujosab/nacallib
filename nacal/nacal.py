@@ -1,7 +1,7 @@
 # coding=utf8
 import sympy
 from IPython.display import display, Math, display_png
-import tempfile
+import io
 from os.path import join           
 
 NumberTypes = (int, float, complex, sympy.Basic)
@@ -1371,10 +1371,9 @@ class Sistema:
         """ Representación png para el entorno jupyter en Emacs """
         try:
             expr = '$'+self.latex()+'$'
-            workdir = tempfile.mkdtemp()
-            with open(join(workdir, 'borrame.png'), 'wb') as outputfile:
-                sympy.preview(expr, viewer='BytesIO', outputbuffer=outputfile)
-            return open(join(workdir, 'borrame.png'),'rb').read()
+            imagen = io.BytesIO()
+            sympy.preview(expr, viewer='BytesIO', outputbuffer=imagen)
+            return imagen.getvalue()
         except Exception:
             return '$'+self.latex()+'$'
                                                                    

@@ -2605,8 +2605,8 @@ def _repr_html_(self):
 
 - Es posible trabajar con los Jupyter Notebooks dentro de [[https://www.gnu.org/software/emacs/][Emacs]] con la
   configuración [[https://github.com/jkitchin/scimax][Scimax]]. Para poder visualizar la representación
-  \LaTeX{} dentro del editor, es necesario generar las imágenes en
-  ficheros auxiliares ~png~. Para ello, definimos un par de
+  \LaTeX{} dentro del editor, es necesario generar imágenes ~png~
+  (en memoria, sin crear ficheros auxiliares). Para ello, definimos un par de
   representaciones adicionales usadas en los Notebooks con Emacs.
 
 #+BEGIN_SRC python
@@ -2618,10 +2618,9 @@ def _repr_png_(self):
     """ Representación png para el entorno jupyter en Emacs """
     try:
         expr = '$'+self.latex()+'$'
-        workdir = tempfile.mkdtemp()
-        with open(join(workdir, 'borrame.png'), 'wb') as outputfile:
-            sympy.preview(expr, viewer='BytesIO', outputbuffer=outputfile)
-        return open(join(workdir, 'borrame.png'),'rb').read()
+        imagen = io.BytesIO()
+        sympy.preview(expr, viewer='BytesIO', outputbuffer=imagen)
+        return imagen.getvalue()
     except Exception:
         return '$'+self.latex()+'$'
                                                                
@@ -8092,8 +8091,8 @@ $\sqrt{2}$).
 Para poder trabajar con los Notebooks en Emacs importamos los métodos
 =display=, =Math= y =display_png= del módulo =IPython.display=.
 
-Para generar las imágenes =png= con las expresiones en \LaTeX{} en un
-directorio temporal importamos =tempfile=
+Para generar en memoria las imágenes =png= con las expresiones en
+\LaTeX{} importamos =io=
 #+name: Librería completa
 
 También importamos el método =join= del módulo =os.path=.
@@ -8101,7 +8100,7 @@ También importamos el método =join= del módulo =os.path=.
 # coding=utf8
 import sympy
 from IPython.display import display, Math, display_png
-import tempfile
+import io
 from os.path import join           
 
 <<Consideracion de qué es un número>>
@@ -8170,7 +8169,7 @@ documentos que ya usan el módulo, algunos nombres que no son propios: =sympy= (
 matriz identidad =I= oculta la unidad imaginaria de Sympy, que sigue disponible como ~sympy.I~.
 
 No se exportan (aunque siguen disponibles escribiendo, por ejemplo, ~nacal.nacal.es_ristra~) el
-módulo =tempfile= ni los siguientes nombres de uso interno: =NumberTypes=, =RistraTypes=,
+módulo =io= ni los siguientes nombres de uso interno: =NumberTypes=, =RistraTypes=,
 =CreaLista=, =es_ristra=, =es_ristra_de_numeros=, =es_funcion_racional=, =elementoPivote=,
 =elementoAntiPivote=, =fin_del_argumento=, =trozos_del_desarrollo=, =flecha_resumen=, =TexDesarrollo=, =texYpasos=,
 =TEXTOS_DE_SALIDA=, =idioma_en_uso=, =texto_de_salida=, =error_de_producto=, =fracciones_en_uso=, =salto_de_fila= y =AVISO_DE_PRECEDENCIA=.
