@@ -7025,7 +7025,7 @@ Un mismo espacio afín se puede describir con muchas ecuaciones paramétricas. E
 las variables indicadas en una lista de índices \(\boldsymbol{\lambda}\); es decir, con la base
 \(\Mat{N}'\) y el vector \(\Vect{s}'\) tales que las filas de \(\Mat{N}'\) indicadas en
 \(\boldsymbol{\lambda}\) son las de la matriz identidad y las correspondientes componentes de
-\(\Vect{s}'\) son nulas (Sección 12.3 del libro). En esas ecuaciones
+\(\Vect{s}'\) son nulas ({{{libro(target:DespejandoVariables,Sección 12.3 del libro)}}}). En esas ecuaciones
 paramétricas las variables indicadas son las variables libres.
 
 Si las columnas de \Mat{N} son la base del subespacio y \Vect{s} es el vector del espacio afín, el
@@ -7699,7 +7699,7 @@ $$\emptyset$$
 
 *** Ejemplo: el conjunto de soluciones en función de unas variables
 
-Usaremos el segundo ejemplo de la Sección 12.3 del libro, con las variables en el orden \(x\),
+Usaremos el segundo ejemplo de la {{{libro(target:DespejandoVariables,Sección 12.3 del libro)}}}, con las variables en el orden \(x\),
 \(y\), \(z\), \(w\).
 
 #+BEGIN_SRC jupyter-python :exports code :results silent
