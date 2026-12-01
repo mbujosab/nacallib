@@ -172,6 +172,12 @@ TEXTOS_DE_SALIDA = {
             'no_es_intercambio': 'El conjunto debe tener uno o dos índices para ser un intercambio',
             'no_cuadrada':    'La matriz no es cuadrada: tiene {} y {}',
             'singular':       'La matriz es singular: no tiene inversa (su rango es {} y su orden es {})',
+            'no_en_funcion_de': 'El conjunto de soluciones no se puede expresar en función de las variables {}: al eliminar queda una columna con ceros en todas esas filas',
+            'numero_de_variables': 'Hay que indicar {} (tantas como parámetros) y se han indicado {}',
+            'indices_de_variables': 'Los índices de las variables deben ser números enteros distintos entre 1 y {}',
+            'solo_vectores':  'Solo se puede hacer con espacios afines de vectores de Rn',
+            'sin_solucion':   'El sistema no tiene solución',
+            'variables':      ('variable', 'variables'),
             'vector':         'el vector',
             'matriz':         'la matriz',
             'sistema':        'el sistema',
@@ -188,6 +194,12 @@ TEXTOS_DE_SALIDA = {
             'no_es_intercambio': 'The set must have one or two indices to be an interchange',
             'no_cuadrada':    'The matrix is not square: it has {} and {}',
             'singular':       'The matrix is singular: it has no inverse (its rank is {} and its order is {})',
+            'no_en_funcion_de': 'The solution set cannot be expressed in terms of the variables {}: elimination leaves a column with zeros in all those rows',
+            'numero_de_variables': 'You must give {} (as many as parameters) and {} were given',
+            'indices_de_variables': 'The indices of the variables must be distinct integers between 1 and {}',
+            'solo_vectores':  'This can only be done with affine spaces of vectors of Rn',
+            'sin_solucion':   'The system has no solution',
+            'variables':      ('variable', 'variables'),
             'vector':         'the vector',
             'matriz':         'the matrix',
             'sistema':        'the system',
@@ -209,8 +221,9 @@ def idioma(codigo=None):
     Sin argumentos devuelve el idioma en uso. Solo afecta a las
     representaciones de texto y a los mensajes de error de un producto
     imposible, de una abreviatura que no es una transformación
-    elemental y de una matriz no cuadrada o singular (no al código
-    LaTeX, que no contiene palabras, ni a los demás mensajes de error).
+    elemental, de una matriz no cuadrada o singular y del método
+    en_funcion_de (no al código LaTeX, que no contiene palabras, ni a
+    los demás mensajes de error).
 
     >>> idioma()
     'es'
@@ -3133,6 +3146,70 @@ class EAfin:
         return SubEspacio( Sistema([v.reshape(self.Rn) for v in ~(self.S.cart)]))
     
     
+    def en_funcion_de(self, lista, rep=0):
+        """Devuelve este EAfin expresado en función de las variables indicadas
+    
+        El resultado es el mismo espacio afín, con la base N' y el vector
+        s' tales que las filas de N' indicadas en la lista son las de la
+        matriz identidad y los correspondientes componentes de s' son
+        nulos. Así los parámetros de sus ecuaciones paramétricas son las
+        variables de la lista (las variables libres de esas ecuaciones).
+    
+        Parámetros:
+            lista (tuple, list, int): índices de las variables; tantos como
+                la dimensión del subespacio (el número de parámetros)
+            rep (bool): si es cierto se muestran en Jupyter los pasos dados
+    
+        Atributos añadidos al resultado:
+            tex    (str): código LaTeX con los pasos dados
+            pasos (list): transformaciones aplicadas a las columnas de la
+                          matriz [N | s] apilada sobre la fila (0,...,0 | 1)
+    
+        Ejemplo:
+        >>> E = EAfin( Sistema([Vector([-4, 3, -1, 1])]), Vector([320, 0, 80, 0]), 1 )
+        >>> E.en_funcion_de( (1,) )
+        EAfin(Sistema([Vector([1, -3/4, 1/4, -1/4])]), Vector([0, 240, 0, 80]), 1)
+        """
+        if not isinstance(self.Rn, int):
+            raise ValueError(texto_de_salida('solo_vectores'))
+        lista = list(lista) if isinstance(lista, (tuple, list)) else [lista]
+        k     = self.S.dim
+        if not all(isinstance(i, int) and 0 < i <= self.Rn for i in lista) or len(set(lista)) < len(lista):
+            raise ValueError(texto_de_salida('indices_de_variables').format(self.Rn))
+        if len(lista) != k:
+            raise ValueError(texto_de_salida('numero_de_variables').format(cuantos(k, 'variables'), len(lista)))
+    
+        M  = Matrix(self.S.base).amplia(self.v).csis({k}) if k else Matrix([self.v])
+        M  = M.apila(Matrix([[0]*k + [1]]), 1)
+        W  = M.fullcopy()
+        pasos, imposible = [], False
+        for j, fila in enumerate(lista, 1):
+            c = next((c for c in range(j, k+1) if not es_cero(fila|W|c)), None)
+            if c is None:
+                imposible = True
+                break
+            p  = fila|W|c
+            # tras el intercambio, la columna c es la que antes era la j
+            tr = filtradopasos( [{j, c}, (fracc(1, p), j)]
+                                + [ (-(fila|W|(j if i == c else i)), j, i)
+                                    for i in range(1, k+2) if i != j ] )
+            if tr:
+                W = W & T(tr)
+                pasos.append(T(tr))
+        pasos = [[], pasos]
+        tex   = rprElim(M, pasos)
+        if rep:
+            display(Math(tex))
+        if imposible:
+            raise ValueError(texto_de_salida('no_en_funcion_de').format(tuple(lista)))
+    
+        n = self.Rn
+        E = EAfin( Sistema([ tuple(range(1, n+1))|W|c for c in range(1, k+1) ]) if k else self.S,
+                   tuple(range(1, n+1))|W|(k+1), 1 )
+        E.tex, E.pasos = tex, pasos
+        return E
+    
+    
     def __repr__(self):
         """Muestra el espacio afín en su representación Python: la expresión
         que lo crea a partir de un sistema generador del subespacio y un vector"""
@@ -3273,6 +3350,10 @@ class SEL:
             tex      (str): código LaTeX con los pasos dados
             pasos   (list): transformaciones elementales aplicadas
         
+        Métodos:
+            en_funcion_de(lista): el conjunto de soluciones (un EAfin) expresado
+                            en función de las variables indicadas en la lista
+        
         Ejemplos:
         >>> # Combinaciones lineales de las columnas de A (vectores) iguales a b
         >>> A = Matrix([[1,2],[2,4]]);  b = Vector([1,2])
@@ -3338,6 +3419,21 @@ class SEL:
             raise ValueError('El argumento debe ser SEL (Sist de Ecuaciones Lineales).')
         
         return self.eafin == other.eafin
+    def en_funcion_de(self, lista, rep=0):
+        """Devuelve el conjunto de soluciones (un EAfin) expresado en función
+        de las variables indicadas en la lista de índices
+    
+        Véase EAfin.en_funcion_de. Los números de las transformaciones se
+        refieren a las columnas de la matriz que se muestra: las soluciones
+        especiales, la solución particular y, debajo, la fila (0,...,0 | 1).
+    
+        >>> A = Matrix([[1,0,-4,0],[0,1,0,-3],[0,0,1,1]]);  b = Vector([0,0,80])
+        >>> SEL(A, b).en_funcion_de( (1,) )
+        EAfin(Sistema([Vector([1, -3/4, 1/4, -1/4])]), Vector([0, 240, 0, 80]), 1)
+        """
+        if not self.solP:
+            raise ValueError(texto_de_salida('sin_solucion'))
+        return self.eafin.en_funcion_de(lista, rep)
     
     def __repr__(self):
         """Muestra el conjunto de soluciones en su representación Python"""

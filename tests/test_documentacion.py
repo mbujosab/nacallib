@@ -19,6 +19,7 @@ SECCIONES = [
     '***** Ejemplos de matrices inversas',
     '*** Ejemplos de sistemas homogéneos',
     '*** Ejemplos de sistemas de ecuaciones',
+    '*** Ejemplo: el conjunto de soluciones en función de unas variables',
     '*** Ejemplo: combinaciones lineales de matrices',
     '*** Ejemplo: combinaciones lineales de polinomios',
     '*** Ejemplos de determinantes',

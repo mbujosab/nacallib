@@ -60,7 +60,7 @@
 Módulo nacal: Notación Asociativa para un curso de Álgebra Lineal (NAcAL).
 """
 
-__version__ = "0.5.9"
+__version__ = "0.5.10"
 __author__  = "Marcos Bujosa"
 __name__    = "nacal"
 
@@ -174,7 +174,7 @@ a,b,c,x,y,z = sympy.symbols('a b c x y z')
 
 - [ ] Producto Hadamard para Vectores y Matrices
 
-- [ ] Posibilidad de "despejar variables" al dar la solucion del SEL
+- [X] Posibilidad de "despejar variables" al dar la solucion del SEL (método =en_funcion_de=)
 
 - [ ] Representación de la expansión de Laplace pintando los menores
 
@@ -6767,6 +6767,7 @@ un tercer argumento no nulo: =EAfin(S, v, 1)=.
 | =~E=                  | complemento ortogonal del subespacio =E.S=                         |
 | =E.EcParametricas()=  | código \LaTeX{} de las ecuaciones paramétricas                     |
 | =E.EcCartesianas()=   | código \LaTeX{} de las ecuaciones cartesianas                      |
+| =E.en_funcion_de(l)=  | el mismo espacio afín, en función de las variables de la lista =l=  |
 
 *** Ejemplos de espacios afines
 
@@ -7016,6 +7017,99 @@ Con =~A= obtendremos el mayor ~SubEspacio~ perpendicular a ~A~.
 def __invert__(self):
     """Devuelve el mayor SubEspacio perpendicular a self"""
     return SubEspacio( Sistema([v.reshape(self.Rn) for v in ~(self.S.cart)]))
+
+#+END_SRC
+
+Un mismo espacio afín se puede describir con muchas ecuaciones paramétricas. El método
+~en_funcion_de~ devuelve el mismo espacio afín descrito con aquellas en las que los parámetros son
+las variables indicadas en una lista de índices \(\boldsymbol{\lambda}\); es decir, con la base
+\(\Mat{N}'\) y el vector \(\Vect{s}'\) tales que las filas de \(\Mat{N}'\) indicadas en
+\(\boldsymbol{\lambda}\) son las de la matriz identidad y las correspondientes componentes de
+\(\Vect{s}'\) son nulas (Sección 12.3 del libro). En esas ecuaciones
+paramétricas las variables indicadas son las variables libres.
+
+Si las columnas de \Mat{N} son la base del subespacio y \Vect{s} es el vector del espacio afín, el
+método sigue el procedimiento del libro con la matriz
+\begin{displaymath}
+  \left[\begin{array}{c|c}\Mat{N}&\Vect{s}\\ \hline 0\;\cdots\;0&1\end{array}\right].
+\end{displaymath}
+Para cada índice de la lista se busca, entre las columnas de \Mat{N} aún no usadas, una cuyo
+componente en esa fila no sea nulo (si no es la primera de ellas, se intercambian); se divide la
+columna por dicho componente, y con ella se anulan los componentes de esa fila en las demás
+columnas, incluida la última. Solo se transforman columnas de \Mat{N}, y la última columna ni se
+multiplica ni se suma a las otras; así la última fila no cambia. Si en algún momento todas las
+columnas aún no usadas tienen un cero en la fila que toca, la submatriz de \Mat{N} formada por las
+filas indicadas no es invertible y el espacio afín no se puede expresar en función de esas
+variables.
+
+Los números de las transformaciones se refieren a las columnas de esa matriz (no a las de la matriz
+del sistema de ecuaciones). El resultado es un ~EAfin~ con dos atributos más: ~tex~ (el código
+\LaTeX{} con los pasos dados) y ~pasos~ (las transformaciones aplicadas).
+
+#+BEGIN_SRC python
+
+def en_funcion_de(self, lista, rep=0):
+    """Devuelve este EAfin expresado en función de las variables indicadas
+
+    El resultado es el mismo espacio afín, con la base N' y el vector
+    s' tales que las filas de N' indicadas en la lista son las de la
+    matriz identidad y los correspondientes componentes de s' son
+    nulos. Así los parámetros de sus ecuaciones paramétricas son las
+    variables de la lista (las variables libres de esas ecuaciones).
+
+    Parámetros:
+        lista (tuple, list, int): índices de las variables; tantos como
+            la dimensión del subespacio (el número de parámetros)
+        rep (bool): si es cierto se muestran en Jupyter los pasos dados
+
+    Atributos añadidos al resultado:
+        tex    (str): código LaTeX con los pasos dados
+        pasos (list): transformaciones aplicadas a las columnas de la
+                      matriz [N | s] apilada sobre la fila (0,...,0 | 1)
+
+    Ejemplo:
+    >>> E = EAfin( Sistema([Vector([-4, 3, -1, 1])]), Vector([320, 0, 80, 0]), 1 )
+    >>> E.en_funcion_de( (1,) )
+    EAfin(Sistema([Vector([1, -3/4, 1/4, -1/4])]), Vector([0, 240, 0, 80]), 1)
+    """
+    if not isinstance(self.Rn, int):
+        raise ValueError(texto_de_salida('solo_vectores'))
+    lista = list(lista) if isinstance(lista, (tuple, list)) else [lista]
+    k     = self.S.dim
+    if not all(isinstance(i, int) and 0 < i <= self.Rn for i in lista) or len(set(lista)) < len(lista):
+        raise ValueError(texto_de_salida('indices_de_variables').format(self.Rn))
+    if len(lista) != k:
+        raise ValueError(texto_de_salida('numero_de_variables').format(cuantos(k, 'variables'), len(lista)))
+
+    M  = Matrix(self.S.base).amplia(self.v).csis({k}) if k else Matrix([self.v])
+    M  = M.apila(Matrix([[0]*k + [1]]), 1)
+    W  = M.fullcopy()
+    pasos, imposible = [], False
+    for j, fila in enumerate(lista, 1):
+        c = next((c for c in range(j, k+1) if not es_cero(fila|W|c)), None)
+        if c is None:
+            imposible = True
+            break
+        p  = fila|W|c
+        # tras el intercambio, la columna c es la que antes era la j
+        tr = filtradopasos( [{j, c}, (fracc(1, p), j)]
+                            + [ (-(fila|W|(j if i == c else i)), j, i)
+                                for i in range(1, k+2) if i != j ] )
+        if tr:
+            W = W & T(tr)
+            pasos.append(T(tr))
+    pasos = [[], pasos]
+    tex   = rprElim(M, pasos)
+    if rep:
+        display(Math(tex))
+    if imposible:
+        raise ValueError(texto_de_salida('no_en_funcion_de').format(tuple(lista)))
+
+    n = self.Rn
+    E = EAfin( Sistema([ tuple(range(1, n+1))|W|c for c in range(1, k+1) ]) if k else self.S,
+               tuple(range(1, n+1))|W|(k+1), 1 )
+    E.tex, E.pasos = tex, pasos
+    return E
 
 #+END_SRC
 
@@ -7303,8 +7397,8 @@ $[\Mat{A}|-\Vect{b}]$ cuya última componente es un 1 (nótese el cambio de sign
 derecho). Por eso se pre-escalona la matriz ampliada apilada sobre la identidad, y se mira la última
 columna del resultado:
 
-- Si su parte superior no es nula el sistema no tiene solución, pues la matriz ampliada tiene un
-  pivote más que la matriz de coeficientes
+- Si su parte superior no es nula el sistema no tiene solución, pues la forma pre-escalonada de la
+  matriz ampliada tiene una columna no nula más que la de la matriz de coeficientes
   ({{{libro(target:RoucheFrobenius,Teorema de Rouché-Frobenius)}}}).
 - Si su parte superior es nula, bajo ella hay un vector del espacio nulo de la matriz ampliada. Se
   divide la columna por su última componente para que esta sea un 1 (por eso el último paso es una
@@ -7351,6 +7445,10 @@ Atributos:
     tex      (str): código LaTeX con los pasos dados
     pasos   (list): transformaciones elementales aplicadas
 
+Métodos:
+    en_funcion_de(lista): el conjunto de soluciones (un EAfin) expresado
+                    en función de las variables indicadas en la lista
+
 Ejemplos:
 >>> # Combinaciones lineales de las columnas de A (vectores) iguales a b
 >>> A = Matrix([[1,2],[2,4]]);  b = Vector([1,2])
@@ -7386,6 +7484,7 @@ class SEL:
         <<Aplicamos los ~pasos~ de eliminación sobre la matriz ampliada y obtenemos la solución>>
 
     <<Equivalencia entre sistemas de ecuaciones>>
+    <<Soluciones en función de unas variables>>
     <<Métodos de representación de la clase ~SEL~>>
     
 #+END_SRC
@@ -7439,6 +7538,29 @@ def __eq__(self, other):
         raise ValueError('El argumento debe ser SEL (Sist de Ecuaciones Lineales).')
     
     return self.eafin == other.eafin
+#+END_SRC
+
+El método ~en_funcion_de~ aplica al conjunto de soluciones el método del mismo nombre de la clase
+~EAfin~: devuelve el conjunto de soluciones (un ~EAfin~) expresado en función de las variables
+indicadas.
+
+#+name: Soluciones en función de unas variables
+#+BEGIN_SRC python
+def en_funcion_de(self, lista, rep=0):
+    """Devuelve el conjunto de soluciones (un EAfin) expresado en función
+    de las variables indicadas en la lista de índices
+
+    Véase EAfin.en_funcion_de. Los números de las transformaciones se
+    refieren a las columnas de la matriz que se muestra: las soluciones
+    especiales, la solución particular y, debajo, la fila (0,...,0 | 1).
+
+    >>> A = Matrix([[1,0,-4,0],[0,1,0,-3],[0,0,1,1]]);  b = Vector([0,0,80])
+    >>> SEL(A, b).en_funcion_de( (1,) )
+    EAfin(Sistema([Vector([1, -3/4, 1/4, -1/4])]), Vector([0, 240, 0, 80]), 1)
+    """
+    if not self.solP:
+        raise ValueError(texto_de_salida('sin_solucion'))
+    return self.eafin.en_funcion_de(lista, rep)
 #+END_SRC
 
 *** Métodos de representación de la clase ~SEL~
@@ -7574,6 +7696,100 @@ print(dmath( N ))
 #+RESULTS:
 $$\emptyset$$
 
+
+*** Ejemplo: el conjunto de soluciones en función de unas variables
+
+Usaremos el segundo ejemplo de la Sección 12.3 del libro, con las variables en el orden \(x\),
+\(y\), \(z\), \(w\).
+
+#+BEGIN_SRC jupyter-python :exports code :results silent
+A = Matrix( [ [1,2,-1,1], [-1,-2,3,5], [-1,-2,-1,-7] ] )
+b = Vector( [1,5,-7] )
+S = SEL(A, b)
+#+END_SRC
+
+En las ecuaciones paramétricas que da ~SEL~ los parámetros son las variables segunda y cuarta
+(\(y\) y \(w\)), pues las filas segunda y cuarta de la matriz son las de la identidad y las
+correspondientes componentes del vector son nulas:
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dmath( S ))
+#+END_SRC
+
+#+RESULTS:
+$$\left\{ \boldsymbol{v}\in\mathbb{R}^4\ \left|\ \exists\boldsymbol{p}\in\mathbb{R}^2,\; \boldsymbol{v}= \begin{pmatrix}4\\ 0\\ 3\\ 0\end{pmatrix}+\left[ \begin{array}{cc}-2&-4\\1&0\\0&-3\\0&1\\ \end{array} \right]\boldsymbol{p}\right. \right\}$$
+
+El método ~en_funcion_de~ devuelve el mismo conjunto (un ~EAfin~) descrito con las ecuaciones
+paramétricas en las que los parámetros son las variables de la lista indicada; por ejemplo, la
+primera y la segunda (\(x\) e \(y\)):
+
+#+BEGIN_SRC jupyter-python :exports code :results silent
+E = S.en_funcion_de( (1,2) )
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(displaymath( E.EcParametricas() ))
+#+END_SRC
+
+#+RESULTS:
+$$\left\{ \boldsymbol{v}\in\mathbb{R}^4\ \left|\ \exists\boldsymbol{p}\in\mathbb{R}^2,\; \boldsymbol{v}= \begin{pmatrix}0\\ 0\\ 0\\ 1\end{pmatrix}+\left[ \begin{array}{cc}1&0\\[0.6ex]0&1\\[0.6ex]\frac{3}{4}&\frac{3}{2}\\[0.6ex]- \frac{1}{4}&- \frac{1}{2}\\ \end{array} \right]\boldsymbol{p}\right. \right\}$$
+
+Es decir, \(z=\frac{3}{4}x+\frac{3}{2}y\) y \(w=1-\frac{1}{4}x-\frac{1}{2}y\). El atributo ~tex~
+del resultado muestra los pasos dados. Las dos primeras columnas de la matriz son las soluciones
+especiales y la tercera la solución particular; bajo ellas está la fila \((0,0\,|\,1)\), y los
+números de las transformaciones se refieren a esas tres columnas:
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(displaymath( E.tex ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cc|c}-2&-4&4\\1&0&0\\0&-3&3\\0&1&0\\ \hline 0&0&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(- \frac{1}{2}\right)\mathbf{1}\right]\\\left[\left(4\right)\mathbf{1}+\mathbf{2} \right]\\\left[\left(-4\right)\mathbf{1}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cc|c}1&0&0\\[0.6ex]- \frac{1}{2}&-2&2\\[0.6ex]0&-3&3\\[0.6ex]0&1&0\\[0.6ex] \hline 0&0&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(- \frac{1}{2}\right)\mathbf{2}\right]\\\left[\left(\frac{1}{2}\right)\mathbf{2}+\mathbf{1} \right]\\\left[\left(-2\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cc|c}1&0&0\\[0.6ex]0&1&0\\[0.6ex]\frac{3}{4}&\frac{3}{2}&0\\[0.6ex]- \frac{1}{4}&- \frac{1}{2}&1\\[0.6ex] \hline 0&0&1\\ \end{array} \right]$$
+
+Es el mismo conjunto de soluciones:
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dprint( E == S.eafin ))
+#+END_SRC
+
+#+RESULTS:
+=True=
+
+El orden de la lista es el de los parámetros. Con la lista =(4,1)= el primer parámetro es \(w\) y
+el segundo \(x\):
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(displaymath( S.en_funcion_de( (4,1) ).EcParametricas() ))
+#+END_SRC
+
+#+RESULTS:
+$$\left\{ \boldsymbol{v}\in\mathbb{R}^4\ \left|\ \exists\boldsymbol{p}\in\mathbb{R}^2,\; \boldsymbol{v}= \begin{pmatrix}0\\ 2\\ 3\\ 0\end{pmatrix}+\left[ \begin{array}{cc}0&1\\[0.6ex]-2&- \frac{1}{2}\\[0.6ex]-3&0\\[0.6ex]1&0\\ \end{array} \right]\boldsymbol{p}\right. \right\}$$
+
+No siempre es posible. Este conjunto de soluciones no se puede expresar en función de \(z\) y
+\(w\) (en todas las soluciones \(z+3w=3\), así que no se pueden elegir libremente los valores de
+ambas variables):
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+try:
+    S.en_funcion_de( (3,4) )
+except ValueError as error:
+    print(dprint( error ))
+#+END_SRC
+
+#+RESULTS:
+=El conjunto de soluciones no se puede expresar en función de las variables (3, 4): al eliminar queda una columna con ceros en todas esas filas=
+
+Tampoco si la lista no tiene tantos índices como parámetros:
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+try:
+    S.en_funcion_de( (1,) )
+except ValueError as error:
+    print(dprint( error ))
+#+END_SRC
+
+#+RESULTS:
+=Hay que indicar 2 variables (tantas como parámetros) y se han indicado 1=
 
 *** Ejemplo: combinaciones lineales de matrices
 
@@ -8414,6 +8630,12 @@ TEXTOS_DE_SALIDA = {
             'no_es_intercambio': 'El conjunto debe tener uno o dos índices para ser un intercambio',
             'no_cuadrada':    'La matriz no es cuadrada: tiene {} y {}',
             'singular':       'La matriz es singular: no tiene inversa (su rango es {} y su orden es {})',
+            'no_en_funcion_de': 'El conjunto de soluciones no se puede expresar en función de las variables {}: al eliminar queda una columna con ceros en todas esas filas',
+            'numero_de_variables': 'Hay que indicar {} (tantas como parámetros) y se han indicado {}',
+            'indices_de_variables': 'Los índices de las variables deben ser números enteros distintos entre 1 y {}',
+            'solo_vectores':  'Solo se puede hacer con espacios afines de vectores de Rn',
+            'sin_solucion':   'El sistema no tiene solución',
+            'variables':      ('variable', 'variables'),
             'vector':         'el vector',
             'matriz':         'la matriz',
             'sistema':        'el sistema',
@@ -8430,6 +8652,12 @@ TEXTOS_DE_SALIDA = {
             'no_es_intercambio': 'The set must have one or two indices to be an interchange',
             'no_cuadrada':    'The matrix is not square: it has {} and {}',
             'singular':       'The matrix is singular: it has no inverse (its rank is {} and its order is {})',
+            'no_en_funcion_de': 'The solution set cannot be expressed in terms of the variables {}: elimination leaves a column with zeros in all those rows',
+            'numero_de_variables': 'You must give {} (as many as parameters) and {} were given',
+            'indices_de_variables': 'The indices of the variables must be distinct integers between 1 and {}',
+            'solo_vectores':  'This can only be done with affine spaces of vectors of Rn',
+            'sin_solucion':   'The system has no solution',
+            'variables':      ('variable', 'variables'),
             'vector':         'the vector',
             'matriz':         'the matrix',
             'sistema':        'the system',
@@ -8451,8 +8679,9 @@ def idioma(codigo=None):
     Sin argumentos devuelve el idioma en uso. Solo afecta a las
     representaciones de texto y a los mensajes de error de un producto
     imposible, de una abreviatura que no es una transformación
-    elemental y de una matriz no cuadrada o singular (no al código
-    LaTeX, que no contiene palabras, ni a los demás mensajes de error).
+    elemental, de una matriz no cuadrada o singular y del método
+    en_funcion_de (no al código LaTeX, que no contiene palabras, ni a
+    los demás mensajes de error).
 
     >>> idioma()
     'es'
