@@ -60,7 +60,7 @@
 Módulo nacal: Notación Asociativa para un curso de Álgebra Lineal (NAcAL).
 """
 
-__version__ = "0.5.10"
+__version__ = "0.5.11"
 __author__  = "Marcos Bujosa"
 __name__    = "nacal"
 
@@ -1221,7 +1221,7 @@ Matrix([Vector([0, 5]), Vector([5, 0])])
 def __add__(self, other):
     <<Texto de ayuda para el operador suma en la clase Sistema>>
     if not type(self)==type(other) or not len(self)==len(other):
-        raise ValueError ('Solo se suman Sistemas del mismo tipo y misma longitud')
+        raise ValueError (texto_de_salida('solo_se_suman'))
     suma = self.fullcopy()
     suma.lista = [ (self|i) + (other|i) for i in range(1,len(self)+1) ]
     suma.corteSistema.update(other.corteSistema)
@@ -1230,7 +1230,7 @@ def __add__(self, other):
 def __sub__(self, other):
     <<Texto de ayuda para el operador diferencia en la clase Sistema>>
     if not type(self)==type(other) or not len(self)==len(other):
-        raise ValueError ('Solo se restan Sistemas del mismo tipo y misma longitud')
+        raise ValueError (texto_de_salida('solo_se_restan'))
     diferencia = self.fullcopy()
     diferencia.lista = [ (self|i) - (other|i) for i in range(1,len(self)+1) ]
     diferencia.corteSistema.update(other.corteSistema)
@@ -1238,11 +1238,11 @@ def __sub__(self, other):
 
 def __radd__(self, other):
     """Suma con algo que no es un Sistema a la izquierda (no está definida)"""
-    raise ValueError ('Solo se suman Sistemas del mismo tipo y misma longitud. ' + AVISO_DE_PRECEDENCIA)
+    raise ValueError (texto_de_salida('solo_se_suman') + '. ' + texto_de_salida('aviso_de_precedencia'))
 
 def __rsub__(self, other):
     """Resta con algo que no es un Sistema a la izquierda (no está definida)"""
-    raise ValueError ('Solo se restan Sistemas del mismo tipo y misma longitud. ' + AVISO_DE_PRECEDENCIA)
+    raise ValueError (texto_de_salida('solo_se_restan') + '. ' + texto_de_salida('aviso_de_precedencia'))
             
 #+END_SRC
 
@@ -8388,7 +8388,7 @@ No se exportan (aunque siguen disponibles escribiendo, por ejemplo, ~nacal.nacal
 módulo =io= ni los siguientes nombres de uso interno: =NumberTypes=, =RistraTypes=,
 =CreaLista=, =es_ristra=, =es_ristra_de_numeros=, =es_funcion_racional=, =elementoPivote=,
 =elementoAntiPivote=, =fin_del_argumento=, =trozos_del_desarrollo=, =flecha_resumen=, =TexDesarrollo=, =texYpasos=,
-=TEXTOS_DE_SALIDA=, =idioma_en_uso=, =texto_de_salida=, =error_de_producto=, =fracciones_en_uso=, =salto_de_fila= y =AVISO_DE_PRECEDENCIA=.
+=TEXTOS_DE_SALIDA=, =idioma_en_uso=, =texto_de_salida=, =error_de_producto=, =fracciones_en_uso= y =salto_de_fila=.
 
 Una prueba (=tests/test_exportaciones.py=) comprueba que todo nombre nuevo del módulo está en una
 de las dos listas, de modo que al añadir una función hay que decidir si se exporta.
@@ -8576,7 +8576,7 @@ terminal) y un aviso de los métodos de diagonalización. La función
 =idioma= permite elegir el idioma de esos textos: español (=es=, por
 defecto) o inglés (=en=). Sin argumentos indica el idioma en uso. Los
 nombres de clases y métodos no se traducen. Tampoco los mensajes de
-error, con tres excepciones, que son los primeros errores con que se
+error, con cuatro excepciones, que son los primeros errores con que se
 encuentra quien empieza a usar el módulo. Una es el que se obtiene al
 multiplicar dos objetos de tamaños incompatibles: ese mensaje indica
 qué se ha intentado multiplicar y los dos números que deberían
@@ -8586,7 +8586,10 @@ que no corresponde a una transformación elemental, como =T( (0,2) )=,
 son los dos que se obtienen al invertir una matriz que no tiene
 inversa (o al calcular el determinante o una potencia de una matriz no
 cuadrada): uno indica el número de filas y de columnas, y el otro el
-rango y el orden.
+rango y el orden. La cuarta, desde la versión 0.5.11, son los que se
+obtienen al sumar o restar dos objetos que no son del mismo tipo y de
+la misma longitud. Es el error de quien escribe =a|3 + b|3= sin
+paréntesis, y el mensaje lo explica.
 
 #+BEGIN_EXAMPLE
 >>> Matrix([[1,2,3],[4,5,6]]) * Vector([1,2])
@@ -8613,6 +8616,19 @@ ValueError: The matrix is singular: it has no inverse
 #+END_EXAMPLE
 
 #+BEGIN_EXAMPLE
+>>> a = Vector([1,4,9,2]); b = Vector([1,2,1,0])
+>>> a|3 + b|3
+ValueError: Solo se suman Sistemas del mismo tipo y misma longitud.
+            Si quería operar con componentes, use paréntesis; por ejemplo,
+            (a|1) + (b|1), pues Python calcula a|1 + b|1 como a|(1 + b)|1
+>>> idioma('en')
+>>> a|3 + b|3
+ValueError: Only systems of the same type and the same length can be added.
+            If you meant to operate with components, use parentheses; for example,
+            (a|1) + (b|1), since Python computes a|1 + b|1 as a|(1 + b)|1
+#+END_EXAMPLE
+
+#+BEGIN_EXAMPLE
 >>> idioma('en')
 >>> SEL(Matrix([[1,2],[2,4]]), Vector([1,2]))
 Vector([1, 0]) + Linear combinations of (Sistema([Vector([-2, 1]);]))
@@ -8635,6 +8651,11 @@ TEXTOS_DE_SALIDA = {
             'indices_de_variables': 'Los índices de las variables deben ser números enteros distintos entre 1 y {}',
             'solo_vectores':  'Solo se puede hacer con espacios afines de vectores de Rn',
             'sin_solucion':   'El sistema no tiene solución',
+            'solo_se_suman':  'Solo se suman Sistemas del mismo tipo y misma longitud',
+            'solo_se_restan': 'Solo se restan Sistemas del mismo tipo y misma longitud',
+            # Python calcula las sumas y las restas antes que el selector |
+            'aviso_de_precedencia': ('Si quería operar con componentes, use paréntesis; '
+                                     'por ejemplo, (a|1) + (b|1), pues Python calcula a|1 + b|1 como a|(1 + b)|1'),
             'variables':      ('variable', 'variables'),
             'vector':         'el vector',
             'matriz':         'la matriz',
@@ -8657,6 +8678,10 @@ TEXTOS_DE_SALIDA = {
             'indices_de_variables': 'The indices of the variables must be distinct integers between 1 and {}',
             'solo_vectores':  'This can only be done with affine spaces of vectors of Rn',
             'sin_solucion':   'The system has no solution',
+            'solo_se_suman':  'Only systems of the same type and the same length can be added',
+            'solo_se_restan': 'Only systems of the same type and the same length can be subtracted',
+            'aviso_de_precedencia': ('If you meant to operate with components, use parentheses; '
+                                     'for example, (a|1) + (b|1), since Python computes a|1 + b|1 as a|(1 + b)|1'),
             'variables':      ('variable', 'variables'),
             'vector':         'the vector',
             'matriz':         'the matrix',
@@ -8669,19 +8694,15 @@ TEXTOS_DE_SALIDA = {
 
 idioma_en_uso = ['es']
 
-# Python calcula las sumas y las restas antes que el selector |
-AVISO_DE_PRECEDENCIA = ('Si quería operar con componentes, use paréntesis: '
-                        '(a|1) + (b|1), pues Python calcula a|1 + b|1 como a|(1 + b)|1')
-
 def idioma(codigo=None):
     """Elige el idioma de los textos de salida ('es' o 'en')
 
     Sin argumentos devuelve el idioma en uso. Solo afecta a las
     representaciones de texto y a los mensajes de error de un producto
     imposible, de una abreviatura que no es una transformación
-    elemental, de una matriz no cuadrada o singular y del método
-    en_funcion_de (no al código LaTeX, que no contiene palabras, ni a
-    los demás mensajes de error).
+    elemental, de una matriz no cuadrada o singular, del método
+    en_funcion_de y de una suma o una resta imposible (no al código
+    LaTeX, que no contiene palabras, ni a los demás mensajes de error).
 
     >>> idioma()
     'es'

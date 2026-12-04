@@ -357,6 +357,36 @@ def test_suma_con_un_numero_a_la_izquierda_da_un_mensaje_en_castellano():
     x = sympy.Symbol('x')
     assert x * a == Vector([x, 2*x, 3*x])
 
+def test_mensajes_de_suma_y_resta_traducidos():
+    """Encargo de los Notebooks (2026-12-04): a|3 + b|3 con idioma('en')"""
+    import pytest
+    import nacal
+    a, b = Vector([1, 4, 9, 2]), Vector([1, 2, 1, 0])
+    A, B = Matrix([[1, 2], [3, 4]]), Matrix([[1, 0], [0, 1]])
+    aviso = {'es': ('Si quería operar con componentes, use paréntesis; por ejemplo, '
+                    '(a|1) + (b|1), pues Python calcula a|1 + b|1 como a|(1 + b)|1'),
+             'en': ('If you meant to operate with components, use parentheses; for example, '
+                    '(a|1) + (b|1), since Python computes a|1 + b|1 as a|(1 + b)|1')}
+    suma  = {'es': 'Solo se suman Sistemas del mismo tipo y misma longitud',
+             'en': 'Only systems of the same type and the same length can be added'}
+    resta = {'es': 'Solo se restan Sistemas del mismo tipo y misma longitud',
+             'en': 'Only systems of the same type and the same length can be subtracted'}
+    previo = nacal.idioma()
+    try:
+        for lengua in ('es', 'en'):
+            nacal.idioma(lengua)
+            for expresion, mensaje in [
+                    (lambda: a|3 + b|3, suma[lengua]  + '. ' + aviso[lengua]),
+                    (lambda: A|2 + B|2, suma[lengua]  + '. ' + aviso[lengua]),
+                    (lambda: a|3 - b|3, resta[lengua] + '. ' + aviso[lengua]),
+                    (lambda: a + Vector([1, 2]), suma[lengua]),
+                    (lambda: a - A,              resta[lengua])]:
+                with pytest.raises(ValueError) as error:
+                    expresion()
+                assert str(error.value) == mensaje
+    finally:
+        nacal.idioma(previo)
+
 
 def test_error_de_producto_con_numeros_y_traducido():
     """El mensaje dice qué se multiplica y los números que no coinciden"""

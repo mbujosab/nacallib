@@ -177,6 +177,11 @@ TEXTOS_DE_SALIDA = {
             'indices_de_variables': 'Los índices de las variables deben ser números enteros distintos entre 1 y {}',
             'solo_vectores':  'Solo se puede hacer con espacios afines de vectores de Rn',
             'sin_solucion':   'El sistema no tiene solución',
+            'solo_se_suman':  'Solo se suman Sistemas del mismo tipo y misma longitud',
+            'solo_se_restan': 'Solo se restan Sistemas del mismo tipo y misma longitud',
+            # Python calcula las sumas y las restas antes que el selector |
+            'aviso_de_precedencia': ('Si quería operar con componentes, use paréntesis; '
+                                     'por ejemplo, (a|1) + (b|1), pues Python calcula a|1 + b|1 como a|(1 + b)|1'),
             'variables':      ('variable', 'variables'),
             'vector':         'el vector',
             'matriz':         'la matriz',
@@ -199,6 +204,10 @@ TEXTOS_DE_SALIDA = {
             'indices_de_variables': 'The indices of the variables must be distinct integers between 1 and {}',
             'solo_vectores':  'This can only be done with affine spaces of vectors of Rn',
             'sin_solucion':   'The system has no solution',
+            'solo_se_suman':  'Only systems of the same type and the same length can be added',
+            'solo_se_restan': 'Only systems of the same type and the same length can be subtracted',
+            'aviso_de_precedencia': ('If you meant to operate with components, use parentheses; '
+                                     'for example, (a|1) + (b|1), since Python computes a|1 + b|1 as a|(1 + b)|1'),
             'variables':      ('variable', 'variables'),
             'vector':         'the vector',
             'matriz':         'the matrix',
@@ -211,19 +220,15 @@ TEXTOS_DE_SALIDA = {
 
 idioma_en_uso = ['es']
 
-# Python calcula las sumas y las restas antes que el selector |
-AVISO_DE_PRECEDENCIA = ('Si quería operar con componentes, use paréntesis: '
-                        '(a|1) + (b|1), pues Python calcula a|1 + b|1 como a|(1 + b)|1')
-
 def idioma(codigo=None):
     """Elige el idioma de los textos de salida ('es' o 'en')
 
     Sin argumentos devuelve el idioma en uso. Solo afecta a las
     representaciones de texto y a los mensajes de error de un producto
     imposible, de una abreviatura que no es una transformación
-    elemental, de una matriz no cuadrada o singular y del método
-    en_funcion_de (no al código LaTeX, que no contiene palabras, ni a
-    los demás mensajes de error).
+    elemental, de una matriz no cuadrada o singular, del método
+    en_funcion_de y de una suma o una resta imposible (no al código
+    LaTeX, que no contiene palabras, ni a los demás mensajes de error).
 
     >>> idioma()
     'es'
@@ -980,7 +985,7 @@ class Sistema:
     def __add__(self, other):
         
         if not type(self)==type(other) or not len(self)==len(other):
-            raise ValueError ('Solo se suman Sistemas del mismo tipo y misma longitud')
+            raise ValueError (texto_de_salida('solo_se_suman'))
         suma = self.fullcopy()
         suma.lista = [ (self|i) + (other|i) for i in range(1,len(self)+1) ]
         suma.corteSistema.update(other.corteSistema)
@@ -1001,7 +1006,7 @@ class Sistema:
         Matrix([Vector([0, 5]), Vector([5, 0])])
         """
         if not type(self)==type(other) or not len(self)==len(other):
-            raise ValueError ('Solo se restan Sistemas del mismo tipo y misma longitud')
+            raise ValueError (texto_de_salida('solo_se_restan'))
         diferencia = self.fullcopy()
         diferencia.lista = [ (self|i) - (other|i) for i in range(1,len(self)+1) ]
         diferencia.corteSistema.update(other.corteSistema)
@@ -1009,11 +1014,11 @@ class Sistema:
     
     def __radd__(self, other):
         """Suma con algo que no es un Sistema a la izquierda (no está definida)"""
-        raise ValueError ('Solo se suman Sistemas del mismo tipo y misma longitud. ' + AVISO_DE_PRECEDENCIA)
+        raise ValueError (texto_de_salida('solo_se_suman') + '. ' + texto_de_salida('aviso_de_precedencia'))
     
     def __rsub__(self, other):
         """Resta con algo que no es un Sistema a la izquierda (no está definida)"""
-        raise ValueError ('Solo se restan Sistemas del mismo tipo y misma longitud. ' + AVISO_DE_PRECEDENCIA)
+        raise ValueError (texto_de_salida('solo_se_restan') + '. ' + texto_de_salida('aviso_de_precedencia'))
                 
     
     def __rmul__(self, x):
