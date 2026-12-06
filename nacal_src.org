@@ -1109,6 +1109,39 @@ def __or__(self,j):
 El operador selector por la derecha funciona de la misma manera tanto
 para la clase =Sistema= como para cualquiera de sus subclases.
 
+*Paréntesis que Python necesita.* El libro omite los paréntesis cuya
+posición no cambia el resultado. Casi todas esas expresiones se
+pueden teclear tal como están escritas, porque Python calcula los
+productos (=*=) antes que las selecciones (=|=): así, =2*A|1= es la
+primera columna de =2*A= y =2|A*b= es el segundo componente de =A*b=.
+Pero Python también calcula las sumas y las restas antes que las
+selecciones, y eso obliga a escribir paréntesis en dos casos:
+
+- /Un número a la derecha de un componente./ Python lee =A|1*2= como
+  =A|(1*2)=, es decir, como =A|2=: devuelve la segunda columna y *no
+  da ningún error* (el módulo no puede darlo, pues recibe el índice
+  ya calculado). Hay que escribir =(A|1)*2=, o poner el número a la
+  izquierda: =2*A|1=.
+- /Una suma o una resta de componentes./ Python lee =A|1 + A|2= como
+  =A|(1 + A)|2=. En este caso sí se obtiene un error, y el mensaje
+  recuerda los paréntesis. Hay que escribir =(A|1) + (A|2)=.
+
+#+BEGIN_EXAMPLE
+>>> A = Matrix([[1,2,3],[4,5,6]])
+>>> A|1*2                  # es A|2, y no el doble de la primera columna
+Vector([2, 5])
+>>> (A|1)*2
+Vector([2, 8])
+>>> 2*A|1
+Vector([2, 8])
+>>> A|1 + A|2
+ValueError: Solo se suman Sistemas del mismo tipo y misma longitud. Si quería
+            operar con componentes, use paréntesis; por ejemplo, (a|1) + (b|1),
+            pues Python calcula a|1 + b|1 como a|(1 + b)|1
+>>> (A|1) + (A|2)
+Vector([3, 9])
+#+END_EXAMPLE
+
 **** Implementación del operador selector por la izquierda para la clase ~Sistema~
 
 # *¿Debo dejarlo aquí, o definirlo solo para los sistemas tipo Matriz?*
