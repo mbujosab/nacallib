@@ -143,7 +143,20 @@ def normaliza(texto, temporal):
     texto = re.sub(r'/[^\s"\']*/nacal/(nacal|__init__)\.py', r'<nacal>/\1.py', texto)
     texto = re.sub(r'0x[0-9a-f]{6,}', '0x...', texto)          # direcciones de memoria
     texto = re.sub(r', line \d+, in ', ', line N, in ', texto)  # las líneas cambian con la versión
-    return texto
+    return sin_identificadores(texto)
+
+
+UUID = re.compile(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}')
+
+def sin_identificadores(texto):
+    """Numera en orden de aparición los identificadores aleatorios (UUID)
+
+    Plotly pone uno nuevo en el HTML de cada gráfico cada vez que se ejecuta,
+    y sin esto los Notebooks de gráficos 3D salen siempre distintos. Se aplica
+    también al comparar, para que valga con resultados guardados antes.
+    """
+    vistos = {}
+    return UUID.sub(lambda m: '<id%d>' % vistos.setdefault(m.group(), len(vistos) + 1), texto)
 
 
 def ejecuta_caso(nombre, fichero, nacal, destino):
@@ -286,8 +299,8 @@ def comparar(a, b):
     for nombre in sorted(nombres_a & nombres_b):
         diferencias = []
         for sufijo in ('.salida', '.mensajes'):
-            ta = (da / (nombre + sufijo)).read_text(encoding='utf-8')
-            tb = (db / (nombre + sufijo)).read_text(encoding='utf-8')
+            ta = sin_identificadores((da / (nombre + sufijo)).read_text(encoding='utf-8'))
+            tb = sin_identificadores((db / (nombre + sufijo)).read_text(encoding='utf-8'))
             if ta != tb:
                 diferencias += list(difflib.unified_diff(ta.splitlines(), tb.splitlines(),
                                                          a + '/' + nombre + sufijo, b + '/' + nombre + sufijo,
