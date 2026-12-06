@@ -1142,6 +1142,27 @@ ValueError: Solo se suman Sistemas del mismo tipo y misma longitud. Si quería
 Vector([3, 9])
 #+END_EXAMPLE
 
+*La transposición seguida de un método.* Fuera del selector hay otro
+caso. Python aplica un método antes que la transposición (=~=), así
+que lee =~A.traza()= como =~(A.traza())=: calcula la traza y aplica
+la =~= a ese número (para Python, =~n= es =-n-1=). Tampoco aquí hay
+ningún error, y el módulo no puede darlo, pues nunca recibe la
+transposición. Hay que escribir =(~A).traza()=. Lo mismo ocurre con
+los métodos que devuelven =True= o =False=: =~A.es_triangularInf()=
+da =-2= o =-1=, que no es ni =True= ni =False=.
+
+#+BEGIN_EXAMPLE
+>>> A = Matrix([[1,0],[2,3]])
+>>> ~A.traza()             # es ~4, y no la traza de la traspuesta
+-5
+>>> (~A).traza()
+4
+>>> ~A.es_triangularInf()  # es ~True
+-2
+>>> (~A).es_triangularInf()
+False
+#+END_EXAMPLE
+
 **** Implementación del operador selector por la izquierda para la clase ~Sistema~
 
 # *¿Debo dejarlo aquí, o definirlo solo para los sistemas tipo Matriz?*
@@ -5045,7 +5066,8 @@ la matriz con la que se ha logrado.
 | =A.diagonalizaO(espectro)=    | simétrica     | diagonal semejante                            | =Q=      | $\MatT{Q}\Mat{A}\Mat{Q}=\Mat{D}$, con \Mat{Q} ortogonal |
 | =A.diagonalizaC()=            | simétrica     | diagonal congruente                           | =B=      | $\MatT{B}\Mat{A}\Mat{B}=\Mat{D}$ |
 
-- *Por semejanza* (=diagonalizaS=). Hay que indicar el espectro: una
+- *Por semejanza* (=diagonalizaS=;
+  {{{libro(target:DiagonalizacionPorSemejanza,Sección 17.2 del libro)}}}). Hay que indicar el espectro: una
   lista con los autovalores, cada uno repetido tantas veces como su
   multiplicidad algebraica. Para cada autovalor $\lambda$ se resta
   $\lambda\Mat{I}$, se anulan componentes con transformaciones
@@ -5055,11 +5077,13 @@ la matriz con la que se ha logrado.
   columnas de =S= son autovectores. Si la matriz no es diagonalizable,
   el resultado es triangular inferior por bloques, con un bloque por
   cada autovalor.
-- *Ortogonalmente* (=diagonalizaO=). Solo para matrices simétricas, y
+- *Ortogonalmente* (=diagonalizaO=;
+  {{{libro(target:DiagonalizacionOrtogonal,Sección 18.4 del libro)}}}). Solo para matrices simétricas, y
   también requiere el espectro. Las columnas de =Q= son autovectores
   de norma uno y perpendiculares entre sí. No guarda el desarrollo
   (no tiene atributo =tex=).
-- *Por congruencia* (=diagonalizaC=). Solo para matrices simétricas.
+- *Por congruencia* (=diagonalizaC=;
+  {{{libro(target:DiagonalizacionPorCongruencia,Sección 19.2 del libro)}}}). Solo para matrices simétricas.
   No usa los autovalores: aplica a las filas las mismas
   transformaciones que a las columnas. Los números de la diagonal no
   son, en general, los autovalores, pero hay tantos positivos,
