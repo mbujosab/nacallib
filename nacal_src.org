@@ -60,7 +60,7 @@
 Módulo nacal: Notación Asociativa para un curso de Álgebra Lineal (NAcAL).
 """
 
-__version__ = "0.5.11"
+__version__ = "0.5.12"
 __author__  = "Marcos Bujosa"
 __name__    = "nacal"
 
@@ -4353,9 +4353,16 @@ print(displaymath( InvMatFC(A).tex ))
 #+RESULTS:
 $$\left[ \begin{array}{cc|cc}5&0&1&0\\2&-2&0&1\\ \hline 1&0& & \\0&1& & \\ \end{array} \right]\xrightarrow[\underset{\begin{subarray}{c} \left[\left(-2\right)\mathbf{1}+\mathbf{2} \right]\\\left[\left(5\right)\mathbf{2}\right]\end{subarray}}{\pmb{\tau}}]{}\left[ \begin{array}{cc|cc}5&0&1&0\\0&-10&-2&5\\ \hline 1&0& & \\0&1& & \\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(\frac{1}{5}\right)\mathbf{1}\right]\\\left[\left(- \frac{1}{10}\right)\mathbf{2}\right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cc|cc}1&0&1&0\\[0.6ex]0&1&-2&5\\[0.6ex] \hline \frac{1}{5}&0& & \\[0.6ex]0&- \frac{1}{10}& & \\ \end{array} \right]$$
 
+Ninguno de los dos bloques es la inversa. Por eso, desde la versión 0.5.12, ~InvMatFC(A, 1)~
+muestra debajo de los pasos ese producto y su resultado. El código \LaTeX{} de esa línea se guarda
+en el atributo ~texProducto~ (el atributo ~tex~ solo contiene los pasos):
+
 #+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( InvMatFC(A) == InvMat(A) ))
+print(displaymath( InvMatFC(A).texProducto ))
 #+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cc}\frac{1}{5}&0\\[0.6ex]0&- \frac{1}{10}\\ \end{array} \right]\left[ \begin{array}{cc}1&0\\-2&5\\ \end{array} \right]=\left[ \begin{array}{cc}\frac{1}{5}&0\\[0.6ex]\frac{1}{5}&- \frac{1}{2}\\ \end{array} \right]$$
 
 #+RESULTS:
 =True=
@@ -5028,13 +5035,16 @@ class InvMatFC(Sistema):
         """Devuelve la matriz inversa y los pasos dados sobre las filas y columnas
 
            y evitando operar con fracciones.  Si rep es no nulo, se
-           muestran en Jupyter los pasos dados
+           muestran en Jupyter los pasos dados y, debajo, el producto
+           de la matriz de debajo por la de la derecha, que es la
+           inversa (su código LaTeX se guarda en el atributo
+           texProducto)
 
         """
 
         if not sistema.es_cuadrada():
             raise ValueError(error_no_cuadrada(sistema))
-    
+
         pasos = sistema.elim(24).elim(10).pasos
         A = sistema.copy()
         nan = sympy.symbols(r'\ ')
@@ -5047,6 +5057,10 @@ class InvMatFC(Sistema):
         A.F   = T(A.TrF) & I(A.n)
         A.C   = I(A.n) & T(A.TrC)
         A.lista = (A.C*A.F).lista
+        vista = (lambda M: M.subs(sust)) if repsust else (lambda M: M)
+        A.texProducto = latex(vista(A.C)) + latex(vista(A.F)) + '=' + latex(vista(A.C*A.F))
+        if rep:
+            display(Math(A.texProducto))
         self.__dict__.update(A.__dict__)
         self.__class__ = type(sistema)
 

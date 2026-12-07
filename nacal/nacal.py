@@ -3659,13 +3659,16 @@ class InvMatFC(Sistema):
         """Devuelve la matriz inversa y los pasos dados sobre las filas y columnas
 
            y evitando operar con fracciones.  Si rep es no nulo, se
-           muestran en Jupyter los pasos dados
+           muestran en Jupyter los pasos dados y, debajo, el producto
+           de la matriz de debajo por la de la derecha, que es la
+           inversa (su código LaTeX se guarda en el atributo
+           texProducto)
 
         """
 
         if not sistema.es_cuadrada():
             raise ValueError(error_no_cuadrada(sistema))
-    
+
         pasos = sistema.elim(24).elim(10).pasos
         A = sistema.copy()
         nan = sympy.symbols(r'\ ')
@@ -3678,6 +3681,10 @@ class InvMatFC(Sistema):
         A.F   = T(A.TrF) & I(A.n)
         A.C   = I(A.n) & T(A.TrC)
         A.lista = (A.C*A.F).lista
+        vista = (lambda M: M.subs(sust)) if repsust else (lambda M: M)
+        A.texProducto = latex(vista(A.C)) + latex(vista(A.F)) + '=' + latex(vista(A.C*A.F))
+        if rep:
+            display(Math(A.texProducto))
         self.__dict__.update(A.__dict__)
         self.__class__ = type(sistema)
 

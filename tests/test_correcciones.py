@@ -523,6 +523,18 @@ def test_las_inversas_muestran_los_pasos_antes_del_error(monkeypatch):
     A = Matrix([[5, 0], [2, -2]])
     B = InvMat(A)
     assert B == A.inversa() and B.tex == A.inversa().tex and B.pasos == A.inversa().pasos
+    # InvMatFC muestra además el producto de los dos bloques, que es la inversa
+    vistos.clear()
+    D = Matrix([[2, -1, 0], [-1, 2, -1], [0, -1, 2]])
+    R = InvMatFC(D, 1)
+    assert len(vistos) == 2
+    assert R.C * R.F == R == D.inversa()
+    assert R.texProducto == latex(R.C) + latex(R.F) + '=' + latex(D.inversa())
+    assert R.texProducto not in R.tex and R.tex == InvMatFC(D).tex
+    for inversa in (InvMat, InvMatF):
+        vistos.clear()
+        inversa(D, 1)
+        assert len(vistos) == 1
     a = sympy.symbols('a')
     P = Matrix([[1, 2], [2, a]])
     assert InvMat(P, sust=[(a, 5)]) == Matrix([[1, 2], [2, 5]]).inversa()
