@@ -1,10 +1,16 @@
-"""Órdenes que los alumnos copian de las pistas de los Notebooks de las Lecciones 1 y 2.
+"""Órdenes que los alumnos copian de las pistas de los Notebooks (Lecciones 1, 2 y 5).
 
 Las pistas de las celdas vacías contienen el código que el alumno copia.
 Ejecutar los Notebooks no detecta que una de estas órdenes cambie de nombre o
-de argumentos, porque la celda está vacía; estas pruebas sí. La lista es la
-del aviso de la sesión de los Notebooks del 2026-12-05. Todas funcionan igual
-en la 0.2.2 (la de PyPI) y deben seguir haciéndolo.
+de argumentos, porque la celda está vacía; estas pruebas sí. Las listas son las
+de los avisos de la sesión de los Notebooks del 2026-12-05 (Lecciones 1 y 2)
+y del 2026-12-08 (Lección 5). Todas funcionan igual en la 0.2.2 (la de PyPI)
+y deben seguir haciéndolo.
+
+Cada orden se prueba una sola vez, en la primera lección que la usa: al
+llegar una lección nueva solo se añaden las órdenes que aún no están aquí.
+Así el fichero crece con las órdenes de NAcAL que usan las pistas y no con
+el número de lecciones.
 """
 from nacal import *
 
@@ -53,3 +59,61 @@ def test_es_diagonal_es_simetrica_es_triangularSup_es_cuadrada():
 def test_producto_con_el_escalar_a_la_derecha():
     assert b*5 == 5*b == Vector([5, 10, 15])
     assert A*5 == 5*A == Matrix([[5, 10, 15], [20, 25, 30]])
+
+
+# Lección 5 (aviso del 2026-12-08)
+
+B  = Matrix([[1, 1, 1], [1, 2, 2], [1, 2, 3]])
+Bi = Matrix([[2, -1, 0], [-1, 2, -1], [0, -1, 1]])
+S  = Matrix([[1, 2], [2, 4]])                       # singular
+Tr = T([(-1, 1, 2), (-1, 1, 3)])
+
+def test_inversa_de_una_matriz():
+    assert B**-1 == B**(-1) == InvMat(B) == InvMat(B, 1) == B.inversa() == Bi
+    assert InvMatF(B, 1) == InvMatFC(B, 1) == Bi    # apartado opcional
+
+def test_inversa_de_una_matriz_singular_da_error():
+    import pytest
+    with pytest.raises(Exception):                  # celdas del 5.1 que fallan a propósito
+        S**-1
+    with pytest.raises(Exception):
+        InvMat(S)
+
+def test_inversa_y_espejo_de_una_secuencia_de_transformaciones():
+    assert Tr**-1 == Tr**(-1) == T([(1, 1, 3), (1, 1, 2)])
+    assert T((-1, 1, 2))**-1 == T([(1, 1, 2)])
+    assert Tr.espejo() == T([(-1, 2, 1), (-1, 3, 1)])
+    assert (Tr**-1).espejo() == T([(1, 3, 1), (1, 2, 1)])
+    assert ((Tr**-1).espejo() & I(3)) == (I(3) & Tr)**-1     # impreso en la Sección 5.B del libro
+
+def test_rango():
+    assert B.rango() == 3 and S.rango() == 1
+    assert (~S).rango() == 1 and (B*B).rango() == 3
+
+def test_transformaciones_por_la_derecha_y_por_la_izquierda():
+    assert Matrix(B) & Tr == Matrix([[1, 0, 0], [1, 1, 1], [1, 1, 2]])
+    assert I(3) & Tr == Matrix([[1, -1, -1], [0, 1, 0], [0, 0, 1]])
+    assert Tr & I(3) == Matrix([[1, 0, 0], [-1, 1, 0], [-1, 0, 1]])
+
+def test_eliminacion_y_sus_transformaciones():
+    L = Matrix([[1, 0, 0], [1, 1, 0], [1, 1, 1]])
+    assert Elim(B, 1) == B.elim(1) == B.elim(1, rep=True) == L
+    assert ElimGJ(B, 1) == I(3)
+    assert ElimGF(B, 1) == ~L
+    for X in (Elim(B), ElimGJ(B), B.elim()):
+        assert Matrix(B) & X.TrC == X               # .TrC guarda las transformaciones aplicadas
+        assert T(X.TrC, rpr='h') == X.TrC
+
+def test_apila_la_identidad_y_elimina():
+    E = Elim(B.apila(I(3), 1), 1)
+    assert (E.m, E.n) == (6, 3)
+    assert E == Matrix(B.apila(I(3), 1)) & Elim(B).TrC
+
+def test_matriz_con_letras():
+    import sympy
+    c = sympy.symbols('c')
+    Ac = Matrix([[1, c], [c, 16]])
+    assert Ac.subs((c, 4)) == Matrix([[1, 4], [4, 16]])
+    assert Ac.subs((c, 4)).rango() == 1
+    a = sympy.symbols('a', nonzero=True)
+    assert Elim(Matrix([[a, 1], [a, 2]])).rango() == 2
