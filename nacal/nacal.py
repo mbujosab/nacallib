@@ -179,6 +179,11 @@ TEXTOS_DE_SALIDA = {
             'sin_solucion':   'El sistema no tiene solución',
             'solo_se_suman':  'Solo se suman Sistemas del mismo tipo y misma longitud',
             'solo_se_restan': 'Solo se restan Sistemas del mismo tipo y misma longitud',
+            'indice_inexistente': '{} tiene {}: no existe {} {}',
+            'la_componente':  'la componente',
+            'la_columna':     'la columna',
+            'la_fila':        'la fila',
+            'el_elemento':    'el elemento',
             # Python calcula las sumas y las restas antes que el selector |
             'aviso_de_precedencia': ('Si quería operar con componentes, use paréntesis; '
                                      'por ejemplo, (a|1) + (b|1), pues Python calcula a|1 + b|1 como a|(1 + b)|1'),
@@ -206,6 +211,11 @@ TEXTOS_DE_SALIDA = {
             'sin_solucion':   'The system has no solution',
             'solo_se_suman':  'Only systems of the same type and the same length can be added',
             'solo_se_restan': 'Only systems of the same type and the same length can be subtracted',
+            'indice_inexistente': '{} has {}: there is no {} {}',
+            'la_componente':  'component',
+            'la_columna':     'column',
+            'la_fila':        'row',
+            'el_elemento':    'element',
             'aviso_de_precedencia': ('If you meant to operate with components, use parentheses; '
                                      'for example, (a|1) + (b|1), since Python computes a|1 + b|1 as a|(1 + b)|1'),
             'variables':      ('variable', 'variables'),
@@ -227,8 +237,9 @@ def idioma(codigo=None):
     representaciones de texto y a los mensajes de error de un producto
     imposible, de una abreviatura que no es una transformación
     elemental, de una matriz no cuadrada o singular, del método
-    en_funcion_de y de una suma o una resta imposible (no al código
-    LaTeX, que no contiene palabras, ni a los demás mensajes de error).
+    en_funcion_de, de una suma o una resta imposible y de un índice
+    del selector que no existe (no al código LaTeX, que no contiene
+    palabras, ni a los demás mensajes de error).
 
     >>> idioma()
     'es'
@@ -285,6 +296,27 @@ def error_de_producto(izda, dcha):
     return texto_de_salida('producto_imposible').format(
         texto_de_salida(quien_izda), cuantos(len(izda), que_izda),
         texto_de_salida(quien_dcha), cuantos(numero_dcha, que_dcha))
+
+def error_de_indice(sistema, indice, filas=False):
+    """Mensaje de error del selector cuando no existe el elemento indicado
+
+    Indica la clase del sistema, cuántos elementos tiene (o cuántas
+    filas, si filas es True) y el índice pedido, en el idioma en uso.
+    """
+    if isinstance(sistema, BlockM):
+        quien = 'matriz' if isinstance(sistema, Matrix) else 'sistema'
+        if filas:
+            que, cual, numero = 'filas', 'la_fila', sistema.m
+        else:
+            que, cual, numero = 'columnas', 'la_columna', len(sistema)
+    elif isinstance(sistema, Vector):
+        quien, que, cual, numero = 'vector', 'componentes', 'la_componente', len(sistema)
+    else:
+        quien, que, cual, numero = 'sistema', 'elementos', 'el_elemento', len(sistema)
+
+    quien = texto_de_salida(quien)
+    return texto_de_salida('indice_inexistente').format(
+        quien[0].upper() + quien[1:], cuantos(numero, que), texto_de_salida(cual), indice)
 
 
 fracciones_en_uso = ['separadas', '0.6ex']
@@ -937,7 +969,17 @@ class Sistema:
     
     def __or__(self,j):
         """Extrae el j-ésimo componente del Sistema; o crea un Sistema con la
-        tupla de elementos indicados (los índices comienzan por el número 1)
+        tupla de elementos indicados
+        
+        Los índices comienzan por el número 1, como en el libro (y no por el 0,
+        como en las listas de Python). El índice 0 selecciona el último
+        elemento, y los índices negativos cuentan desde el último hacia atrás:
+        -1 es el penúltimo, -2 el anterior al penúltimo, etc. ¡No coincide con
+        las listas de Python, donde lista[-1] es el último elemento! Quien
+        escriba v|-1 esperando el último componente obtendrá el penúltimo.
+        
+        Si el elemento indicado no existe se obtiene un IndexError cuyo
+        mensaje dice cuántos elementos hay.
         
         Parámetros:
             j (int, list, tuple, slice): Índice (o lista de índices) del 
@@ -963,8 +1005,18 @@ class Sistema:
         >>> Sistema([Vector([1,0]), Vector([0,2]), Vector([3,0])]) | slice(1,3,2)
         Sistema([Vector([1, 0]); Vector([3, 0]);])
         
+        >>> # El índice 0 selecciona el último elemento, y el -1 el penúltimo
+        >>> Vector([10, 20, 30]) | 0
+        30
+        >>> Vector([10, 20, 30]) | -1
+        20
+        >>> Matrix([[1,2,3],[4,5,6]]) | 0
+        Vector([3, 6])
+        
         """
         if isinstance(j, int):
+            if not -len(self) < j <= len(self):
+                raise IndexError(error_de_indice(self, j))
             return self[j-1]
             
         elif isinstance(j, (list,tuple) ):
@@ -1872,6 +1924,12 @@ class BlockM(Sistema):
         BlockM cuyas filas corresponden a las filas indicadas en una tupla o
         lista de índices (los índices comienzan por el número 1)
         
+        Como en el selector por la derecha, el índice 0 selecciona la última
+        fila y los índices negativos cuentan desde la última hacia atrás: -1
+        es la penúltima. ¡No coincide con las listas de Python, donde
+        lista[-1] es el último elemento! Si la fila indicada no existe se
+        obtiene un IndexError cuyo mensaje dice cuántas filas hay.
+        
         Parámetros:
             j (int, list, tuple, slice): Índice (o lista de índices) del 
                   elementos (o elementos) a seleccionar
@@ -1896,7 +1954,18 @@ class BlockM(Sistema):
         >>> slice(1,3,2) | BlockM([['Hola', 2, 3], [1, 2, 5], [1, 2, 7]])
         BlockM([BlockV(['Hola', 1]), Vector([2, 2]), Vector([3, 7])])
         
+        >>> # El índice 0 selecciona la última fila, y el -1 la penúltima
+        >>> 0 | Matrix([[1,2],[3,4],[5,6]])
+        Vector([5, 6])
+        >>> -1 | Matrix([[1,2],[3,4],[5,6]])
+        Vector([3, 4])
+        
         """
+        if not isinstance(i, slice):
+            for indice in (i if isinstance(i, (list,tuple)) else [i]):
+                if isinstance(indice, int) and not -self.m < indice <= self.m:
+                    raise IndexError(error_de_indice(self, indice, filas=True))
+    
         if isinstance(i,int):
             return  BlockV( (~self)|i , rpr='h' )
     

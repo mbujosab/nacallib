@@ -538,3 +538,52 @@ def test_las_inversas_muestran_los_pasos_antes_del_error(monkeypatch):
     a = sympy.symbols('a')
     P = Matrix([[1, 2], [2, a]])
     assert InvMat(P, sust=[(a, 5)]) == Matrix([[1, 2], [2, 5]]).inversa()
+
+
+# --- índices del selector: el 0 es el último, y un mensaje claro si no existe (0.5.13)
+def test_indices_cero_y_negativos_del_selector():
+    v = Vector([10, 20, 30]); A = Matrix([[1, 2, 3], [4, 5, 6]]); S = Sistema([10, 20, 30])
+    assert (v|1, v|3, v|0, v|-1, v|-2) == (10, 30, 30, 20, 10)
+    assert S|0 == 30 and S|-1 == 20
+    assert A|0 == Vector([3, 6]) and A|-1 == Vector([2, 5])
+    assert 0|A == Vector([4, 5, 6]) and -1|A == Vector([1, 2, 3])
+    assert v|(0, 1) == Vector([30, 10]) and (0, 1)|A == Matrix([[4, 5, 6], [1, 2, 3]])
+
+def test_mensaje_del_selector_cuando_el_indice_no_existe():
+    import nacal
+    v = Vector([10, 20, 30]); A = Matrix([[1, 2, 3], [4, 5, 6]]); S = Sistema([10, 20, 30])
+    B = BlockM([['Hola', 2, 3], [1, 2, 5]])
+    casos = [
+        (lambda: v|4,       'El vector tiene 3 componentes: no existe la componente 4',
+                            'The vector has 3 components: there is no component 4'),
+        (lambda: v|-3,      'El vector tiene 3 componentes: no existe la componente -3',
+                            'The vector has 3 components: there is no component -3'),
+        (lambda: Vector([7])|2, 'El vector tiene 1 componente: no existe la componente 2',
+                            'The vector has 1 component: there is no component 2'),
+        (lambda: A|4,       'La matriz tiene 3 columnas: no existe la columna 4',
+                            'The matrix has 3 columns: there is no column 4'),
+        (lambda: 3|A,       'La matriz tiene 2 filas: no existe la fila 3',
+                            'The matrix has 2 rows: there is no row 3'),
+        (lambda: -2|A,      'La matriz tiene 2 filas: no existe la fila -2',
+                            'The matrix has 2 rows: there is no row -2'),
+        (lambda: (1, 3)|A,  'La matriz tiene 2 filas: no existe la fila 3',
+                            'The matrix has 2 rows: there is no row 3'),
+        (lambda: A|[1, 4],  'La matriz tiene 3 columnas: no existe la columna 4',
+                            'The matrix has 3 columns: there is no column 4'),
+        (lambda: S|-3,      'El sistema tiene 3 elementos: no existe el elemento -3',
+                            'The system has 3 elements: there is no element -3'),
+        (lambda: Sistema([])|1, 'El sistema tiene 0 elementos: no existe el elemento 1',
+                            'The system has 0 elements: there is no element 1'),
+        (lambda: 3|B,       'El sistema tiene 2 filas: no existe la fila 3',
+                            'The system has 2 rows: there is no row 3'),
+    ]
+    previo = nacal.idioma()
+    try:
+        for lengua in ('es', 'en'):
+            nacal.idioma(lengua)
+            for orden, es, en in casos:
+                with pytest.raises(IndexError) as error:
+                    orden()
+                assert str(error.value) == {'es': es, 'en': en}[lengua]
+    finally:
+        nacal.idioma(previo)

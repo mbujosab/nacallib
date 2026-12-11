@@ -60,7 +60,7 @@
 Módulo nacal: Notación Asociativa para un curso de Álgebra Lineal (NAcAL).
 """
 
-__version__ = "0.5.12"
+__version__ = "0.5.13"
 __author__  = "Marcos Bujosa"
 __name__    = "nacal"
 
@@ -1029,7 +1029,17 @@ texto de ayuda es auto-explicativo y Python lo muestra al teclear
 #+name: Texto de ayuda para el operador selector por la derecha para la clase Sistema
 #+BEGIN_SRC python
 """Extrae el j-ésimo componente del Sistema; o crea un Sistema con la
-tupla de elementos indicados (los índices comienzan por el número 1)
+tupla de elementos indicados
+
+Los índices comienzan por el número 1, como en el libro (y no por el 0,
+como en las listas de Python). El índice 0 selecciona el último
+elemento, y los índices negativos cuentan desde el último hacia atrás:
+-1 es el penúltimo, -2 el anterior al penúltimo, etc. ¡No coincide con
+las listas de Python, donde lista[-1] es el último elemento! Quien
+escriba v|-1 esperando el último componente obtendrá el penúltimo.
+
+Si el elemento indicado no existe se obtiene un IndexError cuyo
+mensaje dice cuántos elementos hay.
 
 Parámetros:
     j (int, list, tuple, slice): Índice (o lista de índices) del 
@@ -1055,6 +1065,14 @@ Sistema([Vector([0, 2]); Vector([1, 0]);])
 >>> Sistema([Vector([1,0]), Vector([0,2]), Vector([3,0])]) | slice(1,3,2)
 Sistema([Vector([1, 0]); Vector([3, 0]);])
 
+>>> # El índice 0 selecciona el último elemento, y el -1 el penúltimo
+>>> Vector([10, 20, 30]) | 0
+30
+>>> Vector([10, 20, 30]) | -1
+20
+>>> Matrix([[1,2,3],[4,5,6]]) | 0
+Vector([3, 6])
+
 """
 #+END_SRC
 
@@ -1064,6 +1082,47 @@ objetos iterables comienzan en cero; consecuentemente, al seleccionar
 el =j=-ésimo elemento del sistema ~A~ con el operador selector
 (=A|j=), lo que realmente estamos ejecutando es la operación
 ~A.lista[j-1]~).
+
+*Los índices 0 y negativos.* Como =A|j= es ~A.lista[j-1]~, el índice 0
+selecciona el *último* elemento (~A.lista[-1]~), y los índices
+negativos cuentan desde el último hacia atrás: =A|-1= es el penúltimo,
+=A|-2= el anterior al penúltimo, etc. El módulo usa =|0= y =0|= para
+referirse a la última columna y a la última fila sin necesidad de saber
+cuántas hay (por ejemplo, al resolver un sistema de ecuaciones). Pero
+*no coincide con las listas de Python*, donde ~lista[-1]~ es el último
+elemento: quien sepa Python y escriba =v|-1= esperando el último
+componente obtendrá el penúltimo. Así, en un sistema de $n$ elementos
+los índices válidos van de $-(n-1)$ a $n$. Lo mismo vale para las filas
+de una matriz con el selector por la izquierda (=0|A= es la última
+fila) y para los índices de una lista o una tupla (=v|(0,1)=).
+
+#+BEGIN_EXAMPLE
+>>> v = Vector([10, 20, 30]);  A = Matrix([[1,2,3],[4,5,6]])
+>>> v|1, v|3, v|0, v|-1, v|-2
+(10, 30, 30, 20, 10)
+>>> A|0                    # la última columna
+Vector([3, 6])
+>>> 0|A                    # la última fila
+Vector([4, 5, 6])
+>>> v|(0,1)
+Vector([30, 10])
+#+END_EXAMPLE
+
+*Índices que no existen.* Desde la versión 0.5.13, si el índice no
+corresponde a ningún elemento, el mensaje del error (un =IndexError=,
+como antes) indica cuántos elementos hay y cuál se ha pedido, en el
+idioma en uso (Sección [[Idioma de los textos de salida]]):
+
+#+BEGIN_EXAMPLE
+>>> v|4
+IndexError: El vector tiene 3 componentes: no existe la componente 4
+>>> A|4
+IndexError: La matriz tiene 3 columnas: no existe la columna 4
+>>> 3|A
+IndexError: La matriz tiene 2 filas: no existe la fila 3
+>>> Sistema([10, 20, 30])|-3
+IndexError: El sistema tiene 3 elementos: no existe el elemento -3
+#+END_EXAMPLE
 
 Se emplea el método (=self|indice=) (siendo =indice= un =int=) para
 definir el operador selector cuando =j= es una lista o tupla de
@@ -1093,6 +1152,8 @@ el cuarto y hasta llegar al undécimo (es decir, los índices 4, 7 y
 def __or__(self,j):
     <<Texto de ayuda para el operador selector por la derecha para la clase Sistema>>
     if isinstance(j, int):
+        if not -len(self) < j <= len(self):
+            raise IndexError(error_de_indice(self, j))
         return self[j-1]
         
     elif isinstance(j, (list,tuple) ):
@@ -3704,6 +3765,12 @@ def apila(self, lista, marcasVisuales = False):
 BlockM cuyas filas corresponden a las filas indicadas en una tupla o
 lista de índices (los índices comienzan por el número 1)
 
+Como en el selector por la derecha, el índice 0 selecciona la última
+fila y los índices negativos cuentan desde la última hacia atrás: -1
+es la penúltima. ¡No coincide con las listas de Python, donde
+lista[-1] es el último elemento! Si la fila indicada no existe se
+obtiene un IndexError cuyo mensaje dice cuántas filas hay.
+
 Parámetros:
     j (int, list, tuple, slice): Índice (o lista de índices) del 
           elementos (o elementos) a seleccionar
@@ -3728,6 +3795,12 @@ BlockM([BlockV([1, 'Hola']), Vector([2, 2]), Vector([5, 3])])
 >>> slice(1,3,2) | BlockM([['Hola', 2, 3], [1, 2, 5], [1, 2, 7]])
 BlockM([BlockV(['Hola', 1]), Vector([2, 2]), Vector([3, 7])])
 
+>>> # El índice 0 selecciona la última fila, y el -1 la penúltima
+>>> 0 | Matrix([[1,2],[3,4],[5,6]])
+Vector([5, 6])
+>>> -1 | Matrix([[1,2],[3,4],[5,6]])
+Vector([3, 4])
+
 """
 #+END_SRC
 
@@ -3736,6 +3809,11 @@ BlockM([BlockV(['Hola', 1]), Vector([2, 2]), Vector([3, 7])])
 
 def __ror__(self,i):
     <<Texto de ayuda para el operador selector por la izquierda para la clase BlockM>>
+    if not isinstance(i, slice):
+        for indice in (i if isinstance(i, (list,tuple)) else [i]):
+            if isinstance(indice, int) and not -self.m < indice <= self.m:
+                raise IndexError(error_de_indice(self, indice, filas=True))
+
     if isinstance(i,int):
         return  BlockV( (~self)|i , rpr='h' )
 
@@ -8459,7 +8537,7 @@ No se exportan (aunque siguen disponibles escribiendo, por ejemplo, ~nacal.nacal
 módulo =io= ni los siguientes nombres de uso interno: =NumberTypes=, =RistraTypes=,
 =CreaLista=, =es_ristra=, =es_ristra_de_numeros=, =es_funcion_racional=, =elementoPivote=,
 =elementoAntiPivote=, =fin_del_argumento=, =trozos_del_desarrollo=, =flecha_resumen=, =TexDesarrollo=, =texYpasos=,
-=TEXTOS_DE_SALIDA=, =idioma_en_uso=, =texto_de_salida=, =error_de_producto=, =fracciones_en_uso= y =salto_de_fila=.
+=TEXTOS_DE_SALIDA=, =idioma_en_uso=, =texto_de_salida=, =error_de_producto=, =error_de_indice=, =fracciones_en_uso= y =salto_de_fila=.
 
 Una prueba (=tests/test_exportaciones.py=) comprueba que todo nombre nuevo del módulo está en una
 de las dos listas, de modo que al añadir una función hay que decidir si se exporta.
@@ -8647,7 +8725,7 @@ terminal) y un aviso de los métodos de diagonalización. La función
 =idioma= permite elegir el idioma de esos textos: español (=es=, por
 defecto) o inglés (=en=). Sin argumentos indica el idioma en uso. Los
 nombres de clases y métodos no se traducen. Tampoco los mensajes de
-error, con cuatro excepciones, que son los primeros errores con que se
+error, con cinco excepciones, que son los primeros errores con que se
 encuentra quien empieza a usar el módulo. Una es el que se obtiene al
 multiplicar dos objetos de tamaños incompatibles: ese mensaje indica
 qué se ha intentado multiplicar y los dos números que deberían
@@ -8660,7 +8738,9 @@ cuadrada): uno indica el número de filas y de columnas, y el otro el
 rango y el orden. La cuarta, desde la versión 0.5.11, son los que se
 obtienen al sumar o restar dos objetos que no son del mismo tipo y de
 la misma longitud. Es el error de quien escribe =a|3 + b|3= sin
-paréntesis, y el mensaje lo explica.
+paréntesis, y el mensaje lo explica. La quinta, desde la versión
+0.5.13, es el que se obtiene al seleccionar con =|= un elemento que no
+existe: el mensaje indica cuántos elementos hay y cuál se ha pedido.
 
 #+BEGIN_EXAMPLE
 >>> Matrix([[1,2,3],[4,5,6]]) * Vector([1,2])
@@ -8700,6 +8780,16 @@ ValueError: Only systems of the same type and the same length can be added.
 #+END_EXAMPLE
 
 #+BEGIN_EXAMPLE
+>>> Vector([1,2,3])|4
+IndexError: El vector tiene 3 componentes: no existe la componente 4
+>>> idioma('en')
+>>> Vector([1,2,3])|4
+IndexError: The vector has 3 components: there is no component 4
+>>> 3|Matrix([[1,2,3],[4,5,6]])
+IndexError: The matrix has 2 rows: there is no row 3
+#+END_EXAMPLE
+
+#+BEGIN_EXAMPLE
 >>> idioma('en')
 >>> SEL(Matrix([[1,2],[2,4]]), Vector([1,2]))
 Vector([1, 0]) + Linear combinations of (Sistema([Vector([-2, 1]);]))
@@ -8724,6 +8814,11 @@ TEXTOS_DE_SALIDA = {
             'sin_solucion':   'El sistema no tiene solución',
             'solo_se_suman':  'Solo se suman Sistemas del mismo tipo y misma longitud',
             'solo_se_restan': 'Solo se restan Sistemas del mismo tipo y misma longitud',
+            'indice_inexistente': '{} tiene {}: no existe {} {}',
+            'la_componente':  'la componente',
+            'la_columna':     'la columna',
+            'la_fila':        'la fila',
+            'el_elemento':    'el elemento',
             # Python calcula las sumas y las restas antes que el selector |
             'aviso_de_precedencia': ('Si quería operar con componentes, use paréntesis; '
                                      'por ejemplo, (a|1) + (b|1), pues Python calcula a|1 + b|1 como a|(1 + b)|1'),
@@ -8751,6 +8846,11 @@ TEXTOS_DE_SALIDA = {
             'sin_solucion':   'The system has no solution',
             'solo_se_suman':  'Only systems of the same type and the same length can be added',
             'solo_se_restan': 'Only systems of the same type and the same length can be subtracted',
+            'indice_inexistente': '{} has {}: there is no {} {}',
+            'la_componente':  'component',
+            'la_columna':     'column',
+            'la_fila':        'row',
+            'el_elemento':    'element',
             'aviso_de_precedencia': ('If you meant to operate with components, use parentheses; '
                                      'for example, (a|1) + (b|1), since Python computes a|1 + b|1 as a|(1 + b)|1'),
             'variables':      ('variable', 'variables'),
@@ -8772,8 +8872,9 @@ def idioma(codigo=None):
     representaciones de texto y a los mensajes de error de un producto
     imposible, de una abreviatura que no es una transformación
     elemental, de una matriz no cuadrada o singular, del método
-    en_funcion_de y de una suma o una resta imposible (no al código
-    LaTeX, que no contiene palabras, ni a los demás mensajes de error).
+    en_funcion_de, de una suma o una resta imposible y de un índice
+    del selector que no existe (no al código LaTeX, que no contiene
+    palabras, ni a los demás mensajes de error).
 
     >>> idioma()
     'es'
@@ -8830,6 +8931,27 @@ def error_de_producto(izda, dcha):
     return texto_de_salida('producto_imposible').format(
         texto_de_salida(quien_izda), cuantos(len(izda), que_izda),
         texto_de_salida(quien_dcha), cuantos(numero_dcha, que_dcha))
+
+def error_de_indice(sistema, indice, filas=False):
+    """Mensaje de error del selector cuando no existe el elemento indicado
+
+    Indica la clase del sistema, cuántos elementos tiene (o cuántas
+    filas, si filas es True) y el índice pedido, en el idioma en uso.
+    """
+    if isinstance(sistema, BlockM):
+        quien = 'matriz' if isinstance(sistema, Matrix) else 'sistema'
+        if filas:
+            que, cual, numero = 'filas', 'la_fila', sistema.m
+        else:
+            que, cual, numero = 'columnas', 'la_columna', len(sistema)
+    elif isinstance(sistema, Vector):
+        quien, que, cual, numero = 'vector', 'componentes', 'la_componente', len(sistema)
+    else:
+        quien, que, cual, numero = 'sistema', 'elementos', 'el_elemento', len(sistema)
+
+    quien = texto_de_salida(quien)
+    return texto_de_salida('indice_inexistente').format(
+        quien[0].upper() + quien[1:], cuantos(numero, que), texto_de_salida(cual), indice)
 
 #+END_SRC
 
