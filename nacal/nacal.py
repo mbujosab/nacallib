@@ -3082,6 +3082,8 @@ class SubEspacio:
         self.verificacion(other)
         
         if isinstance(other, SubEspacio):
+            if self.dim == 0 or other.dim == 0:    # la intersección con {0} es {0}
+                return SubEspacio(Sistema([ self.vector_nulo() ]))
             A  = self.base
             B  = other.base
             AB = A.concatena(B)
@@ -3404,6 +3406,74 @@ class Homogenea:
             return '\\mathcal{L}\\left(\\ ' + latex(self.sgen) + '\\ \\right)' 
        
     
+
+class Interseccion:
+    def __init__(self, A, B, rep=0, sust=[], repsust=0):
+        """Sistema generador de la intersección de los subespacios
+        generados por los sistemas (o las columnas de las matrices) A y B
+
+        Aplica la eliminación a la concatenación de A y B escrita sobre
+        la matriz identidad. Con las soluciones especiales forma las
+        matrices X (sus p primeras componentes, donde p es el número de
+        vectores de A) e Y (las restantes), de modo que AX = -BY. Las
+        columnas de AX generan la intersección. Si rep es no nulo, se
+        muestran en Jupyter los pasos dados.
+
+        Atributos: X, Y, sgen (las columnas de AX), base, dim,
+        subespacio, homogenea, pasos, tex.
+
+        Ejemplo:
+        >>> A = Matrix([ Vector([0,1,1]), Vector([0,-1,1]) ])
+        >>> B = Matrix([ Vector([1,0,2]), Vector([-1,0,2]) ])
+        >>> S = Interseccion(A, B)
+        >>> S.X, S.Y
+        (Matrix([Vector([-2, -2])]), Matrix([Vector([1, 1])]))
+        >>> S.sgen
+        Sistema([Vector([0, 0, -4]);])
+        """
+        if not (isinstance(A, Sistema) and isinstance(B, Sistema)) or not A or not B:
+            raise ValueError('Los dos argumentos deben ser sistemas de vectores (o matrices) no vacíos')
+        if not all(isinstance(v, Vector) for v in A.lista + B.lista) or len({v.n for v in A.lista + B.lista}) != 1:
+            raise ValueError('Los vectores de los dos sistemas deben tener el mismo número de componentes')
+
+        p, q = len(A), len(B)
+        self.homogenea = Homogenea(Sistema(A.lista).concatena(Sistema(B.lista), 1), 0, sust, repsust)
+        N              = Matrix(self.homogenea.base)
+
+        self.X    = tuple(range(1, p+1))   | N  if self.homogenea.base else Matrix([])
+        self.Y    = tuple(range(p+1, p+q+1)) | N  if self.homogenea.base else Matrix([])
+        MA        = Matrix(A).subs(sust)
+        self.sgen = Sistema([ MA*x for x in self.X ]) if self.homogenea.base else Sistema([ V0(MA.m) ])
+        
+        self.subespacio  = SubEspacio(self.sgen, sust)
+        self.base        = self.subespacio.base
+        self.dim         = self.subespacio.dim
+        self.determinado = (self.dim == 0)
+        self.pasos       = self.homogenea.pasos
+        self.TrF         = self.homogenea.TrF
+        self.TrC         = self.homogenea.TrC
+        self.tex         = self.homogenea.tex
+
+        if rep:
+            display(Math(self.tex))
+
+    
+    def __repr__(self):
+        """Muestra el Espacio Nulo de una matriz en su representación Python"""
+        return texto_de_salida('combinaciones') + ' (' + repr(self.sgen) + ')'
+    
+    def _repr_html_(self):
+        """Construye la representación para el entorno Jupyter Notebook"""
+        return html(self.latex())
+    
+    def latex(self):
+        """ Construye el comando LaTeX para la solución de un Sistema Homogéneo"""
+        if self.determinado:
+            return '\\left\\{\\ ' + latex(self.sgen|1) + '\\ \\right\\}'
+        else:
+            return '\\mathcal{L}\\left(\\ ' + latex(self.sgen) + '\\ \\right)' 
+    
+
 class SEL:
     def __init__(self, sistema, b, rep=0, sust=[], repsust=0):
         """Resuelve un Sistema de Ecuaciones Lineales
@@ -3971,7 +4041,7 @@ __all__ = [
     'InvMat', 'InvMatF', 'InvMatFC',
     'DiagonalizaS', 'DiagonalizaO', 'DiagonalizaC',
     # subespacios, sistemas de ecuaciones, determinantes y funciones lineales
-    'SubEspacio', 'EAfin', 'Homogenea', 'SEL', 'Determinante', 'FuncionLineal',
+    'SubEspacio', 'EAfin', 'Homogenea', 'Interseccion', 'SEL', 'Determinante', 'FuncionLineal',
     # representación
     'latex', 'html', 'pinta', 'desarrollo', 'idioma', 'fracciones',
     'rprElim', 'rprElimFyC', 'rprElimCF', 'dispElim', 'dispElimFyC', 'dispElimCF',

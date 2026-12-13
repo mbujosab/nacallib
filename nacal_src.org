@@ -60,7 +60,7 @@
 Módulo nacal: Notación Asociativa para un curso de Álgebra Lineal (NAcAL).
 """
 
-__version__ = "0.5.14"
+__version__ = "0.5.15"
 __author__  = "Marcos Bujosa"
 __name__    = "nacal"
 
@@ -6788,6 +6788,8 @@ def __and__(self, other):
     self.verificacion(other)
     
     if isinstance(other, SubEspacio):
+        if self.dim == 0 or other.dim == 0:    # la intersección con {0} es {0}
+            return SubEspacio(Sistema([ self.vector_nulo() ]))
         A  = self.base
         B  = other.base
         AB = A.concatena(B)
@@ -7559,6 +7561,139 @@ print(displaymath( desarrollo(Homogenea( A.concatena(B, 1) ), por_linea=2) ))
 
 #+RESULTS:
 $$\begin{aligned}{}&\left[ \begin{array}{cc|cc}0&0&1&-1\\1&-1&0&0\\1&1&2&2\\ \hline 1&0&0&0\\0&1&0&0\\ \hline 0&0&1&0\\0&0&0&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(1\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cc|cc}0&0&1&-1\\1&0&0&0\\1&2&2&2\\ \hline 1&1&0&0\\0&1&0&0\\ \hline 0&0&1&0\\0&0&0&1\\ \end{array} \right]\\[1ex]&\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{2}+\mathbf{3} \right]\\\left[\left(-1\right)\mathbf{2}+\mathbf{4} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cc|cc}0&0&1&-1\\1&0&0&0\\1&2&0&0\\ \hline 1&1&-1&-1\\0&1&-1&-1\\ \hline 0&0&1&0\\0&0&0&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(1\right)\mathbf{3}+\mathbf{4} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cc|cc}0&0&1&0\\1&0&0&0\\1&2&0&0\\ \hline 1&1&-1&-2\\0&1&-1&-2\\ \hline 0&0&1&1\\0&0&0&1\\ \end{array} \right]\end{aligned}$$
+
+
+** Intersección de dos subespacios. La clase ~Interseccion~
+
+La clase ~Interseccion~ (desde la versión 0.5.15) encuentra un sistema generador de la intersección
+de los subespacios generados por dos sistemas ~A~ y ~B~ con una sola eliminación. Si ~A~ tiene $p$
+vectores y ~B~ tiene $q$, aplica la eliminación al sistema concatenado $\big[\Mat{A}\;\Mat{B}\big]$
+escrito sobre la matriz identidad de orden $p+q$ (es decir, llama a
+~Homogenea(A.concatena(B, 1))~). Bajo cada columna que se anula queda una solución especial. Sus $p$
+primeras componentes forman una columna de \Mat{X} y las $q$ últimas una columna de \Mat{Y}, de modo
+que $\Mat{A}\Mat{X}=-\Mat{B}\Mat{Y}$. Las columnas de $\Mat{A}\Mat{X}$ generan la intersección; y
+son una base si los vectores de ~A~ son linealmente independientes y los de ~B~ también.
+
+~Interseccion(A, B)~ admite dos matrices con el mismo número de filas o dos sistemas de vectores con
+el mismo número de componentes. Como en ~Homogenea~, con un tercer argumento no nulo,
+~Interseccion(A, B, 1)~, se muestran en Jupyter los pasos de la eliminación.
+
+| Atributo       | Contenido                                                                      |
+|----------------+--------------------------------------------------------------------------------|
+| =X=            | matriz con las $p$ primeras componentes de las soluciones especiales           |
+| =Y=            | matriz con las $q$ últimas componentes de las soluciones especiales            |
+| =sgen=         | sistema generador de la intersección: las columnas de $\Mat{A}\Mat{X}$         |
+| =base=         | base de la intersección formada con vectores de =sgen=                         |
+| =dim=          | dimensión de la intersección                                                   |
+| =subespacio=   | la intersección como objeto de la clase ~SubEspacio~                           |
+| =homogenea=    | el objeto ~Homogenea~ del sistema concatenado                                  |
+| =pasos=, =tex= | los pasos de la eliminación y el código \LaTeX{} que los muestra               |
+
+Si la intersección solo contiene el vector nulo, =X= e =Y= no tienen columnas, =base= es un sistema
+vacío y =sgen= contiene el vector nulo.
+
+*** Implementación de la clase ~Interseccion~
+
+#+name: Intersección de los subespacios generados por dos sistemas
+#+BEGIN_SRC python :noweb no-export
+
+class Interseccion:
+    def __init__(self, A, B, rep=0, sust=[], repsust=0):
+        """Sistema generador de la intersección de los subespacios
+        generados por los sistemas (o las columnas de las matrices) A y B
+
+        Aplica la eliminación a la concatenación de A y B escrita sobre
+        la matriz identidad. Con las soluciones especiales forma las
+        matrices X (sus p primeras componentes, donde p es el número de
+        vectores de A) e Y (las restantes), de modo que AX = -BY. Las
+        columnas de AX generan la intersección. Si rep es no nulo, se
+        muestran en Jupyter los pasos dados.
+
+        Atributos: X, Y, sgen (las columnas de AX), base, dim,
+        subespacio, homogenea, pasos, tex.
+
+        Ejemplo:
+        >>> A = Matrix([ Vector([0,1,1]), Vector([0,-1,1]) ])
+        >>> B = Matrix([ Vector([1,0,2]), Vector([-1,0,2]) ])
+        >>> S = Interseccion(A, B)
+        >>> S.X, S.Y
+        (Matrix([Vector([-2, -2])]), Matrix([Vector([1, 1])]))
+        >>> S.sgen
+        Sistema([Vector([0, 0, -4]);])
+        """
+        if not (isinstance(A, Sistema) and isinstance(B, Sistema)) or not A or not B:
+            raise ValueError('Los dos argumentos deben ser sistemas de vectores (o matrices) no vacíos')
+        if not all(isinstance(v, Vector) for v in A.lista + B.lista) or len({v.n for v in A.lista + B.lista}) != 1:
+            raise ValueError('Los vectores de los dos sistemas deben tener el mismo número de componentes')
+
+        p, q = len(A), len(B)
+        self.homogenea = Homogenea(Sistema(A.lista).concatena(Sistema(B.lista), 1), 0, sust, repsust)
+        N              = Matrix(self.homogenea.base)
+
+        self.X    = tuple(range(1, p+1))   | N  if self.homogenea.base else Matrix([])
+        self.Y    = tuple(range(p+1, p+q+1)) | N  if self.homogenea.base else Matrix([])
+        MA        = Matrix(A).subs(sust)
+        self.sgen = Sistema([ MA*x for x in self.X ]) if self.homogenea.base else Sistema([ V0(MA.m) ])
+        
+        self.subespacio  = SubEspacio(self.sgen, sust)
+        self.base        = self.subespacio.base
+        self.dim         = self.subespacio.dim
+        self.determinado = (self.dim == 0)
+        self.pasos       = self.homogenea.pasos
+        self.TrF         = self.homogenea.TrF
+        self.TrC         = self.homogenea.TrC
+        self.tex         = self.homogenea.tex
+
+        if rep:
+            display(Math(self.tex))
+
+    <<Métodos de representación de la clase ~Homogenea~>>
+
+#+END_SRC
+
+La representación es la misma que la de la clase ~Homogenea~: el conjunto de combinaciones lineales
+de los vectores de =sgen=, o el conjunto que solo contiene el vector nulo.
+
+*** Ejemplo de intersección de dos subespacios
+
+Buscamos la intersección de los planos de \R[3] generados por las columnas de las matrices ~A~ y ~B~
+del ejemplo anterior.
+
+#+BEGIN_SRC jupyter-python :exports code :results silent
+A = Matrix([ Vector([0,1,1]), Vector([0,-1,1]) ])
+B = Matrix([ Vector([1,0,2]), Vector([-1,0,2]) ])
+S = Interseccion(A, B)
+#+END_SRC
+
+La eliminación es la del ejemplo anterior (=S.tex=). Las dos primeras componentes de la única
+solución especial forman \Mat{X} y las dos últimas forman \Mat{Y}:
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dmath( Sistema([S.X, S.Y]) ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cc}\left[ \begin{array}{c}-2\\-2\\ \end{array} \right];& \left[ \begin{array}{c}1\\1\\ \end{array} \right];\end{array} \right]$$
+
+Las columnas de $\Mat{A}\Mat{X}$ generan la intersección (aquí son una base, pues las columnas de
+~A~ son linealmente independientes y las de ~B~ también):
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dmath( S ))
+#+END_SRC
+
+#+RESULTS:
+$$\mathcal{L}\left(\ \left[ \begin{array}{c}\begin{pmatrix}0\\ 0\\ -4\end{pmatrix};\end{array} \right]\ \right)$$
+
+Se cumple que $\Mat{A}\Mat{X}=-\Mat{B}\Mat{Y}$, y el subespacio coincide con el que se obtiene con
+el operador ~&~ de la clase ~SubEspacio~:
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dprint( (A*S.X == -B*S.Y, S.dim, S.subespacio == A.span() & B.span()) ))
+#+END_SRC
+
+#+RESULTS:
+=(True, 1, True)=
 
 
 ** Resolución de sistemas de ecuaciones lineales. La clase  ~SEL~ 
@@ -8540,6 +8675,7 @@ from os.path import join
 <<Definición de la clase ~EAfin~>>
 
 <<Resolución de un sistema de ecuaciones homogéneo>>
+<<Intersección de los subespacios generados por dos sistemas>>
 <<Resolución de un Sistema de Ecuaciones Lineales>>
 
 <<Definición de la clase Determinante>>
@@ -8585,7 +8721,7 @@ __all__ = [
     'InvMat', 'InvMatF', 'InvMatFC',
     'DiagonalizaS', 'DiagonalizaO', 'DiagonalizaC',
     # subespacios, sistemas de ecuaciones, determinantes y funciones lineales
-    'SubEspacio', 'EAfin', 'Homogenea', 'SEL', 'Determinante', 'FuncionLineal',
+    'SubEspacio', 'EAfin', 'Homogenea', 'Interseccion', 'SEL', 'Determinante', 'FuncionLineal',
     # representación
     'latex', 'html', 'pinta', 'desarrollo', 'idioma', 'fracciones',
     'rprElim', 'rprElimFyC', 'rprElimCF', 'dispElim', 'dispElimFyC', 'dispElimCF',

@@ -610,3 +610,44 @@ def test_homogenea_conserva_las_marcas_de_la_concatenacion():
     tres = Homogenea(A.junta([B, A], 1)).tex
     assert tres.count('\\begin{array}{cc|cc|cc}') == tres.count('\\begin{array}')
     assert tres.count('\\hline') == 3*tres.count('\\begin{array}')
+
+
+# --- Interseccion: base de la intersección con una sola eliminación (0.5.15)
+def test_interseccion_de_dos_subespacios():
+    A = Matrix([Vector([0, 1, 1]), Vector([0, -1, 1])])
+    B = Matrix([Vector([1, 0, 2]), Vector([-1, 0, 2])])
+    S = Interseccion(A, B)
+    assert S.X == Matrix([[-2], [-2]]) and S.Y == Matrix([[1], [1]])
+    assert A*S.X == -B*S.Y
+    assert S.sgen == Sistema([Vector([0, 0, -4])]) and S.base == S.sgen and S.dim == 1
+    assert S.subespacio == A.span() & B.span()
+    assert S.tex == Homogenea(A.concatena(B, 1)).tex and '{cc|cc}' in S.tex
+    assert S.latex().startswith('\\mathcal{L}')
+    # con sistemas de vectores (Ejercicio 54 del libro)
+    A = Sistema([Vector([1, 0, 1, 0]), Vector([0, -1, 0, -1])])
+    B = Sistema([Vector([1, 1, 1, 1]), Vector([1, 0, 0, 0])])
+    S = Interseccion(A, B)
+    assert S.sgen == Sistema([Vector([-1, -1, -1, -1])])
+    assert S.subespacio == SubEspacio(A) & SubEspacio(B)
+
+def test_interseccion_nula_y_sistemas_dependientes():
+    S = Interseccion(Matrix([[1], [0]]), Matrix([[0], [1]]))
+    assert S.dim == 0 and S.base == Sistema([]) and S.sgen == Sistema([V0(2)])
+    assert S.X == Matrix([]) and S.Y == Matrix([]) and S.latex().startswith('\\left\\{')
+    # si los sistemas son dependientes, AX genera la intersección pero no es una base
+    D = Matrix([Vector([1, 0, 0]), Vector([2, 0, 0]), Vector([0, 1, 0])])
+    S = Interseccion(D, D)
+    assert len(S.sgen) == 4 and S.dim == 2 and len(S.base) == 2
+    assert S.subespacio == D.span()
+    a = sympy.symbols('a')
+    assert Interseccion(Matrix([[1], [a]]), Matrix([[1], [1]])).dim == 0
+    assert Interseccion(Matrix([[1], [a]]), Matrix([[1], [1]]), sust=[(a, 1)]).dim == 1
+    for argumentos in [(D, Matrix([[1], [0]])), (D, 3), (Sistema([]), D)]:
+        with pytest.raises(ValueError):
+            Interseccion(*argumentos)
+
+def test_interseccion_de_subespacios_con_el_subespacio_nulo():
+    Z = SubEspacio(Sistema([V0(3)]))
+    P = SubEspacio(Sistema([Vector([1, 0, 0]), Vector([0, 1, 0])]))
+    assert (Z & P).dim == 0 and (P & Z).dim == 0 and (Z & Z).dim == 0
+    assert (Z & P) == Z
