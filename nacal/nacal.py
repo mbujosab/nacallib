@@ -3358,8 +3358,14 @@ class Homogenea:
         except Exception:
             A = BlockM([sistema]).subs(sust)
 
-        MA = A.apila(I(A.n),1)
-        MA.corteElementos.update({sistema.n+A.m})
+        
+        cortesC = {j for j in getattr(sistema, 'corteSistema',   set()) if 0 < j < A.n}
+        cortesF = {i for i in getattr(sistema, 'corteElementos', set()) if 0 < i < A.m}
+        if A.n != sistema.n:    # el sistema no se ha podido escribir como Matrix
+            cortesC, cortesF = set(), set()
+        
+        MA = A.fullcopy().csis(cortesC).cele(cortesF).apila(I(A.n),1) if (cortesC or cortesF) else A.apila(I(A.n),1)
+        MA.cele( MA.corteElementos.union({A.m + j for j in cortesC}) )
 
         K    = A.K(0, sust)  
         E    = I(A.n) & T(K.pasos[1])
@@ -3374,9 +3380,9 @@ class Homogenea:
         self.enulo       = SubEspacio(self.sgen)
         
         if repsust:
-            self.tex         = rprElim( A.apila( I(A.n) ,1 ) , self.pasos, [], sust)
+            self.tex         = rprElim( MA, self.pasos, [], sust)
         else:
-            self.tex         = rprElim( A.apila( I(A.n) ,1 ) , self.pasos)
+            self.tex         = rprElim( MA, self.pasos)
             
         if rep:
             display(Math(self.tex))

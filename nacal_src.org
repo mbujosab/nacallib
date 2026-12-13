@@ -60,7 +60,7 @@
 Módulo nacal: Notación Asociativa para un curso de Álgebra Lineal (NAcAL).
 """
 
-__version__ = "0.5.13"
+__version__ = "0.5.14"
 __author__  = "Marcos Bujosa"
 __name__    = "nacal"
 
@@ -7402,8 +7402,7 @@ class Homogenea:
         except Exception:
             A = BlockM([sistema]).subs(sust)
 
-        MA = A.apila(I(A.n),1)
-        MA.corteElementos.update({sistema.n+A.m})
+        <<Marcas de corte de la matriz apilada de la clase ~Homogenea~>>
 
         K    = A.K(0, sust)  
         E    = I(A.n) & T(K.pasos[1])
@@ -7418,15 +7417,33 @@ class Homogenea:
         self.enulo       = SubEspacio(self.sgen)
         
         if repsust:
-            self.tex         = rprElim( A.apila( I(A.n) ,1 ) , self.pasos, [], sust)
+            self.tex         = rprElim( MA, self.pasos, [], sust)
         else:
-            self.tex         = rprElim( A.apila( I(A.n) ,1 ) , self.pasos)
+            self.tex         = rprElim( MA, self.pasos)
             
         if rep:
             display(Math(self.tex))
             
     <<Métodos de representación de la clase ~Homogenea~>>   
     
+#+END_SRC
+
+Si el sistema tiene marcas de corte (por ejemplo, porque es la concatenación ~A.concatena(B, 1)~ de
+dos matrices), la matriz apilada las conserva en todos los pasos (desde la versión 0.5.14): una línea
+vertical tras cada columna marcada y, en el bloque de la identidad, una línea horizontal tras la fila
+del mismo índice. Así, bajo cada columna nula, se distinguen las componentes de la solución que
+corresponden a las columnas de ~A~ de las que corresponden a las de ~B~.
+
+#+name: Marcas de corte de la matriz apilada de la clase ~Homogenea~
+#+BEGIN_SRC python
+
+cortesC = {j for j in getattr(sistema, 'corteSistema',   set()) if 0 < j < A.n}
+cortesF = {i for i in getattr(sistema, 'corteElementos', set()) if 0 < i < A.m}
+if A.n != sistema.n:    # el sistema no se ha podido escribir como Matrix
+    cortesC, cortesF = set(), set()
+
+MA = A.fullcopy().csis(cortesC).cele(cortesF).apila(I(A.n),1) if (cortesC or cortesF) else A.apila(I(A.n),1)
+MA.cele( MA.corteElementos.union({A.m + j for j in cortesC}) )
 #+END_SRC
 
 La base la constituyen los vectores ~v~ de ~E~ que corresponden a los
@@ -7528,6 +7545,20 @@ print(dmath( D ))
 #+RESULTS:
 $$\left\{\ \begin{pmatrix}0\\ 0\end{pmatrix}\ \right\}$$
 
+*Marcas de corte.* Si la matriz es una concatenación con marcas, las marcas se conservan en todos los
+pasos y se repiten, como líneas horizontales, en el bloque inferior. En el siguiente ejemplo las dos
+primeras columnas son de una matriz ~A~ y las dos últimas de una matriz ~B~. Bajo la columna que se
+anula, las dos primeras componentes de la solución multiplican a las columnas de ~A~ y las dos
+últimas a las de ~B~:
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+A = Matrix([ Vector([0,1,1]), Vector([0,-1,1]) ])
+B = Matrix([ Vector([1,0,2]), Vector([-1,0,2]) ])
+print(displaymath( desarrollo(Homogenea( A.concatena(B, 1) ), por_linea=2) ))
+#+END_SRC
+
+#+RESULTS:
+$$\begin{aligned}{}&\left[ \begin{array}{cc|cc}0&0&1&-1\\1&-1&0&0\\1&1&2&2\\ \hline 1&0&0&0\\0&1&0&0\\ \hline 0&0&1&0\\0&0&0&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(1\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cc|cc}0&0&1&-1\\1&0&0&0\\1&2&2&2\\ \hline 1&1&0&0\\0&1&0&0\\ \hline 0&0&1&0\\0&0&0&1\\ \end{array} \right]\\[1ex]&\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{2}+\mathbf{3} \right]\\\left[\left(-1\right)\mathbf{2}+\mathbf{4} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cc|cc}0&0&1&-1\\1&0&0&0\\1&2&0&0\\ \hline 1&1&-1&-1\\0&1&-1&-1\\ \hline 0&0&1&0\\0&0&0&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(1\right)\mathbf{3}+\mathbf{4} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cc|cc}0&0&1&0\\1&0&0&0\\1&2&0&0\\ \hline 1&1&-1&-2\\0&1&-1&-2\\ \hline 0&0&1&1\\0&0&0&1\\ \end{array} \right]\end{aligned}$$
 
 
 ** Resolución de sistemas de ecuaciones lineales. La clase  ~SEL~ 

@@ -587,3 +587,26 @@ def test_mensaje_del_selector_cuando_el_indice_no_existe():
                 assert str(error.value) == {'es': es, 'en': en}[lengua]
     finally:
         nacal.idioma(previo)
+
+
+# --- Homogenea conserva las marcas de la concatenación (0.5.14)
+def test_homogenea_conserva_las_marcas_de_la_concatenacion():
+    A = Matrix([Vector([0, 1, 1]), Vector([0, -1, 1])])
+    B = Matrix([Vector([1, 0, 2]), Vector([-1, 0, 2])])
+    C = A.concatena(B, 1)
+    H = Homogenea(C)
+    matrices = H.tex.count('\\begin{array}')
+    # línea vertical entre A y B, y dos horizontales (sobre la identidad y dentro de ella), en todos los pasos
+    assert H.tex.count('\\begin{array}{cc|cc}') == matrices
+    assert H.tex.count('\\hline') == 2*matrices
+    assert H.tex.startswith('\\left[ \\begin{array}{cc|cc}0&0&1&-1\\\\1&-1&0&0\\\\1&1&2&2\\\\ \\hline '
+                            '1&0&0&0\\\\0&1&0&0\\\\ \\hline 0&0&1&0\\\\0&0&0&1\\\\ \\end{array}')
+    assert C.corteSistema == {2} and C.corteElementos == set()     # el argumento no cambia
+    assert H.sgen == Homogenea(A.concatena(B)).sgen
+    # sin marcas, el dibujo es el de siempre
+    sin = Homogenea(A.concatena(B)).tex
+    assert '|' not in sin and sin.count('\\hline') == sin.count('\\begin{array}')
+    # tres bloques
+    tres = Homogenea(A.junta([B, A], 1)).tex
+    assert tres.count('\\begin{array}{cc|cc|cc}') == tres.count('\\begin{array}')
+    assert tres.count('\\hline') == 3*tres.count('\\begin{array}')
