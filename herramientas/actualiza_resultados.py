@@ -62,7 +62,8 @@ def main():
             cambios.append((bloque.start(2), bloque.end(2), real))
     if not solo_mirar:
         for inicio, fin, real in reversed(cambios):
-            texto = texto[:inicio] + real + texto[fin:]
+            # el resultado guardado incluye su salto de línea final (o está vacío)
+            texto = texto[:inicio] + real + '\n' + texto[fin:]
         pruebas.ORG.write_text(texto, encoding='utf-8')
     print('%d resultados %s' % (len(cambios), 'cambiarían' if solo_mirar else 'actualizados'))
 

@@ -39,7 +39,12 @@ def dprint(t):      return '=' + str(t) + '='
 a,b,c,x,y,z = sympy.symbols('a b c x y z')
 '''
 
-BLOQUE = re.compile(r'#\+BEGIN_SRC jupyter-python[^\n]*\n(.*?)#\+END_SRC\n(?:\n#\+RESULTS:\n(.*?)\n(?=\n|\Z))?', re.S)
+# El resultado guardado son las líneas no vacías que siguen a `#+RESULTS:`.
+# Puede no haber ninguna (ejemplo recién escrito): entonces el resultado es
+# vacío, y no el párrafo o el bloque que venga después de la línea en blanco.
+RESULTADO = r'((?:[^\n]+(?:\n|\Z))*)'
+
+BLOQUE = re.compile(r'#\+BEGIN_SRC jupyter-python[^\n]*\n(.*?)#\+END_SRC\n(?:\n#\+RESULTS:\n' + RESULTADO + ')?', re.S)
 
 
 def seccion(encabezado):
@@ -81,7 +86,7 @@ def test_ejemplos_de_los_textos_de_ayuda():
 
 
 BLOQUE_CON_RESULTADO = re.compile(
-    r'#\+BEGIN_SRC jupyter-python[^\n]*\n(.*?)#\+END_SRC\n(?:\n?#\+RESULTS:\n(.*?)\n(?=\n|\Z))?', re.S)
+    r'#\+BEGIN_SRC jupyter-python[^\n]*\n(.*?)#\+END_SRC\n(?:\n?#\+RESULTS:\n' + RESULTADO + ')?', re.S)
 
 
 def no_se_exporta(texto, posicion):
@@ -156,3 +161,19 @@ def test_todos_los_ejemplos_del_documento():
         nacal.fracciones(estado[1])
     assert comprobados >= 120
     assert not distintos, 'Resultados que no coinciden con la salida real:\n' + '\n'.join(distintos)
+
+
+def test_un_resultado_vacio_no_se_confunde_con_el_texto_que_le_sigue():
+    """Un `#+RESULTS:` sin nada debajo es un resultado vacío
+
+    Antes se tomaba como resultado el párrafo (o el bloque de código)
+    siguiente, y `herramientas/actualiza_resultados.py` lo sustituía por la
+    salida del ejemplo.
+    """
+    texto = ('#+BEGIN_SRC jupyter-python :exports both\nprint(1)\n#+END_SRC\n\n#+RESULTS:\n\n'
+             'Un párrafo.\n\n'
+             '#+BEGIN_SRC jupyter-python :exports both\nprint(2)\n#+END_SRC\n\n#+RESULTS:\n: 2\n: 3\n\n'
+             '#+BEGIN_SRC jupyter-python :results silent\nx = 1\n#+END_SRC\n\nOtro párrafo.\n\n'
+             '#+BEGIN_SRC jupyter-python :exports both\nprint(4)\n#+END_SRC\n\n#+RESULTS:\n=4=')
+    for expresion in (BLOQUE, BLOQUE_CON_RESULTADO):
+        assert [b.group(2) for b in expresion.finditer(texto)] == ['', ': 2\n: 3\n', None, '=4=']
