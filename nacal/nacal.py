@@ -177,6 +177,7 @@ TEXTOS_DE_SALIDA = {
             'indices_de_variables': 'Los índices de las variables deben ser números enteros distintos entre 1 y {}',
             'solo_vectores':  'Solo se puede hacer con espacios afines de vectores de Rn',
             'sin_solucion':   'El sistema no tiene solución',
+            'varios_lados_derechos': 'Hay varios lados derechos: use el método en_funcion_de del conjunto de soluciones de uno de ellos (atributo soluciones)',
             'solo_se_suman':  'Solo se suman Sistemas del mismo tipo y misma longitud',
             'solo_se_restan': 'Solo se restan Sistemas del mismo tipo y misma longitud',
             'indice_inexistente': '{} tiene {}: no existe {} {}',
@@ -209,6 +210,7 @@ TEXTOS_DE_SALIDA = {
             'indices_de_variables': 'The indices of the variables must be distinct integers between 1 and {}',
             'solo_vectores':  'This can only be done with affine spaces of vectors of Rn',
             'sin_solucion':   'The system has no solution',
+            'varios_lados_derechos': 'There are several right-hand sides: use the method en_funcion_de of the solution set of one of them (attribute soluciones)',
             'solo_se_suman':  'Only systems of the same type and the same length can be added',
             'solo_se_restan': 'Only systems of the same type and the same length can be subtracted',
             'indice_inexistente': '{} has {}: there is no {} {}',
@@ -425,7 +427,27 @@ class TexDesarrollo(str):
 
 
 def rprElim(data, pasos, TexPasosPrev=[], sust=[], metodo=factor):
-    """Escribe en LaTeX los pasos efectivos y los sucesivos sistemas"""
+    """Escribe en LaTeX los pasos efectivos y los sucesivos sistemas
+
+    Parámetros:
+        data (Sistema): sistema de partida (no se modifica)
+        pasos (list): [pasos por la izquierda, pasos por la derecha]; cada
+            paso es una transformación elemental T. Los de la izquierda
+            (que transforman las filas) se aplican empezando por el
+            último de su lista; después se aplican los de la derecha
+        TexPasosPrev (str): código LaTeX de un desarrollo previo que
+            termina en data. Si se indica, el nuevo código lo continúa
+        sust (list): reglas de sustitución de variables simbólicas
+        metodo: función con la que se simplifica cada sistema
+
+    Devuelve una cadena con el código LaTeX. Para obtener además el
+    sistema transformado, véase aplicaPasos.
+
+    Ejemplo:
+    >>> A = Matrix([[1,2],[3,4]])
+    >>> rprElim(A, [[], [T((-2,1,2))]]) == A.K().tex
+    True
+    """
     A     = data.fullcopy().subs(sust)
     previo, nuevos = (latex(A) if not TexPasosPrev else TexPasosPrev), []
 
@@ -514,6 +536,56 @@ def dispElimFyC(self, pasos, TexPasosPrev=[], sust=[], metodo=factor):
 
 def dispElimCF(self, pasos, TexPasosPrev=[], sust=[], metodo=factor):
     display(Math(rprElimCF(self, pasos, TexPasosPrev, sust, metodo)))
+
+
+def aplicaPasos(sistema, pasos, rep=0, sust=[], repsust=0):
+    """Aplica a un Sistema unos pasos (transformaciones elementales) dados
+
+    Parámetros:
+        sistema (Sistema): sistema de partida (no se modifica)
+        pasos: [pasos por la izquierda, pasos por la derecha], como el
+            atributo pasos de un resultado de elim; o bien una lista de
+            transformaciones T (o una sola T), que se aplican por la
+            derecha (a las columnas si el sistema es una Matrix)
+        rep:  si es True se muestran los pasos en Jupyter
+        sust: lista de reglas de sustitución de variables simbólicas
+        repsust: si es True los pasos se muestran tras la sustitución
+
+    Atributos del Sistema devuelto (los mismos que con elim):
+        pasos: [pasos por la izquierda (filas), pasos por la derecha]
+        TrF, TrC: transformaciones aplicadas por la izquierda y por la derecha
+        tex:   código LaTeX con la representación de todo el proceso
+
+    Ejemplo:
+    >>> A = Matrix([[1,2],[3,4]])
+    >>> B = aplicaPasos(A, [T((-2,1,2)), T((fracc(-1,2),2))])
+    >>> B
+    Matrix([Vector([1, 3]), Vector([0, 1])])
+    >>> B.pasos
+    [[], [T([(-2, 1, 2)]), T([(-1/2, 2)])]]
+    """
+    if isinstance(pasos, T):
+        pasos = [[], [pasos]]
+    elif len(pasos) == 2 and all(isinstance(p, list) for p in pasos):
+        pasos = [list(pasos[0]), list(pasos[1])]
+    else:
+        pasos = [[], list(pasos)]
+    pasos = [[T(p) for p in pasos[0]], [T(p) for p in pasos[1]]]
+
+    A = sistema.fullcopy().subs(sust)
+    for paso in pasos[0][::-1]:      # por la izquierda, empezando por el último
+        if A.es_arreglo_rectangular():
+            paso & A
+        else:
+            A & paso
+    for paso in pasos[1]:
+        A & paso
+
+    A = factor(A.subs(sust))
+    A.tex, A.pasos = texYpasos(sistema, pasos, rep, sust, repsust)
+    A.TrF = T(A.pasos[0])
+    A.TrC = T(A.pasos[1])
+    return A
 
 def fin_del_argumento(tex, inicio):
     "Posición siguiente al cierre del argumento [...] o {...} que comienza en inicio"
@@ -3486,7 +3558,10 @@ class SEL:
                 de objetos del mismo tipo y tamaño (por ejemplo de matrices),
                 o Sistema de polinomios (clase Polinomio)
             b (Vector, Matrix,...): lado derecho de la ecuación. Del mismo tipo
-                y tamaño que los elementos del sistema
+                y tamaño que los elementos del sistema. Si es un Sistema (por
+                ejemplo una Matrix) cuyos elementos son del mismo tipo y tamaño
+                que los elementos del sistema, cada uno de ellos es el lado
+                derecho de un sistema de ecuaciones y se resuelven todos a la vez
             rep (bool): si es cierto se muestran en Jupyter los pasos dados
             sust (list): reglas de sustitución de variables simbólicas
         
@@ -3497,8 +3572,13 @@ class SEL:
             eafin  (EAfin): conjunto de soluciones (set() si no hay solución)
             sistema, b    : el sistema y el lado derecho de la ecuación
             determinado (bool): indica si hay una única solución
+            soluciones (tuple): conjunto de soluciones de cada lado derecho
             tex      (str): código LaTeX con los pasos dados
             pasos   (list): transformaciones elementales aplicadas
+        
+        Con varios lados derechos solP es la Matrix cuyas columnas son una
+        solución particular de cada sistema (set() si alguno no tiene
+        solución) y no existe el atributo eafin.
         
         Métodos:
             en_funcion_de(lista): el conjunto de soluciones (un EAfin) expresado
@@ -3517,7 +3597,69 @@ class SEL:
         >>> SEL(S, B)
         Vector([2, 3, 0, 5]) + Combinaciones lineales de (Sistema([Vector([-1, -1, 1, 0]);]))
         
+        >>> # Varios sistemas con la misma matriz de coeficientes (AX = B)
+        >>> A = Matrix([[1,2],[3,4]]);  B = Matrix([[5,1],[6,0]])
+        >>> SEL(A, B).solP
+        Matrix([Vector([-4, 9/2]), Vector([-2, 3/2])])
+        
         """
+        if SEL._son_varios_lados_derechos(sistema, b):
+            n, k   = sistema.n, len(b)
+            casos  = [SEL(sistema, c, 0, sust) for c in b.lista]
+            
+            # pasos de reducción de cada caso, según el índice de la columna del pivote
+            tipoI       = lambda paso: [op for op in paso.abreviaturas if isinstance(op, tuple) and len(op) == 3]
+            reducciones = [{tipoI(paso)[0][1]: paso.abreviaturas for paso in caso.pasos[1] if tipoI(paso)}
+                           for caso in casos]
+            operaciones = []
+            for pivote in sorted(set().union(*reducciones)):
+                ops = [op for op in reducciones[0].get(pivote, []) if op[-1] <= n]
+                for j, reduccion in enumerate(reducciones, 1):
+                    ops += [op[:-1] + (n+j,) for op in reduccion.get(pivote, []) if op[-1] == n+1]
+                operaciones.append(T(ops))
+            
+            lados = [-c for c in b.lista]
+            try:
+                if any(isinstance(e, Polinomio) for e in sistema.amplia(lados)):
+                    raise TypeError('los polinomios no se sustituyen por sus coeficientes')
+                A = Matrix(sistema.amplia(lados)).subs(sust)
+            except Exception:
+                A = BlockM([sistema.amplia(lados)]).subs(sust)
+            A.csis(set(range(n, n+k)))
+            
+            MA = A.apila(I(A.n),1)
+            MA.corteElementos.update({A.m+i for i in range(n, n+k)})
+            
+            testigos  = I(A.n) & T(operaciones)
+            Normaliza = filtradopasos(T([ (fracc(1, (n+j)|testigos|(n+j)), n+j) for j in range(1, k+1) ]))
+            pasos     = [[], operaciones+[Normaliza] ] if Normaliza else [[], operaciones]
+            
+            self.sistema     = sistema.subs(sust)
+            self.b           = b.subs(sust)
+            self.base        = casos[0].base
+            self.sgen        = casos[0].sgen
+            self.determinado = casos[0].determinado
+            self.pasos       = pasos
+            self.TrF         = T(self.pasos[0])
+            self.TrC         = T(self.pasos[1])
+            self.soluciones  = tuple(caso.eafin for caso in casos)
+            self._casos      = casos
+            
+            if any(isinstance(caso.solP, set) for caso in casos):
+                self.solP = set()
+            else:
+                X = I(n).amplia([V0(n) for _ in range(k)]) & T(pasos[1])
+                self.solP = Matrix([ X|(n+j) for j in range(1, k+1) ])
+            
+            if repsust:
+                self.tex     = rprElim( MA, self.pasos, [], sust )
+            else:
+                self.tex     = rprElim( MA, self.pasos)
+            
+            if rep:
+                display(Math(self.tex))
+            return
+            
         try:
             if any(isinstance(e, Polinomio) for e in sistema.amplia(-b)):
                 raise TypeError('los polinomios no se sustituyen por sus coeficientes')
@@ -3554,6 +3696,8 @@ class SEL:
             self.solP  = (I(sistema.n).amplia(V0(sistema.n)) & T(pasos[1]))|0 
             self.eafin = EAfin(self.sgen, self.solP, 1)
         
+        self.soluciones  = (self.eafin,)
+        
         if repsust:
             self.tex     = rprElim( MA, self.pasos, [], sust )
         else:
@@ -3563,12 +3707,23 @@ class SEL:
             display(Math(self.tex))           
         
 
+    @staticmethod
+    def _son_varios_lados_derechos(sistema, b):
+        """Indica si b es un Sistema de lados derechos (y no un lado derecho)"""
+        if not (isinstance(sistema, Sistema) and isinstance(b, Sistema) and sistema.lista and b.lista):
+            return False
+        elemento = sistema.lista[0]
+        if not isinstance(elemento, Sistema):
+            return False
+        es_como_el_elemento = lambda c: type(c) is type(elemento) \
+            and (isinstance(c, Polinomio) or len(c) == len(elemento))
+        return all(es_como_el_elemento(c) for c in b.lista) and not es_como_el_elemento(b)
     def __eq__(self, other):
-        """Indica si un subespacio de Rn es igual a otro"""
+        """Indica si dos sistemas de ecuaciones tienen las mismas soluciones"""
         if not isinstance(other, SEL):
             raise ValueError('El argumento debe ser SEL (Sist de Ecuaciones Lineales).')
         
-        return self.eafin == other.eafin
+        return self.soluciones == other.soluciones
     def en_funcion_de(self, lista, rep=0):
         """Devuelve el conjunto de soluciones (un EAfin) expresado en función
         de las variables indicadas en la lista de índices
@@ -3581,12 +3736,16 @@ class SEL:
         >>> SEL(A, b).en_funcion_de( (1,) )
         EAfin(Sistema([Vector([1, -3/4, 1/4, -1/4])]), Vector([0, 240, 0, 80]), 1)
         """
+        if hasattr(self, '_casos'):
+            raise ValueError(texto_de_salida('varios_lados_derechos'))
         if not self.solP:
             raise ValueError(texto_de_salida('sin_solucion'))
         return self.eafin.en_funcion_de(lista, rep)
     
     def __repr__(self):
         """Muestra el conjunto de soluciones en su representación Python"""
+        if hasattr(self, '_casos'):  # varios lados derechos: las soluciones de cada sistema
+            return '(' + ', '.join(repr(caso) for caso in self._casos) + ')'
         if not self.solP:
             return repr(set())       # sin solución: el conjunto vacío
         return repr(self.solP) + ' + ' + texto_de_salida('combinaciones') + ' (' + repr(self.sgen) + ')'
@@ -3603,6 +3762,8 @@ class SEL:
     
     def latex(self):
         """ Construye el comando LaTeX para la solución de un Sistema de Ecuaciones"""
+        if hasattr(self, '_casos'):  # varios lados derechos: las soluciones de cada sistema
+            return '\\begin{array}{l}' + '\\\\[1ex] '.join(caso.latex() for caso in self._casos) + '\\end{array}'
         if not self.solP:
             return '\\emptyset'
         
@@ -4044,7 +4205,7 @@ __all__ = [
     'SubEspacio', 'EAfin', 'Homogenea', 'Interseccion', 'SEL', 'Determinante', 'FuncionLineal',
     # representación
     'latex', 'html', 'pinta', 'desarrollo', 'idioma', 'fracciones',
-    'rprElim', 'rprElimFyC', 'rprElimCF', 'dispElim', 'dispElimFyC', 'dispElimCF',
+    'rprElim', 'rprElimFyC', 'rprElimCF', 'dispElim', 'dispElimFyC', 'dispElimCF', 'aplicaPasos',
     # números y expresiones simbólicas
     'es_numero', 'es_cero', 'racional', 'fracc', 'numer', 'denom',
     'simplify', 'factor', 'expand',

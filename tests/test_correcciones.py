@@ -651,3 +651,68 @@ def test_interseccion_de_subespacios_con_el_subespacio_nulo():
     P = SubEspacio(Sistema([Vector([1, 0, 0]), Vector([0, 1, 0])]))
     assert (Z & P).dim == 0 and (P & Z).dim == 0 and (Z & Z).dim == 0
     assert (Z & P) == Z
+
+
+# --- SEL con varios lados derechos y aplicaPasos (0.5.16)
+def test_SEL_con_varios_lados_derechos():
+    """Ejemplo de la Sección 8.3 del libro: el primer sistema tiene solución y el segundo no"""
+    A = Matrix([[1, 1, 2], [2, 2, 4], [3, 1, 4], [4, 1, 5]])
+    b, c = Vector([5, 10, 1, -1]), Vector([5, -1, 1, -1])
+    S = SEL(A, Matrix([b, c]))
+    assert S.soluciones == (SEL(A, b).eafin, set()) and S.solP == set()
+    assert S.sgen == SEL(A, b).sgen and not S.determinado
+    assert repr(S) == '(' + repr(SEL(A, b)) + ', set())'
+    # las columnas de los lados derechos solo reciben: ninguna hace de pivote
+    assert all(op[1] <= A.n for paso in S.pasos[1] for op in paso.abreviaturas if len(op) == 3)
+    # la matriz final del libro
+    final = Matrix([[1, 0, 0, 0, 0], [2, 0, 0, 0, 11], [3, -2, 0, 0, 0], [4, -3, 0, 0, 0],
+                    [1, -1, -1, -2, -2], [0, 1, -1, 7, 7], [0, 0, 1, 0, 0],
+                    [0, 0, 0, 1, 0], [0, 0, 0, 0, 1]])
+    assert S.tex.endswith(latex(final.csis({3, 4}).cele({4, 7, 8})))
+    assert S.tex.count('{ccc|c|c}') == S.tex.count('\\begin{array}{')
+    with pytest.raises(ValueError):
+        S.en_funcion_de((1,))
+
+def test_SEL_con_varios_lados_derechos_coincide_con_cada_sistema():
+    A = Matrix([[1, 6, 1], [0, 2, 3], [1, 5, 0]])
+    M = Matrix([Vector([48, 24, 33]), Vector([44, 28, 33]), Vector([44, 24, 37])])
+    S = SEL(A, M)
+    assert A*S.solP == M and S.determinado
+    assert all(SEL(A, v).solP == (S.solP|j) for j, v in enumerate(M, 1))
+    assert SEL(A, I(3)).solP == InvMat(A)
+    # con normalización de cada lado derecho y sistemas incompatibles entre los compatibles
+    B = Matrix([[1, 2], [2, 4]])
+    lados = [Vector([1, 3]), Vector([1, 4]), Vector([1, 2])]
+    S = SEL(B, Matrix(lados))
+    assert S.soluciones == tuple(SEL(B, v).eafin for v in lados)
+    assert S.soluciones[:2] == (set(), set()) and S.solP == set()
+    X = SEL(Matrix([[7, -2, 0], [6, 4, 2]]), Matrix([Vector([4, 12]), Vector([7, 6]), Vector([8, 24])]))
+    assert X.solP == Matrix([Vector([1, fracc(3, 2), 0]), Vector([1, 0, 0]), Vector([2, 3, 0])])
+    assert X.pasos[1][-1] == T([(fracc(1, 14), 4), (fracc(1, 7), 6)])
+    # un solo lado derecho: como siempre, y con el atributo soluciones
+    U = SEL(B, Vector([1, 2]))
+    assert U.soluciones == (U.eafin,) and U == SEL(B, Matrix([Vector([1, 2])]))
+
+def test_SEL_con_un_sistema_de_matrices_y_varios_lados_derechos():
+    S = Sistema([Matrix([[1, 0], [0, 0]]), Matrix([[0, 1], [1, 0]]),
+                 Matrix([[1, 1], [1, 0]]), Matrix([[0, 0], [0, 1]])])
+    B = Matrix([[2, 3], [3, 5]])
+    assert SEL(S, B).solP == Vector([2, 3, 0, 5])      # una matriz es un único lado derecho
+    D = SEL(S, Sistema([B, 2*B]))
+    assert D.solP == Matrix([Vector([2, 3, 0, 5]), Vector([4, 6, 0, 10])])
+
+def test_aplicaPasos():
+    A = Matrix([[1, 2], [3, 4]])
+    pasos = [T((-2, 1, 2)), T((fracc(-1, 2), 2))]
+    B = aplicaPasos(A, pasos)
+    assert B == Matrix([[1, 0], [3, 1]]) and A == Matrix([[1, 2], [3, 4]])
+    assert B.pasos == [[], pasos] and B.TrC == T(pasos) and B.TrF == T([])
+    assert B.tex == rprElim(A, [[], pasos]) and isinstance(B, Matrix)
+    assert aplicaPasos(A, A.K().pasos) == A.K() and aplicaPasos(A, A.K().pasos).tex == A.K().tex
+    assert aplicaPasos(A, A.U().pasos) == A.U() and aplicaPasos(A, A.U().pasos).tex == A.U().tex
+    # una sola transformación, y pasos que se añaden a los de una eliminación previa
+    assert aplicaPasos(A, T((-2, 1, 2))).pasos == [[], [T([(-2, 1, 2)])]]
+    C = aplicaPasos(A.K(), [[T((-3, 1, 2))], []])
+    assert C == Matrix([[1, 0], [0, -2]])
+    assert C.pasos == [[T([(-3, 1, 2)])], [T([(-2, 1, 2)])]] and C.tex.startswith(A.K().tex)
+    assert desarrollo(B, por_linea=2).startswith('\\begin{aligned}')
