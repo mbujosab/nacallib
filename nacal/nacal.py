@@ -1849,6 +1849,24 @@ class Polinomio(Vector):
         completo.n     = len(completo.lista)
         return completo
     
+    def __or__(self, j):
+        """Coeficiente del monomio de grado j-1 (o Polinomio con los coeficientes
+        indicados en una lista, tupla o slice)
+    
+        Es el selector de la clase Sistema, salvo que el coeficiente de un
+        grado mayor que el del último coeficiente guardado es cero (y no un
+        error), pues 1 + x y 1 + x + 0*x**2 son el mismo polinomio.
+    
+        >>> x = sympy.symbols('x')
+        >>> Polinomio(1 + 2*x) | 2
+        2
+        >>> Polinomio(1 + 2*x) | 5
+        0
+        """
+        if isinstance(j, int) and j > len(self):
+            return sympy.S.Zero
+        return Sistema.__or__(self, j)
+    
     def igualados(self, other):
         """Los dos polinomios con el mismo número de coeficientes"""
         if not isinstance(other, Polinomio) or self.variable != other.variable:

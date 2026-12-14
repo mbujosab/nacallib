@@ -85,3 +85,33 @@ def test_Homogenea_y_Elim_con_polinomios():
 def test_un_sistema_de_vectores_sigue_dando_una_matriz_de_coeficientes():
     S = Sistema([Vector([1, 0]), Vector([1, 1])])
     assert SEL(S, Vector([2, 3])).tex == SEL(Matrix(S), Vector([2, 3])).tex
+
+
+# --- polinomios con distinto número de coeficientes (0.5.18)
+def test_el_coeficiente_que_no_existe_es_cero():
+    p = P(1 + 2*x)
+    assert (p|1, p|2, p|3, p|7, 5|p) == (1, 2, 0, 0, 0)
+    assert (p|0, p|-1) == (2, 1)                 # el último y el penúltimo guardados
+    assert p|(1, 3) == P(1) and len(p|(1, 3)) == 2
+    with pytest.raises(IndexError):
+        p|-2
+    with pytest.raises(IndexError):
+        Vector([1, 2])|3                         # en un Vector sigue siendo un error
+
+def test_eliminacion_con_polinomios_de_distinta_longitud():
+    cortos = [P(x**3 + x**2), P(x**2 - x), P(2*x + 4), P(x**3 + 2*x**2 + x + 4)]
+    S = Sistema(cortos)
+    C = Sistema([p.completado(4) for p in cortos])
+    M = Matrix([Vector(p.lista) for p in C])
+    assert Elim(S) == Elim(C) and Elim(S).tex == Elim(C).tex
+    assert [p.lista for p in Elim(S)] == [v.lista for v in Elim(M)]
+    assert S.K() == C.K()
+    assert Homogenea(S).sgen == Homogenea(M).sgen == Sistema([Vector([-1, -1, -1, 1])])
+    assert SubEspacio(S).dim == 3
+    D = Sistema([P(x**2), P(x + 1)])
+    assert Elim(D) == D and Homogenea(D).determinado
+    for variante in (1, 2, 10, 100):
+        assert D.elim(variante) == Sistema([p.completado(3) for p in D]).elim(variante)
+    assert SEL(D, P(3*x**2 + 2*x + 2)).solP == Vector([3, 2])
+    assert SEL(D, P(1, variable=x)).solP == set()
+    assert SEL(Sistema([P(x**2), P(1, variable=x)]), P(x)).solP == set()
