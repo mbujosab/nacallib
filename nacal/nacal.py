@@ -185,6 +185,14 @@ TEXTOS_DE_SALIDA = {
             'la_columna':     'la columna',
             'la_fila':        'la fila',
             'el_elemento':    'el elemento',
+            'no_es_indice':   ('A {} de | debe ir un número entero o una lista de números enteros '
+                               '(los índices de lo que se selecciona), y se ha recibido {}'),
+            'la_derecha':     'la derecha',
+            'la_izquierda':   'la izquierda',
+            'objeto_de_la_clase': 'un objeto de la clase {}',
+            # Python calcula los productos antes que el selector |
+            'aviso_de_precedencia_del_producto': ('Si quería multiplicar componentes, use paréntesis; '
+                                     'por ejemplo, (a|1)*(b|2), pues Python calcula a|1*b|2 como a|(1*b)|2'),
             # Python calcula las sumas y las restas antes que el selector |
             'aviso_de_precedencia': ('Si quería operar con componentes, use paréntesis; '
                                      'por ejemplo, (a|1) + (b|1), pues Python calcula a|1 + b|1 como a|(1 + b)|1'),
@@ -218,6 +226,13 @@ TEXTOS_DE_SALIDA = {
             'la_columna':     'column',
             'la_fila':        'row',
             'el_elemento':    'element',
+            'no_es_indice':   ('To {} of | there must be an integer or a list of integers '
+                               '(the indices of what is selected), and {} was given'),
+            'la_derecha':     'the right',
+            'la_izquierda':   'the left',
+            'objeto_de_la_clase': 'an object of class {}',
+            'aviso_de_precedencia_del_producto': ('If you meant to multiply components, use parentheses; '
+                                     'for example, (a|1)*(b|2), since Python computes a|1*b|2 as a|(1*b)|2'),
             'aviso_de_precedencia': ('If you meant to operate with components, use parentheses; '
                                      'for example, (a|1) + (b|1), since Python computes a|1 + b|1 as a|(1 + b)|1'),
             'variables':      ('variable', 'variables'),
@@ -239,9 +254,10 @@ def idioma(codigo=None):
     representaciones de texto y a los mensajes de error de un producto
     imposible, de una abreviatura que no es una transformación
     elemental, de una matriz no cuadrada o singular, del método
-    en_funcion_de, de una suma o una resta imposible y de un índice
-    del selector que no existe (no al código LaTeX, que no contiene
-    palabras, ni a los demás mensajes de error).
+    en_funcion_de, de una suma o una resta imposible, de un índice
+    del selector que no existe y de un dato del selector que no es un
+    índice (no al código LaTeX, que no contiene palabras, ni a los
+    demás mensajes de error).
 
     >>> idioma()
     'es'
@@ -319,6 +335,24 @@ def error_de_indice(sistema, indice, filas=False):
     quien = texto_de_salida(quien)
     return texto_de_salida('indice_inexistente').format(
         quien[0].upper() + quien[1:], cuantos(numero, que), texto_de_salida(cual), indice)
+
+def error_de_dato_del_selector(dato, izquierda=False):
+    """Mensaje de error del selector cuando el dato no es un índice
+
+    Indica qué debe acompañar al selector (a su derecha o, si izquierda
+    es True, a su izquierda) y qué se ha recibido, en el idioma en uso.
+    Si el dato es un Sistema recuerda los paréntesis, pues es lo que
+    ocurre al escribir a|1*b|2 (Python calcula a|(1*b)|2).
+    """
+    lado = texto_de_salida('la_izquierda' if izquierda else 'la_derecha')
+    if isinstance(dato, Sistema) or len(repr(dato)) > 40:
+        recibido = texto_de_salida('objeto_de_la_clase').format(type(dato).__name__)
+    else:
+        recibido = repr(dato)
+    mensaje = texto_de_salida('no_es_indice').format(lado, recibido)
+    if isinstance(dato, Sistema):
+        mensaje += '. ' + texto_de_salida('aviso_de_precedencia_del_producto')
+    return mensaje
 
 
 fracciones_en_uso = ['separadas', '0.6ex']
@@ -1051,7 +1085,9 @@ class Sistema:
         escriba v|-1 esperando el último componente obtendrá el penúltimo.
         
         Si el elemento indicado no existe se obtiene un IndexError cuyo
-        mensaje dice cuántos elementos hay.
+        mensaje dice cuántos elementos hay. Si j no es un número entero ni una
+        lista, tupla o slice se obtiene un TypeError (es lo que ocurre al
+        escribir a|1*b|2 sin paréntesis, que Python calcula como a|(1*b)|2).
         
         Parámetros:
             j (int, list, tuple, slice): Índice (o lista de índices) del 
@@ -1100,9 +1136,14 @@ class Sistema:
             step  = j.step  or 1
             return type(self) (self[slice(start,stop,step)])
     
+        raise TypeError(error_de_dato_del_selector(j))
+    
     
     def __ror__(self,i):
         """Hace exactamente lo mismo que el método __or__ por la derecha."""
+        for indice in (i if isinstance(i, (list,tuple)) else [i]):
+            if not isinstance(indice, (int,list,tuple,slice)):
+                raise TypeError(error_de_dato_del_selector(indice, izquierda=True))
         return self | i
     
     
@@ -2000,7 +2041,8 @@ class BlockM(Sistema):
         fila y los índices negativos cuentan desde la última hacia atrás: -1
         es la penúltima. ¡No coincide con las listas de Python, donde
         lista[-1] es el último elemento! Si la fila indicada no existe se
-        obtiene un IndexError cuyo mensaje dice cuántas filas hay.
+        obtiene un IndexError cuyo mensaje dice cuántas filas hay. Si j no es
+        un número entero ni una lista, tupla o slice se obtiene un TypeError.
         
         Parámetros:
             j (int, list, tuple, slice): Índice (o lista de índices) del 
@@ -2035,8 +2077,11 @@ class BlockM(Sistema):
         """
         if not isinstance(i, slice):
             for indice in (i if isinstance(i, (list,tuple)) else [i]):
-                if isinstance(indice, int) and not -self.m < indice <= self.m:
-                    raise IndexError(error_de_indice(self, indice, filas=True))
+                if isinstance(indice, int):
+                    if not -self.m < indice <= self.m:
+                        raise IndexError(error_de_indice(self, indice, filas=True))
+                elif not isinstance(indice, (list,tuple,slice)):
+                    raise TypeError(error_de_dato_del_selector(indice, izquierda=True))
     
         if isinstance(i,int):
             return  BlockV( (~self)|i , rpr='h' )

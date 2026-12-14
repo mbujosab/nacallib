@@ -60,7 +60,7 @@
 Módulo nacal: Notación Asociativa para un curso de Álgebra Lineal (NAcAL).
 """
 
-__version__ = "0.5.16"
+__version__ = "0.5.17"
 __author__  = "Marcos Bujosa"
 __name__    = "nacal"
 
@@ -1039,7 +1039,9 @@ las listas de Python, donde lista[-1] es el último elemento! Quien
 escriba v|-1 esperando el último componente obtendrá el penúltimo.
 
 Si el elemento indicado no existe se obtiene un IndexError cuyo
-mensaje dice cuántos elementos hay.
+mensaje dice cuántos elementos hay. Si j no es un número entero ni una
+lista, tupla o slice se obtiene un TypeError (es lo que ocurre al
+escribir a|1*b|2 sin paréntesis, que Python calcula como a|(1*b)|2).
 
 Parámetros:
     j (int, list, tuple, slice): Índice (o lista de índices) del 
@@ -1124,6 +1126,32 @@ IndexError: La matriz tiene 2 filas: no existe la fila 3
 IndexError: El sistema tiene 3 elementos: no existe el elemento -3
 #+END_EXAMPLE
 
+*Datos que no son un índice.* Desde la versión 0.5.17, si lo que
+acompaña al selector no es un número entero ni una lista, una tupla o
+un =slice=, se obtiene un =TypeError= que lo dice (antes el resultado
+era =None=, sin ningún aviso, y el error aparecía más tarde y lejos de
+su causa). El caso más frecuente es un producto de componentes
+escrito sin paréntesis: Python lee =v|1*v|2= como =v|(1*v)|2=, de modo
+que el selector recibe el vector =1*v=; por eso, cuando el dato es un
+=Sistema=, el mensaje recuerda los paréntesis.
+
+#+BEGIN_EXAMPLE
+>>> v|2.5
+TypeError: A la derecha de | debe ir un número entero o una lista de números
+           enteros (los índices de lo que se selecciona), y se ha recibido 2.5
+>>> v|1*v|2
+TypeError: A la derecha de | debe ir un número entero o una lista de números
+           enteros (los índices de lo que se selecciona), y se ha recibido un
+           objeto de la clase Vector. Si quería multiplicar componentes, use
+           paréntesis; por ejemplo, (a|1)*(b|2), pues Python calcula a|1*b|2
+           como a|(1*b)|2
+>>> (v|1)*(v|2)
+200
+>>> 'a'|A
+TypeError: A la izquierda de | debe ir un número entero o una lista de números
+           enteros (los índices de lo que se selecciona), y se ha recibido 'a'
+#+END_EXAMPLE
+
 Se emplea el método (=self|indice=) (siendo =indice= un =int=) para
 definir el operador selector cuando =j= es una lista o tupla de
 índices y generar así un sistema con las componentes indicadas. El
@@ -1165,6 +1193,8 @@ def __or__(self,j):
         step  = j.step  or 1
         return type(self) (self[slice(start,stop,step)])
 
+    raise TypeError(error_de_dato_del_selector(j))
+
 #+END_SRC
 
 El operador selector por la derecha funciona de la misma manera tanto
@@ -1186,6 +1216,10 @@ selecciones, y eso obliga a escribir paréntesis en dos casos:
 - /Una suma o una resta de componentes./ Python lee =A|1 + A|2= como
   =A|(1 + A)|2=. En este caso sí se obtiene un error, y el mensaje
   recuerda los paréntesis. Hay que escribir =(A|1) + (A|2)=.
+- /Un producto de componentes./ Python lee =A|1*A|2= como
+  =A|(1*A)|2=. Desde la versión 0.5.17 también se obtiene un error
+  cuyo mensaje recuerda los paréntesis (antes el resultado de
+  =A|(1*A)= era =None=). Hay que escribir =(A|1)*(A|2)=.
 
 #+BEGIN_EXAMPLE
 >>> A = Matrix([[1,2,3],[4,5,6]])
@@ -1240,6 +1274,9 @@ con llamar al selector por la derecha: =self|i=.
 
 def __ror__(self,i):
     """Hace exactamente lo mismo que el método __or__ por la derecha."""
+    for indice in (i if isinstance(i, (list,tuple)) else [i]):
+        if not isinstance(indice, (int,list,tuple,slice)):
+            raise TypeError(error_de_dato_del_selector(indice, izquierda=True))
     return self | i
 
 #+END_SRC
@@ -3901,7 +3938,8 @@ Como en el selector por la derecha, el índice 0 selecciona la última
 fila y los índices negativos cuentan desde la última hacia atrás: -1
 es la penúltima. ¡No coincide con las listas de Python, donde
 lista[-1] es el último elemento! Si la fila indicada no existe se
-obtiene un IndexError cuyo mensaje dice cuántas filas hay.
+obtiene un IndexError cuyo mensaje dice cuántas filas hay. Si j no es
+un número entero ni una lista, tupla o slice se obtiene un TypeError.
 
 Parámetros:
     j (int, list, tuple, slice): Índice (o lista de índices) del 
@@ -3943,8 +3981,11 @@ def __ror__(self,i):
     <<Texto de ayuda para el operador selector por la izquierda para la clase BlockM>>
     if not isinstance(i, slice):
         for indice in (i if isinstance(i, (list,tuple)) else [i]):
-            if isinstance(indice, int) and not -self.m < indice <= self.m:
-                raise IndexError(error_de_indice(self, indice, filas=True))
+            if isinstance(indice, int):
+                if not -self.m < indice <= self.m:
+                    raise IndexError(error_de_indice(self, indice, filas=True))
+            elif not isinstance(indice, (list,tuple,slice)):
+                raise TypeError(error_de_dato_del_selector(indice, izquierda=True))
 
     if isinstance(i,int):
         return  BlockV( (~self)|i , rpr='h' )
@@ -9206,7 +9247,7 @@ terminal) y un aviso de los métodos de diagonalización. La función
 =idioma= permite elegir el idioma de esos textos: español (=es=, por
 defecto) o inglés (=en=). Sin argumentos indica el idioma en uso. Los
 nombres de clases y métodos no se traducen. Tampoco los mensajes de
-error, con cinco excepciones, que son los primeros errores con que se
+error, con seis excepciones, que son los primeros errores con que se
 encuentra quien empieza a usar el módulo. Una es el que se obtiene al
 multiplicar dos objetos de tamaños incompatibles: ese mensaje indica
 qué se ha intentado multiplicar y los dos números que deberían
@@ -9222,6 +9263,9 @@ la misma longitud. Es el error de quien escribe =a|3 + b|3= sin
 paréntesis, y el mensaje lo explica. La quinta, desde la versión
 0.5.13, es el que se obtiene al seleccionar con =|= un elemento que no
 existe: el mensaje indica cuántos elementos hay y cuál se ha pedido.
+La sexta, desde la versión 0.5.17, es el que se obtiene cuando lo que
+acompaña al selector =|= no es un índice. Es el error de quien escribe
+=a|1*b|2= sin paréntesis, y el mensaje lo explica.
 
 #+BEGIN_EXAMPLE
 >>> Matrix([[1,2,3],[4,5,6]]) * Vector([1,2])
@@ -9271,6 +9315,22 @@ IndexError: The matrix has 2 rows: there is no row 3
 #+END_EXAMPLE
 
 #+BEGIN_EXAMPLE
+>>> a = Vector([1,4,9,2]); b = Vector([1,2,1,0])
+>>> a|1*b|2
+TypeError: A la derecha de | debe ir un número entero o una lista de números
+           enteros (los índices de lo que se selecciona), y se ha recibido un
+           objeto de la clase Vector. Si quería multiplicar componentes, use
+           paréntesis; por ejemplo, (a|1)*(b|2), pues Python calcula a|1*b|2
+           como a|(1*b)|2
+>>> idioma('en')
+>>> a|1*b|2
+TypeError: To the right of | there must be an integer or a list of integers
+           (the indices of what is selected), and an object of class Vector
+           was given. If you meant to multiply components, use parentheses;
+           for example, (a|1)*(b|2), since Python computes a|1*b|2 as a|(1*b)|2
+#+END_EXAMPLE
+
+#+BEGIN_EXAMPLE
 >>> idioma('en')
 >>> SEL(Matrix([[1,2],[2,4]]), Vector([1,2]))
 Vector([1, 0]) + Linear combinations of (Sistema([Vector([-2, 1]);]))
@@ -9301,6 +9361,14 @@ TEXTOS_DE_SALIDA = {
             'la_columna':     'la columna',
             'la_fila':        'la fila',
             'el_elemento':    'el elemento',
+            'no_es_indice':   ('A {} de | debe ir un número entero o una lista de números enteros '
+                               '(los índices de lo que se selecciona), y se ha recibido {}'),
+            'la_derecha':     'la derecha',
+            'la_izquierda':   'la izquierda',
+            'objeto_de_la_clase': 'un objeto de la clase {}',
+            # Python calcula los productos antes que el selector |
+            'aviso_de_precedencia_del_producto': ('Si quería multiplicar componentes, use paréntesis; '
+                                     'por ejemplo, (a|1)*(b|2), pues Python calcula a|1*b|2 como a|(1*b)|2'),
             # Python calcula las sumas y las restas antes que el selector |
             'aviso_de_precedencia': ('Si quería operar con componentes, use paréntesis; '
                                      'por ejemplo, (a|1) + (b|1), pues Python calcula a|1 + b|1 como a|(1 + b)|1'),
@@ -9334,6 +9402,13 @@ TEXTOS_DE_SALIDA = {
             'la_columna':     'column',
             'la_fila':        'row',
             'el_elemento':    'element',
+            'no_es_indice':   ('To {} of | there must be an integer or a list of integers '
+                               '(the indices of what is selected), and {} was given'),
+            'la_derecha':     'the right',
+            'la_izquierda':   'the left',
+            'objeto_de_la_clase': 'an object of class {}',
+            'aviso_de_precedencia_del_producto': ('If you meant to multiply components, use parentheses; '
+                                     'for example, (a|1)*(b|2), since Python computes a|1*b|2 as a|(1*b)|2'),
             'aviso_de_precedencia': ('If you meant to operate with components, use parentheses; '
                                      'for example, (a|1) + (b|1), since Python computes a|1 + b|1 as a|(1 + b)|1'),
             'variables':      ('variable', 'variables'),
@@ -9355,9 +9430,10 @@ def idioma(codigo=None):
     representaciones de texto y a los mensajes de error de un producto
     imposible, de una abreviatura que no es una transformación
     elemental, de una matriz no cuadrada o singular, del método
-    en_funcion_de, de una suma o una resta imposible y de un índice
-    del selector que no existe (no al código LaTeX, que no contiene
-    palabras, ni a los demás mensajes de error).
+    en_funcion_de, de una suma o una resta imposible, de un índice
+    del selector que no existe y de un dato del selector que no es un
+    índice (no al código LaTeX, que no contiene palabras, ni a los
+    demás mensajes de error).
 
     >>> idioma()
     'es'
@@ -9435,6 +9511,24 @@ def error_de_indice(sistema, indice, filas=False):
     quien = texto_de_salida(quien)
     return texto_de_salida('indice_inexistente').format(
         quien[0].upper() + quien[1:], cuantos(numero, que), texto_de_salida(cual), indice)
+
+def error_de_dato_del_selector(dato, izquierda=False):
+    """Mensaje de error del selector cuando el dato no es un índice
+
+    Indica qué debe acompañar al selector (a su derecha o, si izquierda
+    es True, a su izquierda) y qué se ha recibido, en el idioma en uso.
+    Si el dato es un Sistema recuerda los paréntesis, pues es lo que
+    ocurre al escribir a|1*b|2 (Python calcula a|(1*b)|2).
+    """
+    lado = texto_de_salida('la_izquierda' if izquierda else 'la_derecha')
+    if isinstance(dato, Sistema) or len(repr(dato)) > 40:
+        recibido = texto_de_salida('objeto_de_la_clase').format(type(dato).__name__)
+    else:
+        recibido = repr(dato)
+    mensaje = texto_de_salida('no_es_indice').format(lado, recibido)
+    if isinstance(dato, Sistema):
+        mensaje += '. ' + texto_de_salida('aviso_de_precedencia_del_producto')
+    return mensaje
 
 #+END_SRC
 

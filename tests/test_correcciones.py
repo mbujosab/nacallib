@@ -716,3 +716,51 @@ def test_aplicaPasos():
     assert C == Matrix([[1, 0], [0, -2]])
     assert C.pasos == [[T([(-3, 1, 2)])], [T([(-2, 1, 2)])]] and C.tex.startswith(A.K().tex)
     assert desarrollo(B, por_linea=2).startswith('\\begin{aligned}')
+
+
+# --- el selector con un dato que no es un índice da un TypeError claro (0.5.17)
+def test_mensaje_del_selector_cuando_el_dato_no_es_un_indice():
+    import nacal
+    v = Vector([2, 3, 6]); A = Matrix([[1, 2, 3], [4, 5, 6]]); S = Sistema([10, 20, 30])
+    dcha_es = ('A la derecha de | debe ir un número entero o una lista de números enteros '
+               '(los índices de lo que se selecciona), y se ha recibido ')
+    izda_es = dcha_es.replace('la derecha', 'la izquierda')
+    dcha_en = ('To the right of | there must be an integer or a list of integers '
+               '(the indices of what is selected), and ')
+    izda_en = dcha_en.replace('the right', 'the left')
+    aviso_es = ('. Si quería multiplicar componentes, use paréntesis; por ejemplo, '
+                '(a|1)*(b|2), pues Python calcula a|1*b|2 como a|(1*b)|2')
+    aviso_en = ('. If you meant to multiply components, use parentheses; for example, '
+                '(a|1)*(b|2), since Python computes a|1*b|2 as a|(1*b)|2')
+    casos = [
+        (lambda: v|v,              dcha_es + 'un objeto de la clase Vector' + aviso_es,
+                                   dcha_en + 'an object of class Vector was given' + aviso_en),
+        (lambda: v|3 == v|1*v|2,   dcha_es + 'un objeto de la clase Vector' + aviso_es,
+                                   dcha_en + 'an object of class Vector was given' + aviso_en),
+        (lambda: A|1*A|2,          dcha_es + 'un objeto de la clase Matrix' + aviso_es,
+                                   dcha_en + 'an object of class Matrix was given' + aviso_en),
+        (lambda: v|'a',            dcha_es + "'a'",  dcha_en + "'a' was given"),
+        (lambda: v|2.5,            dcha_es + '2.5',  dcha_en + '2.5 was given'),
+        (lambda: A|None,           dcha_es + 'None', dcha_en + 'None was given'),
+        (lambda: S|[1, 2.5],       dcha_es + '2.5',  dcha_en + '2.5 was given'),
+        (lambda: 2.5|v,            izda_es + '2.5',  izda_en + '2.5 was given'),
+        (lambda: [1, 'a']|v,       izda_es + "'a'",  izda_en + "'a' was given"),
+        (lambda: 'a'|A,            izda_es + "'a'",  izda_en + "'a' was given"),
+        (lambda: [1, 2.5]|A,       izda_es + '2.5',  izda_en + '2.5 was given'),
+        (lambda: S|A,              izda_es + 'un objeto de la clase Sistema' + aviso_es,
+                                   izda_en + 'an object of class Sistema was given' + aviso_en),
+    ]
+    previo = nacal.idioma()
+    try:
+        for lengua in ('es', 'en'):
+            nacal.idioma(lengua)
+            for orden, es, en in casos:
+                with pytest.raises(TypeError) as error:
+                    orden()
+                assert str(error.value) == (es if lengua == 'es' else en)
+    finally:
+        nacal.idioma(previo)
+    # lo que ya funcionaba sigue igual
+    assert (v|3) == (v|1)*(v|2)
+    assert v|(1, 2) == Vector([2, 3]) and v|[3] == Vector([6])
+    assert (1, 2)|A == A and A|slice(1, 2) == Matrix([[1, 2], [4, 5]])
