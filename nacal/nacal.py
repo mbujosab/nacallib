@@ -1785,7 +1785,9 @@ class Polinomio(Vector):
             grado)
         rpr (str): modo de representación como elemento de un sistema
         variable (sympy.Symbol): variable del polinomio. Por defecto es el
-            único símbolo de la expresión; o x si no hay ninguno
+            único símbolo de la expresión; o x si no hay ninguno. Un número
+            (un polinomio constante) al que no se indica la variable toma
+            la del polinomio con el que se opera
     
     Atributos:
         variable (sympy.Symbol): la variable del polinomio
@@ -1804,11 +1806,17 @@ class Polinomio(Vector):
     >>> a = sympy.symbols('a')
     >>> Polinomio( a + x, variable=x )
     Polinomio(a + x)
+    >>> t = sympy.symbols('t')
+    >>> Polinomio(1) + Polinomio(t)     # la constante toma la variable t
+    Polinomio(1 + t)
     """
     def __init__(self, arg, rpr='columna', variable=None):
         """Inicializa un Polinomio con una expresión o con sus coeficientes"""
+        # la variable es implícita si es un número al que no se indica la variable
+        variable_implicita = False
         if isinstance(arg, Polinomio) and variable is None:
             variable = arg.variable
+            variable_implicita = arg.variable_implicita
     
         if es_ristra(arg):
             coeficientes = list(arg)
@@ -1819,6 +1827,7 @@ class Polinomio(Vector):
                 if len(simbolos) > 1:
                     raise ValueError('Hay más de un símbolo: indique cuál es la variable')
                 variable = simbolos[0] if simbolos else sympy.Symbol('x')
+                variable_implicita = not simbolos
             if not expresion.is_polynomial(variable):
                 raise ValueError('La expresión no es un polinomio en ' + str(variable))
             coeficientes = sympy.Poly(expresion, variable).all_coeffs()[::-1]
@@ -1828,10 +1837,13 @@ class Polinomio(Vector):
         super().__init__(coeficientes, rpr)
         self.__class__ = Polinomio
         self.variable  = variable if variable is not None else sympy.Symbol('x')
+        self.variable_implicita = variable_implicita
     
     def copy(self):
         """Genera un Polinomio copiando los coeficientes y la variable de otro"""
-        return Polinomio(self.lista, self.rpr, self.variable)
+        copia = Polinomio(self.lista, self.rpr, self.variable)
+        copia.variable_implicita = self.variable_implicita
+        return copia
     
     def expresion(self):
         """Expresión de sympy correspondiente al Polinomio"""
@@ -1869,10 +1881,33 @@ class Polinomio(Vector):
     
     def igualados(self, other):
         """Los dos polinomios con el mismo número de coeficientes"""
-        if not isinstance(other, Polinomio) or self.variable != other.variable:
-            raise ValueError('Solo se operan Polinomios de la misma variable')
-        n = max(len(self), len(other))
-        return self.completado(n), other.completado(n)
+        if not isinstance(other, Polinomio):
+            raise ValueError('Un Polinomio solo se opera con otro Polinomio')
+        p, q = self.con_la_variable_de(other)
+        n = max(len(p), len(q))
+        return p.completado(n), q.completado(n)
+    
+    def con_la_variable_de(self, other):
+        """Los dos polinomios con la misma variable
+    
+        Si las variables son distintas, el que tiene una variable implícita
+        (un número al que no se indicó la variable) toma la del otro. Si
+        ninguno la tiene implícita no se pueden operar.
+        """
+        if self.variable == other.variable:
+            return self, other
+        if not (self.variable_implicita or other.variable_implicita):
+            raise ValueError(('Solo se operan Polinomios de la misma variable, y uno tiene la variable {} '
+                              'y el otro la variable {}. La variable se indica al crear el Polinomio; '
+                              'por ejemplo, Polinomio([1, 2], variable={})').format(
+                                  self.variable, other.variable, self.variable))
+        if self.variable_implicita:
+            p = self.fullcopy()
+            p.variable, p.variable_implicita = other.variable, other.variable_implicita
+            return p, other
+        q = other.fullcopy()
+        q.variable, q.variable_implicita = self.variable, False
+        return self, q
     
     def __add__(self, other):
         """Suma de dos polinomios"""
@@ -1886,15 +1921,20 @@ class Polinomio(Vector):
     
     def __eq__(self, other):
         """Indica si dos polinomios son iguales"""
-        return isinstance(other, Polinomio) and self.variable == other.variable \
-            and es_cero(self.expresion() - other.expresion())
+        if not isinstance(other, Polinomio):
+            return False
+        if self.variable != other.variable and not (self.variable_implicita or other.variable_implicita):
+            return False
+        p, q = self.con_la_variable_de(other)
+        return es_cero(p.expresion() - q.expresion())
     
     def __mul__(self, x):
         """Producto por un número o por otro Polinomio"""
         if isinstance(x, Polinomio):
-            if self.variable != x.variable:
-                raise ValueError('Solo se operan Polinomios de la misma variable')
-            return Polinomio(sympy.expand(self.expresion()*x.expresion()), self.rpr, self.variable)
+            p, q = self.con_la_variable_de(x)
+            producto = Polinomio(sympy.expand(p.expresion()*q.expresion()), self.rpr, p.variable)
+            producto.variable_implicita = p.variable_implicita
+            return producto
         if es_numero(x):
             return x*self
         raise ValueError('Un Polinomio solo se multiplica por números o por Polinomios')

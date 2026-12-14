@@ -115,3 +115,33 @@ def test_eliminacion_con_polinomios_de_distinta_longitud():
     assert SEL(D, P(3*x**2 + 2*x + 2)).solP == Vector([3, 2])
     assert SEL(D, P(1, variable=x)).solP == set()
     assert SEL(Sistema([P(x**2), P(1, variable=x)]), P(x)).solP == set()
+
+
+# --- un polinomio constante sin variable indicada toma la del otro (0.5.19)
+def test_la_constante_sin_variable_toma_la_del_otro():
+    t = sympy.symbols('t')
+    assert P(1).variable_implicita and not P(1, variable=t).variable_implicita
+    assert not P(t).variable_implicita and not P([1]).variable_implicita
+    suma = P(1) + P(t)
+    assert suma == P(1 + t) and suma.variable == t and not suma.variable_implicita
+    assert P(t) + P(1) == P(1 + t) and P(t) - P(2) == P(t - 2)
+    assert P(2)*P(t) == P(2*t) == P(t)*P(2) and (P(2)*P(t)).variable == t
+    assert (P(1) + P(2)).variable_implicita and (3*P(1)).variable_implicita
+    assert P(1).copy().variable_implicita and P(P(1)).variable_implicita
+    assert P(1) == P(1, variable=t) and P(1, variable=t) == P(1)
+    assert P(1, variable=x) != P(1, variable=t)
+    S = Sistema([P(q) for q in (t**2 + t + 1, t + 1, 1, t**3)])
+    assert SubEspacio(S).dim == 4 and Homogenea(S).determinado
+    assert all(p.variable == t for p in Elim(S)|(2, 3))
+    assert SEL(Sistema([P(1), P(t)]), P(2 + 3*t)).solP == Vector([2, 3])
+    assert SEL(Sistema([P(t), P(t**2)]), P(1)).solP == set()
+
+def test_mensaje_con_las_dos_variables():
+    t = sympy.symbols('t')
+    mensaje = ('Solo se operan Polinomios de la misma variable, y uno tiene la variable x '
+               'y el otro la variable t. La variable se indica al crear el Polinomio; '
+               'por ejemplo, Polinomio([1, 2], variable=x)')
+    for orden in (lambda: P([1, 2]) + P(t), lambda: P(1, variable=x) - P(t), lambda: P(x)*P(t)):
+        with pytest.raises(ValueError) as error:
+            orden()
+        assert str(error.value) == mensaje
