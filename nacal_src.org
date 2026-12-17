@@ -8142,7 +8142,7 @@ if rep:
 :CUSTOM_ID: sel-varios-lados-derechos
 :END:
 
-La Sección 8.3.1 del libro (/Resolviendo varios sistemas a la vez/) indica que el mismo método, «con
+La {{{libro(target:VariosSistemasALaVez,Sección 8.3.1 del libro)}}} (/Resolviendo varios sistemas a la vez/) indica que el mismo método, «con
 una mínima variación», resuelve simultáneamente varios sistemas que comparten la matriz de
 coeficientes: se amplía la matriz con el opuesto de cada lado derecho, y bajo la identidad se añade
 una fila por cada uno de ellos.
@@ -8421,7 +8421,7 @@ $$\emptyset$$
 
 *** Ejemplo: varios sistemas con la misma matriz de coeficientes
 
-Usaremos el ejemplo de la Sección 8.3.1 del libro (/Resolviendo varios sistemas a la vez/). Los lados
+Usaremos el ejemplo de la {{{libro(target:VariosSistemasALaVez,Sección 8.3.1 del libro)}}} (/Resolviendo varios sistemas a la vez/). Los lados
 derechos son las columnas de la matriz ~B~:
 
 #+BEGIN_SRC jupyter-python :exports code :results silent
