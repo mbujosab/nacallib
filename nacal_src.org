@@ -2940,6 +2940,9 @@ desarrollo. No afectan a ningún cálculo: retocan el código \LaTeX{} ya escrit
     un vector basta el índice de la componente. Las filas de una matriz con otra apilada debajo se
     siguen numerando de arriba abajo.
   - Una componente nula que se resalta se escribe siempre, aunque se haya indicado ~ceros=False~.
+  - Si una componente está en varias de las posiciones indicadas (por ejemplo, donde se cruzan
+    una fila y una columna resaltadas), se le aplica la primera clave del diccionario que la
+    incluye.
 
 En ~desarrollo~ lo indicado en ~resalta~ se aplica a todos los sistemas de la cadena, y así se
 sigue una posición a lo largo de todo el proceso. Para resaltar algo solo en uno de ellos se usa
