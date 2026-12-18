@@ -170,6 +170,9 @@ TEXTOS_DE_SALIDA = {
             'producto_imposible': 'No se pueden multiplicar: {} de la izquierda tiene {} y {} de la derecha tiene {}',
             'no_es_transformacion': 'T( {} ) no es una transformación elemental',
             'no_es_intercambio': 'El conjunto debe tener uno o dos índices para ser un intercambio',
+            'cortes_no_validos': 'Los cortes tienen que ser posiciones crecientes entre 1 y {}',
+            'grupo_no_positivo': 'El tamaño de los grupos tiene que ser un entero positivo',
+            'pasos_por_los_dos_lados': 'Hay pasos por la izquierda: agrupe solo la lista de pasos por la derecha',
             'no_cuadrada':    'La matriz no es cuadrada: tiene {} y {}',
             'singular':       'La matriz es singular: no tiene inversa (su rango es {} y su orden es {})',
             'no_en_funcion_de': 'El conjunto de soluciones no se puede expresar en función de las variables {}: al eliminar queda una columna con ceros en todas esas filas',
@@ -211,6 +214,9 @@ TEXTOS_DE_SALIDA = {
             'producto_imposible': 'Cannot multiply: {} on the left has {} and {} on the right has {}',
             'no_es_transformacion': 'T( {} ) is not an elementary operation',
             'no_es_intercambio': 'The set must have one or two indices to be an interchange',
+            'cortes_no_validos': 'The cuts must be increasing positions between 1 and {}',
+            'grupo_no_positivo': 'The size of the groups must be a positive integer',
+            'pasos_por_los_dos_lados': 'There are steps on the left: group only the list of steps on the right',
             'no_cuadrada':    'The matrix is not square: it has {} and {}',
             'singular':       'The matrix is singular: it has no inverse (its rank is {} and its order is {})',
             'no_en_funcion_de': 'The solution set cannot be expressed in terms of the variables {}: elimination leaves a column with zeros in all those rows',
@@ -620,6 +626,54 @@ def aplicaPasos(sistema, pasos, rep=0, sust=[], repsust=0):
     A.TrF = T(A.pasos[0])
     A.TrC = T(A.pasos[1])
     return A
+
+
+def agrupaPasos(pasos, cortes=None):
+    """Reparte de otro modo en flechas unas transformaciones, sin cambiar su orden
+
+    Parámetros:
+        pasos: lista de transformaciones T (o una sola T); o bien
+            [[], pasos por la derecha], como el atributo pasos de un
+            resultado de elim que no tenga pasos por la izquierda
+        cortes: lista con la posición (contando desde 1) de la última
+            transformación de cada grupo; o un entero n, para formar
+            grupos de n transformaciones; o None (todas en un grupo)
+
+    Devuelve los pasos con la misma forma en que se han dado (una lista
+    de T, o [[], lista de T]). Cada T se representa con una flecha.
+
+    Ejemplos:
+    >>> p = [T([(-2,1,2), (-4,1,3)]), T((-3,2,3)), T((5,1,4))]
+    >>> agrupaPasos(p, [3])
+    [T([(-2, 1, 2), (-4, 1, 3), (-3, 2, 3)]), T([(5, 1, 4)])]
+    >>> agrupaPasos(p, 1)
+    [T([(-2, 1, 2)]), T([(-4, 1, 3)]), T([(-3, 2, 3)]), T([(5, 1, 4)])]
+    >>> agrupaPasos([[], p])
+    [[], [T([(-2, 1, 2), (-4, 1, 3), (-3, 2, 3), (5, 1, 4)])]]
+    """
+    con_dos_lados = (not isinstance(pasos, T) and len(pasos) == 2
+                     and all(isinstance(p, list) for p in pasos))
+    if con_dos_lados and len(pasos[0]):
+        raise ValueError(texto_de_salida('pasos_por_los_dos_lados'))
+
+    abreviaturas = T(pasos[1] if con_dos_lados else pasos).abreviaturas
+    n = len(abreviaturas)
+
+    if cortes is None:
+        cortes = []
+    elif isinstance(cortes, int) and not isinstance(cortes, bool):
+        if cortes < 1:
+            raise ValueError(texto_de_salida('grupo_no_positivo'))
+        cortes = list(range(cortes, n, cortes))
+    else:
+        cortes = list(cortes)
+        if (any(not isinstance(c, int) or isinstance(c, bool) or not 1 <= c <= n for c in cortes)
+            or any(a >= b for a, b in zip(cortes, cortes[1:]))):
+            raise ValueError(texto_de_salida('cortes_no_validos').format(n))
+
+    limites  = [0] + [c for c in cortes if c < n] + [n]
+    grupos   = [T(abreviaturas[i:j]) for i, j in zip(limites, limites[1:]) if i < j]
+    return [[], grupos] if con_dos_lados else grupos
 
 def fin_del_argumento(tex, inicio):
     "Posición siguiente al cierre del argumento [...] o {...} que comienza en inicio"
@@ -4308,7 +4362,7 @@ __all__ = [
     'SubEspacio', 'EAfin', 'Homogenea', 'Interseccion', 'SEL', 'Determinante', 'FuncionLineal',
     # representación
     'latex', 'html', 'pinta', 'desarrollo', 'idioma', 'fracciones',
-    'rprElim', 'rprElimFyC', 'rprElimCF', 'dispElim', 'dispElimFyC', 'dispElimCF', 'aplicaPasos',
+    'rprElim', 'rprElimFyC', 'rprElimCF', 'dispElim', 'dispElimFyC', 'dispElimCF', 'aplicaPasos', 'agrupaPasos',
     # números y expresiones simbólicas
     'es_numero', 'es_cero', 'racional', 'fracc', 'numer', 'denom',
     'simplify', 'factor', 'expand',

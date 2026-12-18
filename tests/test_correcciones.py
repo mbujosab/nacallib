@@ -717,6 +717,46 @@ def test_aplicaPasos():
     assert C.pasos == [[T([(-3, 1, 2)])], [T([(-2, 1, 2)])]] and C.tex.startswith(A.K().tex)
     assert desarrollo(B, por_linea=2).startswith('\\begin{aligned}')
 
+# --- agrupaPasos (0.5.20)
+
+def test_agrupaPasos():
+    import pytest
+    A = Matrix([[1, 2, 4], [0, 1, 3], [1, 3, 7], [2, 2, 2]])
+    b = Vector(sympy.symbols('b_1:5'))
+    b_1, b_2 = b|1, b|2
+    directo = Elim(A.amplia(-b, 1))
+    E2 = Elim(aplicaPasos(A.amplia(-b, 1), Elim(A).pasos))     # eliminación en dos etapas
+    p = [T([(-2, 1, 2), (-4, 1, 3)]), T((-3, 2, 3)), T((b_1, 1, 4)), T((b_2, 2, 4))]
+    assert E2.pasos == [[], p] and E2 == directo
+    assert E2.tex == rprElim(A.amplia(-b, 1), [[], p])
+    sueltos = [T((-2, 1, 2)), T((-4, 1, 3)), T((-3, 2, 3)), T((b_1, 1, 4)), T((b_2, 2, 4))]
+    assert agrupaPasos(p) == [T(sueltos)]
+    assert agrupaPasos(p, 1) == sueltos
+    assert agrupaPasos(p, 2) == [T(sueltos[0:2]), T(sueltos[2:4]), T(sueltos[4:])]
+    assert agrupaPasos(p, 7) == [T(sueltos)]
+    assert agrupaPasos(p, [3]) == [T(sueltos[:3]), T(sueltos[3:])]
+    assert agrupaPasos(p, [2, 3]) == [T(sueltos[:2]), T(sueltos[2:3]), T(sueltos[3:])]
+    assert agrupaPasos(p, [2, 5]) == [T(sueltos[:2]), T(sueltos[2:])]      # un corte al final no añade nada
+    assert agrupaPasos(p, []) == [T(sueltos)] and agrupaPasos(T(sueltos), 1) == sueltos
+    assert agrupaPasos([[], p], [3]) == [[], [T(sueltos[:3]), T(sueltos[3:])]]
+    assert agrupaPasos([], 1) == [] and agrupaPasos([[], []]) == [[], []]
+    assert p == [T([(-2, 1, 2), (-4, 1, 3)]), T((-3, 2, 3)), T((b_1, 1, 4)), T((b_2, 2, 4))]   # no se modifica
+    # el orden no cambia: el sistema final es el mismo con cualquier reparto
+    for cortes in (None, 1, 2, [3], [2, 3], [1, 2, 3, 4]):
+        R = aplicaPasos(A.amplia(-b, 1), agrupaPasos(E2.pasos, cortes))
+        assert R == directo and R.tex.count('xrightarrow') == len(agrupaPasos(p, cortes))
+    for malos in ([3, 2], [0], [6], [2, 2], [1.5], 0, -1):
+        with pytest.raises(ValueError):
+            agrupaPasos(p, malos)
+    with pytest.raises(ValueError):
+        agrupaPasos([[T((2, 1))], p], 1)
+    idioma('en')
+    try:
+        with pytest.raises(ValueError, match='between 1 and 5'):
+            agrupaPasos(p, [9])
+    finally:
+        idioma('es')
+
 
 # --- el selector con un dato que no es un índice da un TypeError claro (0.5.17)
 def test_mensaje_del_selector_cuando_el_dato_no_es_un_indice():
