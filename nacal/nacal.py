@@ -13,6 +13,13 @@ def es_funcion_racional(x):
         and all(a.is_Symbol or a.is_Rational for a in x.atoms())        \
         and all(p.exp.is_Integer for p in x.atoms(sympy.Pow))
 
+def no_conmuta(x):
+    """Indica si x es una expresión con símbolos que no conmutan (como los
+    que representan matrices), o un Sistema que contiene alguna"""
+    if isinstance(x, Sistema):
+        return any(no_conmuta(e) for e in x)
+    return getattr(x, 'is_commutative', True) is False
+
 def es_cero(x):
     """Indica si es cierto que el número (o la expresión simbólica) x es cero"""
     if not isinstance(x, sympy.Basic):
@@ -188,6 +195,7 @@ TEXTOS_DE_SALIDA = {
             'cortes_no_validos': 'Los cortes tienen que ser posiciones crecientes entre 1 y {}',
             'grupo_no_positivo': 'El tamaño de los grupos tiene que ser un entero positivo',
             'resalta_no_valido': 'resalta tiene que ser un diccionario {macro o color: posiciones}; cada posición es (fila, columna), (fila, None), (None, columna) o, en un vector, un índice',
+            'eliminacion_no_conmutativa': 'La eliminación automática no admite símbolos que no conmutan (matrices por bloques), porque no se sabe qué bloques tienen inversa. Indique los pasos con aplicaPasos',
             'ceros_no_valido': 'ceros tiene que ser True, False, un bloque o una lista de bloques; cada bloque es (franja de filas, franja de columnas), (franja de filas, None) o (None, franja de columnas)',
             'posicion_de_vector': 'En una matriz cada posición tiene que ser (fila, columna): un índice suelto solo vale en un vector',
             'pasos_por_los_dos_lados': 'Hay pasos por la izquierda: agrupe solo la lista de pasos por la derecha',
@@ -235,6 +243,7 @@ TEXTOS_DE_SALIDA = {
             'cortes_no_validos': 'The cuts must be increasing positions between 1 and {}',
             'grupo_no_positivo': 'The size of the groups must be a positive integer',
             'resalta_no_valido': 'resalta must be a dictionary {macro or colour: positions}; each position is (row, column), (row, None), (None, column) or, in a vector, an index',
+            'eliminacion_no_conmutativa': 'Automatic elimination does not accept non-commutative symbols (block matrices), because it is not known which blocks are invertible. Give the steps with aplicaPasos',
             'ceros_no_valido': 'ceros must be True, False, a block or a list of blocks; each block is (band of rows, band of columns), (band of rows, None) or (None, band of columns)',
             'posicion_de_vector': 'In a matrix each position must be (row, column): a single index is only valid in a vector',
             'pasos_por_los_dos_lados': 'There are steps on the left: group only the list of steps on the right',
@@ -696,6 +705,109 @@ def agrupaPasos(pasos, cortes=None):
     grupos   = [T(abreviaturas[i:j]) for i, j in zip(limites, limites[1:]) if i < j]
     return [[], grupos] if con_dos_lados else grupos
 
+
+class SimboloMatriz(sympy.Symbol):
+    """Símbolo que representa una matriz: no conmuta en los productos y
+    se escribe en LaTeX en negrita sin remate"""
+    formato = '\\boldsymbol{\\mathsf{%s}}'
+
+    def __new__(cls, nombre, **supuestos):
+        supuestos['commutative'] = False
+        return super().__new__(cls, nombre, **supuestos)
+
+    def _latex(self, printer):
+        from sympy.printing.conventions import split_super_sub
+        from sympy.printing.latex import translate
+        nombre, superindices, subindices = split_super_sub(self.name)
+        tex = self.formato % translate(nombre)
+        if subindices:
+            tex += '_{' + ' '.join(translate(s) for s in subindices) + '}'
+        if superindices:
+            tex += '^{' + ' '.join(translate(s) for s in superindices) + '}'
+        return tex
+
+class SimboloVector(SimboloMatriz):
+    """Símbolo que representa un vector (columna): no conmuta en los
+    productos y se escribe en LaTeX en negrita cursiva"""
+    formato = '\\boldsymbol{%s}'
+
+def simbolosMatriz(nombres):
+    """Símbolos que representan matrices (los bloques de una matriz por bloques)
+
+    Los nombres se indican como en sympy.symbols. Con un solo nombre
+    devuelve el símbolo; con varios, una tupla.
+
+    Ejemplo:
+    >>> A, B = simbolosMatriz('A B')
+    >>> A*B - B*A, A*A**-1
+    (A*B - B*A, 1)
+    >>> Matrix([[A, B], [0, A]]) & T((A**-1, 2))      # columna 2 por A**-1, por la derecha
+    Matrix([Vector([A, 0]), Vector([B*A**(-1), 1])])
+    """
+    return sympy.symbols(nombres, cls=SimboloMatriz)
+
+def simbolosVector(nombres):
+    """Símbolos que representan vectores columna en una matriz por bloques
+
+    Los nombres se indican como en sympy.symbols. Con un solo nombre
+    devuelve el símbolo; con varios, una tupla.
+
+    Ejemplo:
+    >>> A = simbolosMatriz('A')
+    >>> b1, b2 = simbolosVector('b_1 b_2')
+    >>> Matrix([[A, -b1], [1, 0]]) & T((A**-1*b1, 1, 2))   # a la columna 2 se le suma la 1 por A**-1*b1
+    Matrix([Vector([A, 1]), Vector([0, A**(-1)*b_1])])
+    """
+    return sympy.symbols(nombres, cls=SimboloVector)
+
+TEX_DE_BLOQUES = {'I':        '\\boldsymbol{\\mathsf{I}}',     # bloque identidad
+                  '0':        '\\boldsymbol{\\mathsf{0}}',     # bloque nulo
+                  'vector 0': '\\boldsymbol{0}'}              # vector nulo
+
+def es_bloque_vector(e):
+    """Indica si la expresión e, con símbolos que no conmutan, representa
+    un vector: el último factor de sus sumandos es un SimboloVector"""
+    if not isinstance(e, sympy.Expr) or e.is_commutative is not False:
+        return False
+    if e.is_Add:
+        return any(es_bloque_vector(sumando) for sumando in e.args)
+    factores = e.args_cnc()[1]
+    ultimo   = factores[-1] if factores else e
+    return es_bloque_vector(ultimo) if ultimo.is_Add else isinstance(ultimo, SimboloVector)
+
+def escritura_de_los_bloques(matriz):
+    """Función escribe(elemento, j) con la que un BlockM escribe en LaTeX
+    el elemento de su columna número j (contando desde 0)
+
+    Si el BlockM no contiene símbolos que no conmutan es la función latex.
+    Si los contiene, cada número c representa el bloque cI: el 1 se
+    escribe como el bloque identidad y el 0 como el bloque nulo (o como
+    el vector nulo en las columnas donde hay vectores).
+    """
+    if not no_conmuta(matriz):
+        return lambda elemento, j: latex(elemento)
+
+    columna_de_vectores = [any(es_bloque_vector(e) for e in columna) for columna in matriz]
+
+    def escribe(elemento, j):
+        try:
+            es_un_numero = bool(sympy.sympify(elemento).is_Number)
+        except (sympy.SympifyError, AttributeError):
+            es_un_numero = False
+        if not es_un_numero:
+            return latex(elemento)
+        if columna_de_vectores[j]:
+            return TEX_DE_BLOQUES['vector 0'] if elemento == 0 else latex(elemento)
+        if elemento == 0:
+            return TEX_DE_BLOQUES['0']
+        if elemento == 1:
+            return TEX_DE_BLOQUES['I']
+        if elemento == -1:
+            return '-' + TEX_DE_BLOQUES['I']
+        return latex(elemento) + TEX_DE_BLOQUES['I']
+
+    return escribe
+
 def fin_del_argumento(tex, inicio):
     "Posición siguiente al cierre del argumento [...] o {...} que comienza en inicio"
     cierre, nivel, k = {'[':']', '{':'}'}[tex[inicio]], 0, inicio
@@ -920,7 +1032,7 @@ def retoca_tex(tex, ceros=True, resalta=None, ceros_en_vectores=True):
                 espacio = celda[:len(celda) - len(celda.lstrip())]
                 celda   = espacio + (clave + '{' + contenido + '}' if clave.startswith('\\')
                                      else '{\\color{' + clave + '}{' + contenido + '}}') + separador
-            elif (texto == '0' and (ceros_en_vectores or not es_vector)
+            elif (texto in ('0', TEX_DE_BLOQUES['0'], TEX_DE_BLOQUES['vector 0']) and (ceros_en_vectores or not es_vector)
                   and sin_cero(p, franja_de_columna(j))):
                 celda = ''
             nuevas.append(celda)
@@ -1522,7 +1634,11 @@ class Sistema:
         
         """
         if es_numero(x):
-            return x*self
+            if not no_conmuta(x):
+                return x*self
+            multiplo = self.fullcopy()          # si x no conmuta, multiplica por la derecha
+            multiplo.lista = [ (self|i)*x for i in range(1,len(self)+1) ]
+            return factor(multiplo)
     
         elif isinstance(x, Vector):
             if len(self) != x.n:
@@ -1548,7 +1664,7 @@ class Sistema:
         return NotImplemented
     
     
-    def __and__(self,operaciones):
+    def __and__(self, operaciones, factor_por_la_izquierda=False):
         """Transforma los elementos de un Sistema 
         
             T(abreviaturas): transformaciones a aplicar sobre un Sistema S
@@ -1570,6 +1686,12 @@ class Sistema:
         Sistema([Vector([15, 10]); Vector([0, 2]); Vector([1, 0]);])
         
         """
+        def por(elemento, numero):
+            "Producto del elemento por el factor de la transformación, en el lado que corresponde"
+            if factor_por_la_izquierda or not no_conmuta(numero):
+                return numero*elemento
+            return elemento*numero
+    
         def transformacionDelSistema(abrv):
             if isinstance(abrv,set):
                 self.lista = [ (self|max(abrv)) if k==min(abrv) else \
@@ -1577,12 +1699,12 @@ class Sistema:
                                (self|k)                 for k in range(1,len(self)+1)].copy()
                 
             elif isinstance(abrv,tuple) and (len(abrv) == 2):
-                self.lista = [ (abrv[0])*(self|k) if k==abrv[1] else (self|k) \
+                self.lista = [ por(self|k, abrv[0]) if k==abrv[1] else (self|k) \
                                                         for k in range(1,len(self)+1)].copy()
     
             elif isinstance(abrv,tuple) and (len(abrv) == 3):
                 colPivote = abrv[1]-1
-                self.lista = [ (abrv[0])*(self.lista[colPivote]) + (self|k) if k==abrv[2] else (self|k)
+                self.lista = [ por(self.lista[colPivote], abrv[0]) + (self|k) if k==abrv[2] else (self|k)
                                                         for k in range(1,len(self)+1)].copy()
     
         for abrv in operaciones.abreviaturas:
@@ -1750,6 +1872,9 @@ class Sistema:
         
         if not self.es_de_composicion_y_longitud_uniforme():
             raise ValueError('Los elementos del sistema deben ser del mismo tipo y longitud')
+        
+        if no_conmuta(self):
+            raise ValueError(texto_de_salida('eliminacion_no_conmutativa'))
         
         ValorAEliminar = lambda indiceVAE: sistema.extractor([indiceVAE]+posicionXPivote(sistema|indiceXP))
         sistema, recorrido, XPivote, posicionXPivote, componentesAmodificar = metodos_auxiliares_de_la(variante)
@@ -2449,7 +2574,7 @@ class BlockM(Sistema):
         """
         for item in reversed(operaciones.abreviaturas):
             if isinstance(item, (set, tuple) ):
-                self.lista = (~(~self & T(item))).lista.copy()
+                self.lista = (~((~self).__and__(T(item), factor_por_la_izquierda=True))).lista.copy()
         
             elif isinstance(item, list):
                 for k in item:          
@@ -2505,9 +2630,10 @@ class BlockM(Sistema):
     
         ln = [len(n) for n in particion(self.corteSistema, self.n)]                                                           
         salto = salto_de_fila(e for f in (~self).lista for e in f.lista)
+        escribe = escritura_de_los_bloques(self)
         return \
             '\\left[ \\begin{array}{' + '|'.join([n*'c' for n in ln])  + '}' + \
-            (salto + ' \\hline ').join([salto.join(['&'.join([latex(e) for e in f.lista]) \
+            (salto + ' \\hline ').join([salto.join(['&'.join([escribe(e, j) for j, e in enumerate(f.lista)]) \
                                                for f in (~M).lista]) \
                for M in [ i|self for i in particion(self.corteElementos,self.m)]]) + \
              '\\\\ \\end{array} \\right]'
@@ -4584,6 +4710,7 @@ __all__ = [
     # representación
     'latex', 'html', 'pinta', 'desarrollo', 'idioma', 'fracciones',
     'rprElim', 'rprElimFyC', 'rprElimCF', 'dispElim', 'dispElimFyC', 'dispElimCF', 'aplicaPasos', 'agrupaPasos',
+    'simbolosMatriz', 'simbolosVector',
     # números y expresiones simbólicas
     'es_numero', 'es_cero', 'racional', 'fracc', 'numer', 'denom',
     'simplify', 'factor', 'expand',

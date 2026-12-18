@@ -938,3 +938,149 @@ def test_ceros_en_blanco_por_bloques():
             latex(M, ceros=malo)
     with pytest.raises(ValueError):
         desarrollo(H, ceros=3)
+
+
+# --- matrices por bloques: símbolos que no conmutan (0.5.23)
+
+def _bloques():
+    A, B = simbolosMatriz('A B')
+    b1, b2 = simbolosVector('b_1 b_2')
+    return A, B, b1, b2
+
+def test_simbolos_de_matrices_y_de_vectores():
+    import copy, pickle
+    from nacal.nacal import SimboloMatriz, SimboloVector, es_bloque_vector, no_conmuta
+    A, B, b1, b2 = _bloques()
+    assert isinstance(A, SimboloMatriz) and isinstance(b1, SimboloVector) and isinstance(A, sympy.Symbol)
+    assert A.is_commutative is False and b1.is_commutative is False
+    assert A*B != B*A and A*A**-1 == 1 and A**-1*A == 1 and sympy.expand(A*(B + A) - A*B - A**2) == 0
+    assert simbolosMatriz('A') is A and simbolosMatriz('A') == A
+    assert simbolosVector('A') != A and sympy.Symbol('A') != A and sympy.Symbol('A', commutative=False) != A
+    assert copy.deepcopy(A) == A and type(pickle.loads(pickle.dumps(b1))) is SimboloVector
+    assert simbolosVector('b_1:3') == (b1, b2) and simbolosMatriz('A, B') == (A, B)
+    assert str(A**-1*B) == 'A**(-1)*B' and repr(b1) == 'b_1'
+    assert latex(A) == '\\boldsymbol{\\mathsf{A}}' and latex(b1) == '\\boldsymbol{b}_{1}'
+    assert latex(A**-1*b1) == '\\boldsymbol{\\mathsf{A}}^{-1} \\boldsymbol{b}_{1}'
+    assert latex(simbolosMatriz('A_1')) == '\\boldsymbol{\\mathsf{A}}_{1}'
+    assert latex(simbolosMatriz('Sigma')) == '\\boldsymbol{\\mathsf{\\Sigma}}'
+    # vector: el último factor de los sumandos es un símbolo de vector
+    assert es_bloque_vector(b1) and es_bloque_vector(-b1) and es_bloque_vector(A**-1*b1 - A**-1*B*A**-1*b2)
+    assert es_bloque_vector(A**-1*(b1 - B*A**-1*b2))
+    assert not es_bloque_vector(A) and not es_bloque_vector(A**-1*B) and not es_bloque_vector(2) and not es_bloque_vector(sympy.Symbol('x'))
+    assert no_conmuta(A) and no_conmuta(2*A**-1) and no_conmuta(Vector([1, A])) and no_conmuta(Matrix([[1, 2], [3, b1]]))
+    assert not no_conmuta(2) and not no_conmuta(sympy.Symbol('x')) and not no_conmuta(Matrix([[1, 2], [3, 4]]))
+    assert not no_conmuta('hola') and not no_conmuta(Sistema(['hola', 2])) and not no_conmuta(Sistema([]))
+
+def test_el_factor_de_una_transformacion_multiplica_por_su_lado():
+    A, B, b1, b2 = _bloques()
+    M = Matrix([[A, B], [0, A]])
+    # columnas: por la derecha
+    assert M.fullcopy() & T((A**-1, 2)) == Matrix([[A, B*A**-1], [0, 1]])
+    assert M.fullcopy() & T((B, 1, 2)) == Matrix([[A, sympy.factor(A*B + B)], [0, A]])
+    # filas: por la izquierda
+    assert T((A**-1, 1)) & M.fullcopy() == Matrix([[1, A**-1*B], [0, A]])
+    assert T((B, 2, 1)) & M.fullcopy() == Matrix([[A, sympy.factor(B + B*A)], [0, A]])
+    # un Sistema que no es una matriz: sus elementos se multiplican por la derecha
+    assert Sistema([A, B]) & T((B, 1)) == Sistema([A*B, B])
+    assert Vector([A, B]) & T((B, 1, 2)) == Vector([A, sympy.factor(A*B + B)])
+    # con un factor que conmuta no importa el lado, tampoco si los elementos no conmutan
+    x = sympy.Symbol('x')
+    assert M.fullcopy() & T((x, 2)) == Matrix([[A, x*B], [0, x*A]]) == ~(T((x, 2)) & (~M))
+    assert M.fullcopy() & T((2, 1, 2)) == Matrix([[A, sympy.factor(2*A + B)], [0, A]])
+    # una transformación y su inversa
+    p = T([(A**-1, 1), (-B*A**-1, 1, 2), {1, 2}, (b1, 2)])
+    assert M.fullcopy() & p & p**-1 == M
+    # también con símbolos de SymPy declarados no conmutativos
+    C, D = sympy.symbols('C D', commutative=False)
+    assert Matrix([[C, D], [0, C]]) & T((C**-1, 2)) == Matrix([[C, D*C**-1], [0, 1]])
+
+def test_productos_con_bloques():
+    A, B, b1, b2 = _bloques()
+    M = Matrix([[A, B], [0, A]])
+    assert Vector([A, B])*b1 == Vector([A*b1, B*b1]) and b1*Vector([A, B]) == Vector([b1*A, b1*B])
+    assert M*B == Matrix([[A*B, B**2], [0, A*B]]) and B*M == Matrix([[B*A, B**2], [0, B*A]])
+    assert M*Vector([b1, b2]) == Vector([A*b1 + B*b2, A*b2])
+    N = Matrix([[A**-1, -A**-1*B*A**-1], [0, A**-1]])
+    assert M*N == I(2) == N*M
+    assert M*M == Matrix([[A**2, sympy.factor(A*B + B*A)], [0, A**2]])
+    assert Vector([A, B])*Vector([b1, b2]) == A*b1 + B*b2
+    # con números, como siempre
+    v = Vector([1, 2])
+    assert v*3 == 3*v == Vector([3, 6]) and Matrix([[1, 2], [3, 4]])*2 == Matrix([[2, 4], [6, 8]])
+
+def test_eliminacion_por_bloques_con_pasos_dados():
+    A, B, b1, b2 = _bloques()
+    M  = Matrix([[A, B], [0, A]])
+    MB = M.amplia(Vector([-b1, -b2]), 1).apila(I(2).amplia(V0(2), 1), 1)
+    p  = [T([(A**-1, 1), (A**-1, 2)]), T((-B*A**-1, 1, 2)), T([(b1, 1, 3), (b2, 2, 3)])]
+    R  = aplicaPasos(MB, p)
+    assert (1, 2)|R == I(2).amplia(V0(2), 1)
+    y, z = (3, 4)|R|3
+    assert sympy.expand(y - (A**-1*b1 - A**-1*B*A**-1*b2)) == 0 and z == A**-1*b2
+    assert M*Vector([y, z]) == Vector([b1, b2])
+    inversa = (3, 4)|R|(1, 2)
+    assert inversa == Matrix([[A**-1, -A**-1*B*A**-1], [0, A**-1]]) and M*inversa == I(2) == inversa*M
+    assert R.pasos == [[], p] and R.tex == rprElim(MB, [[], p]) and R.tex.count('xrightarrow') == 3
+    assert I(2) & T(p[:2]) == inversa
+    assert aplicaPasos(MB, agrupaPasos(p, 1)) == R
+    # lo mismo por filas (se aplican empezando por la última de la lista)
+    q = [T((A**-1, 1)), T((-B, 2, 1)), T((A**-1, 2))]
+    assert aplicaPasos(M, [q, []]) == I(2) and aplicaPasos(I(2), [q, []]) == inversa
+    # el caso del encargo, con símbolos de SymPy: lo que antes salía mal
+    C, D, c1, c2 = sympy.symbols('A B b_1 b_2', commutative=False)
+    S = aplicaPasos(Matrix([[C, D, -c1], [0, C, -c2]]).apila(I(3), 1),
+                    [T((C**-1, 1)), T((C**-1, 2)), T((-D*C**-1, 1, 2)), T((c1, 1, 3)), T((c2, 2, 3))])
+    assert (1, 2)|S == Matrix([[1, 0, 0], [0, 1, 0]])
+    assert sympy.expand((3|S|3) - (C**-1*c1 - C**-1*D*C**-1*c2)) == 0 and 4|S|3 == C**-1*c2
+
+def test_la_eliminacion_automatica_no_admite_bloques():
+    import pytest
+    A, B, b1, b2 = _bloques()
+    M = Matrix([[A, B], [0, A]])
+    for orden in (lambda: Elim(M), lambda: ElimG(M), lambda: ElimGJ(M), lambda: ElimGF(M), lambda: M.K(),
+                  lambda: M.elim(), lambda: InvMat(M), lambda: SEL(M, Vector([b1, b2])), lambda: Homogenea(M),
+                  lambda: Determinante(M), lambda: Elim(Sistema([A, B])), lambda: Elim(Vector([1, A])),
+                  lambda: Elim(Matrix([[sympy.Symbol('C', commutative=False), 1], [0, 1]]))):
+        with pytest.raises(ValueError, match='no conmutan'):
+            orden()
+    idioma('en')
+    try:
+        with pytest.raises(ValueError, match='non-commutative'):
+            Elim(M)
+    finally:
+        idioma('es')
+    x = sympy.Symbol('x')                       # los símbolos normales, como siempre
+    assert Elim(Matrix([[x, 1], [1, x]])).pasos[1]
+
+def test_escritura_de_las_matrices_por_bloques():
+    A, B, b1, b2 = _bloques()
+    ID, CERO, VCERO = '\\boldsymbol{\\mathsf{I}}', '\\boldsymbol{\\mathsf{0}}', '\\boldsymbol{0}'
+    AA, BB = '\\boldsymbol{\\mathsf{A}}', '\\boldsymbol{\\mathsf{B}}'
+    M = Matrix([[A, B], [0, A]])
+    assert latex(M) == '\\left[ \\begin{array}{cc}' + AA + '&' + BB + '\\\\' + CERO + '&' + AA + '\\\\ \\end{array} \\right]'
+    N = Matrix([[1, -1, 2, fracc(1, 2)], [A, 0, 0, 0]])
+    assert latex(N) == ('\\left[ \\begin{array}{cccc}' + ID + '&-' + ID + '&2' + ID + '&\\frac{1}{2}' + ID
+                        + '\\\\[0.6ex]' + AA + '&' + CERO + '&' + CERO + '&' + CERO + '\\\\ \\end{array} \\right]')
+    # en una columna de vectores el cero es el vector nulo
+    MB = M.amplia(Vector([-b1, 0]), 1).apila(I(2).amplia(V0(2), 1), 1)
+    filas = latex(MB).split('\\\\')
+    assert filas[0].endswith('&- \\boldsymbol{b}_{1}') and filas[1] == CERO + '&' + AA + '&' + VCERO
+    assert filas[2] == ' \\hline ' + ID + '&' + CERO + '&' + VCERO and latex(MB).startswith('\\left[ \\begin{array}{cc|c}')
+    assert latex(Matrix([[A**-1*b1, A], [0, 0]])).count(VCERO) == 1
+    # los símbolos de SymPy no conmutativos son matrices
+    C = sympy.Symbol('C', commutative=False)
+    assert latex(Matrix([[C, 1], [0, C]])) == '\\left[ \\begin{array}{cc}C&' + ID + '\\\\' + CERO + '&C\\\\ \\end{array} \\right]'
+    # una matriz sin estos símbolos se escribe como siempre, y las de Python también
+    x = sympy.Symbol('x')
+    assert latex(Matrix([[x, 1], [0, 1]])) == '\\left[ \\begin{array}{cc}x&1\\\\0&1\\\\ \\end{array} \\right]'
+    assert str(M) == '|A B|\n|0 A|' and repr(M) == 'Matrix([Vector([A, 0]), Vector([B, A])])'
+    # ceros en blanco y resaltado
+    assert latex(M, ceros=False) == latex(M).replace(CERO, '')
+    assert latex(MB, ceros=False).count('0') == 0 and latex(MB, ceros=(2, None)).count(CERO) == 1
+    assert latex(M, resalta={'\\HLa': (2, 1)}) == latex(M).replace(CERO, '\\HLa{' + CERO + '}')
+    # en un desarrollo
+    p = [T([(A**-1, 1), (A**-1, 2)]), T((-B*A**-1, 1, 2))]
+    tex = rprElim(M.apila(I(2), 1), [[], p], metodo=expand)
+    assert tex.count(ID) == 2*3 and '1&' not in tex and '&0' not in tex
+    assert tex.endswith(AA + '^{-1}&- ' + AA + '^{-1} ' + BB + ' ' + AA + '^{-1}\\\\' + CERO + '&' + AA + '^{-1}\\\\ \\end{array} \\right]')
+    assert desarrollo(tex, ceros=False).count(CERO) == 0
