@@ -80,8 +80,22 @@ def html(TeX):
     return "<p style=\"text-align:center;\">$" + TeX + "$</p>"
     
 
-def latex(a):
-    """Método latex general"""
+def latex(a, ceros=True, resalta=None):
+    """Método latex general
+
+    Parámetros opcionales (para matrices, vectores y otros sistemas):
+        ceros:   si es False, las componentes nulas se dejan en blanco
+        resalta: diccionario {macro o color: posiciones} con las
+                 componentes que se resaltan (véase retoca_tex)
+
+    Ejemplos:
+    >>> latex(Matrix([[0,1],[1,0]]), ceros=False).count('0')
+    0
+    >>> 'color{blue}{7}' in latex(Vector([5,7]), resalta={'blue': 2})
+    True
+    """
+    if not ceros or resalta:
+        return retoca_tex(latex(a), ceros, resalta)
     if hasattr(a, 'latex'):
         return a.latex()
     elif fracciones_en_uso[0] == 'inclinadas':
@@ -172,6 +186,8 @@ TEXTOS_DE_SALIDA = {
             'no_es_intercambio': 'El conjunto debe tener uno o dos índices para ser un intercambio',
             'cortes_no_validos': 'Los cortes tienen que ser posiciones crecientes entre 1 y {}',
             'grupo_no_positivo': 'El tamaño de los grupos tiene que ser un entero positivo',
+            'resalta_no_valido': 'resalta tiene que ser un diccionario {macro o color: posiciones}; cada posición es (fila, columna), (fila, None), (None, columna) o, en un vector, un índice',
+            'posicion_de_vector': 'En una matriz cada posición tiene que ser (fila, columna): un índice suelto solo vale en un vector',
             'pasos_por_los_dos_lados': 'Hay pasos por la izquierda: agrupe solo la lista de pasos por la derecha',
             'no_cuadrada':    'La matriz no es cuadrada: tiene {} y {}',
             'singular':       'La matriz es singular: no tiene inversa (su rango es {} y su orden es {})',
@@ -216,6 +232,8 @@ TEXTOS_DE_SALIDA = {
             'no_es_intercambio': 'The set must have one or two indices to be an interchange',
             'cortes_no_validos': 'The cuts must be increasing positions between 1 and {}',
             'grupo_no_positivo': 'The size of the groups must be a positive integer',
+            'resalta_no_valido': 'resalta must be a dictionary {macro or colour: positions}; each position is (row, column), (row, None), (None, column) or, in a vector, an index',
+            'posicion_de_vector': 'In a matrix each position must be (row, column): a single index is only valid in a vector',
             'pasos_por_los_dos_lados': 'There are steps on the left: group only the list of steps on the right',
             'no_cuadrada':    'The matrix is not square: it has {} and {}',
             'singular':       'The matrix is singular: it has no inverse (its rank is {} and its order is {})',
@@ -722,7 +740,161 @@ def flecha_resumen(flechas):
     superior = ''.join(superiores)
     return '\\xrightarrow' + ('[' + inferior + ']' if inferior else '') + '{' + superior + '}'
 
-def desarrollo(objeto, por_linea=None, compacto=False, pasos=None, omitidos='transformaciones'):
+def componentes_del_tex(tex):
+    """Separa el código LaTeX de un sistema en (cabecera, filas, cierre)
+
+    Cada fila es [prefijo, lista de componentes, salto de fila]. Devuelve
+    None si el código no es el de un sistema escrito por este módulo.
+    """
+    inicios = [c + '\\begin{' + e + '}' for c, e in (('\\left[ ', 'array'), ('\\left( ', 'array'), ('', 'pmatrix'))]
+    inicio  = [c for c in inicios if tex.startswith(c)]
+    if not inicio:
+        return None
+    entorno = 'pmatrix' if inicio[0] == inicios[2] else 'array'
+    ini     = len(inicio[0])
+    if entorno == 'array':                    # el argumento con las columnas
+        if not tex.startswith('{', ini):
+            return None
+        ini = fin_del_argumento(tex, ini)
+    fin = tex.rfind('\\end{' + entorno + '}')
+    if fin < ini:
+        return None
+
+    cuerpo = tex[ini:fin]
+    filas, fila, celda, prefijo, nivel, i = [], [], '', '', 0, 0
+    while i < len(cuerpo):
+        c = cuerpo[i]
+        if nivel == 0 and c == '&':
+            fila.append(celda)
+            celda, i = '', i + 1
+        elif nivel == 0 and cuerpo.startswith('\\\\', i):
+            j = i + 2
+            if cuerpo.startswith('[', j):                 # salto con separación: \\[0.6ex]
+                j = cuerpo.index(']', j) + 1
+            fila.append(celda)
+            filas.append([prefijo, fila, cuerpo[i:j]])
+            fila, celda, prefijo = [], '', ''
+            k = j
+            while cuerpo.startswith(' ', k):
+                k += 1
+            if cuerpo.startswith('\\hline', k):           # marca de corte entre filas
+                k += len('\\hline')
+                while cuerpo.startswith(' ', k):
+                    k += 1
+                prefijo, j = cuerpo[j:k], k
+            i = j
+        elif cuerpo.startswith('\\begin{', i):
+            nivel, celda, i = nivel + 1, celda + c, i + 1
+        elif cuerpo.startswith('\\end{', i):
+            nivel, celda, i = nivel - 1, celda + c, i + 1
+        elif c == '\\':                                   # otras órdenes (y llaves \{ \})
+            celda, i = celda + cuerpo[i:i+2], i + 2
+        else:
+            nivel += (c == '{') - (c == '}')
+            celda, i = celda + c, i + 1
+    if fila or celda.strip():                             # última fila sin salto
+        filas.append([prefijo, fila + [celda], ''])
+        celda = ''
+    return tex[:ini], filas, prefijo + celda + tex[fin:]
+
+def posiciones_resaltadas(resalta):
+    """Lista de (clave, fila, columna, es_indice) a partir del argumento resalta"""
+    es_indice = lambda x: isinstance(x, int) and not isinstance(x, bool)
+    if not resalta:
+        return []
+    if not isinstance(resalta, dict):
+        raise ValueError(texto_de_salida('resalta_no_valido'))
+    lista = []
+    for clave, posiciones in resalta.items():
+        if not isinstance(clave, str) or not clave:
+            raise ValueError(texto_de_salida('resalta_no_valido'))
+        if isinstance(posiciones, tuple) or es_indice(posiciones):
+            posiciones = [posiciones]
+        for p in posiciones:
+            if es_indice(p):
+                lista.append((clave, p, None, True))
+            elif (isinstance(p, tuple) and len(p) == 2 and p != (None, None)
+                  and all(x is None or es_indice(x) for x in p)):
+                lista.append((clave, p[0], p[1], False))
+            else:
+                raise ValueError(texto_de_salida('resalta_no_valido'))
+    return lista
+
+def resalta_por_sistema(resalta, numero_de_sistemas):
+    """Separa resalta en lo común a todos los sistemas de un desarrollo
+    y un diccionario {número de sistema: lo que solo se resalta en él}"""
+    if not resalta:
+        return {}, {}
+    if not isinstance(resalta, dict):
+        raise ValueError(texto_de_salida('resalta_no_valido'))
+    es_indice = lambda x: isinstance(x, int) and not isinstance(x, bool)
+    comunes = {c: v for c, v in resalta.items() if not es_indice(c)}
+    propios = {}
+    for k, v in resalta.items():
+        if es_indice(k):
+            if not -numero_de_sistemas <= k < numero_de_sistemas:
+                raise ValueError('El desarrollo solo tiene ' + str(numero_de_sistemas - 1) + ' pasos')
+            if not isinstance(v, dict):
+                raise ValueError(texto_de_salida('resalta_no_valido'))
+            propios.setdefault(k % numero_de_sistemas, {}).update(v)
+    return comunes, propios
+
+def retoca_tex(tex, ceros=True, resalta=None, ceros_en_vectores=True):
+    """Retoca las componentes en el código LaTeX de un sistema
+
+    Parámetros:
+        tex:     código LaTeX de una matriz, un vector u otro sistema
+        ceros:   si es False las componentes nulas se dejan en blanco
+        resalta: diccionario {clave: posiciones}. Si la clave empieza por
+                 una barra invertida es una macro de un argumento
+                 ('\\\\HLa' escribe \\HLa{a}); si no, un color ('blue'
+                 escribe {\\color{blue}{a}}). Cada posición es (i,j),
+                 (i,None) para la fila i, (None,j) para la columna j o,
+                 en un vector, el índice de la componente; se puede dar
+                 una sola posición o una lista
+        ceros_en_vectores: si es False, ceros=False no afecta a un vector
+
+    Una componente nula resaltada se escribe. Si el código no es el de
+    un sistema escrito por este módulo se devuelve sin cambios.
+    """
+    marcas = posiciones_resaltadas(resalta)
+    partes = componentes_del_tex(tex) if (marcas or not ceros) else None
+    if partes is None:
+        return tex
+    cabecera, filas, cierre = partes
+    m, n      = len(filas), max(len(f[1]) for f in filas)
+    es_vector = not cabecera.startswith('\\left[')
+    if any(indice for _, _, _, indice in marcas) and m > 1 and n > 1:
+        raise ValueError(texto_de_salida('posicion_de_vector'))
+
+    def clave_de(i, j):
+        for clave, fila, columna, indice in marcas:
+            if indice:
+                if fila == (j if m == 1 else i):
+                    return clave
+            elif fila in (None, i) and columna in (None, j):
+                return clave
+
+    tex = cabecera
+    for i, (prefijo, fila, salto) in enumerate(filas, 1):
+        nuevas = []
+        for j, celda in enumerate(fila, 1):
+            texto      = celda.strip()
+            separador  = texto[-1:] if texto[-1:] in (';', ',') else ''
+            contenido  = texto[:len(texto) - len(separador)]
+            clave      = clave_de(i, j)
+            if clave and contenido:
+                espacio = celda[:len(celda) - len(celda.lstrip())]
+                celda   = espacio + (clave + '{' + contenido + '}' if clave.startswith('\\')
+                                     else '{\\color{' + clave + '}{' + contenido + '}}') + separador
+            elif not ceros and texto == '0' and (ceros_en_vectores or not es_vector):
+                celda = ''
+            nuevas.append(celda)
+        tex += prefijo + '&'.join(nuevas) + salto
+    return tex + cierre
+
+def desarrollo(objeto, por_linea=None, compacto=False, pasos=None, omitidos='transformaciones',
+               ceros=True, resalta=None):
     """Código LaTeX de un proceso de eliminación con otra presentación
 
     Parámetros:
@@ -739,6 +911,13 @@ def desarrollo(objeto, por_linea=None, compacto=False, pasos=None, omitidos='tra
                    'transformaciones' (por defecto) para la composición de
                    las transformaciones omitidas o 'puntos' para unos
                    puntos suspensivos
+        ceros:     si es False, en las matrices se dejan en blanco las
+                   componentes nulas
+        resalta:   diccionario {macro o color: posiciones} con las
+                   componentes que se resaltan en todos los sistemas
+                   (véase retoca_tex). Si una clave es un número k, su
+                   valor es el diccionario del sistema número k (el
+                   inicial es el 0; los negativos cuentan desde el final)
 
     Sin argumentos opcionales devuelve el código sin modificar.
 
@@ -752,10 +931,17 @@ def desarrollo(objeto, por_linea=None, compacto=False, pasos=None, omitidos='tra
     1
     >>> desarrollo(ElimGJ(A), pasos=[], omitidos='puntos').count('cdots')
     1
+    >>> desarrollo(ElimGJ(A), resalta={'blue': [(1,None)], -1: {'red': [(3,3)]}}).count('color')
+    19
     """
     tex    = objeto if isinstance(objeto, str) else objeto.tex
     trozos = tex.trozos if isinstance(tex, TexDesarrollo) else trozos_del_desarrollo(tex)
     sistemas, flechas = trozos[0::2], trozos[1::2]
+
+    if not ceros or resalta:
+        comunes, propios = resalta_por_sistema(resalta, len(sistemas))
+        sistemas = [retoca_tex(s, ceros, {**comunes, **propios.get(k, {})}, ceros_en_vectores=False)
+                    for k, s in enumerate(sistemas)]
 
     if pasos is not None:
         ultimo   = len(sistemas) - 1

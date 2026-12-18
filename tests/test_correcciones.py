@@ -804,3 +804,99 @@ def test_mensaje_del_selector_cuando_el_dato_no_es_un_indice():
     assert (v|3) == (v|1)*(v|2)
     assert v|(1, 2) == Vector([2, 3]) and v|[3] == Vector([6])
     assert (1, 2)|A == A and A|slice(1, 2) == Matrix([[1, 2], [4, 5]])
+
+
+# --- ceros en blanco y componentes resaltadas (0.5.21)
+
+def _objetos_para_retocar():
+    A = Matrix([[1, 2, 4], [0, 1, 3], [1, 3, 7], [2, 2, 2]])
+    return [A, I(3), Vector([1, 0, 2]), Vector([1, 0, 2], rpr='h'), A.apila(I(3), 1),
+            A.amplia(Vector([1, 2, 3, 4]), 1), Matrix([[fracc(1, 2), 0], [0, 1]]),
+            Vector([fracc(1, 2), 0]), Sistema([1, 0, 2]), Sistema([Vector([1, 0]), Vector([0, 1])]),
+            Matrix([]), Vector([]), BlockM([Vector([1, 0]), Vector([0, 1])]), sympy.Rational(1, 2), 0]
+
+def test_sin_opciones_el_codigo_no_cambia():
+    from nacal.nacal import retoca_tex, componentes_del_tex
+    for o in _objetos_para_retocar():
+        tex = o.latex() if hasattr(o, 'latex') else sympy.latex(o)
+        assert latex(o) == tex and latex(o, ceros=True, resalta=None) == tex and latex(o, resalta={}) == tex
+        partes = componentes_del_tex(tex)
+        if partes:                       # la separación en componentes no pierde nada
+            cabecera, filas, cierre = partes
+            assert cabecera + ''.join(p + '&'.join(f) + s for p, f, s in filas) + cierre == tex
+    A = Matrix([[0, 2, 2], [1, -2, -8], [1, 1, 1]])
+    for E in (ElimGJ(A), SEL(A, Vector([1, 2, 3])), InvMat(A), Determinante(A), Homogenea(A)):
+        assert desarrollo(E, ceros=True, resalta=None) == E.tex == desarrollo(E, resalta={})
+    assert retoca_tex('x^2 + 1', ceros=False, resalta={'blue': (1, 1)}) == 'x^2 + 1'
+
+def test_ceros_en_blanco():
+    P = Matrix([[0, 1, 0], [0, 0, 1], [1, 0, 0]])
+    assert latex(P, ceros=False) == '\\left[ \\begin{array}{ccc}&1&\\\\&&1\\\\1&&\\\\ \\end{array} \\right]'
+    A = Matrix([[10, 0], [0, -fracc(1, 2)]])
+    assert latex(A, ceros=False) == latex(A).replace('&0', '&').replace('0&', '&').replace('1&', '10&')
+    M = Matrix([[2, 0], [0, 1]]).apila(I(2), 1)          # las marcas de corte se conservan
+    assert latex(M, ceros=False).count('\\hline') == 1 and latex(M, ceros=False).count('0') == 0
+    assert latex(M.amplia(Vector([0, 0, 0, 0]), 1), ceros=False).startswith('\\left[ \\begin{array}{cc|c}')
+    # en un vector suelto solo si se pide; en un desarrollo, nunca
+    assert latex(Vector([1, 0, 2]), ceros=False) == '\\begin{pmatrix}1\\\\\\\\ 2\\end{pmatrix}'
+    E = Elim(Sistema([Vector([1, 0]), Vector([2, 0])]))
+    assert desarrollo(E, ceros=False) == E.tex
+    S = SEL(Matrix([[2, 4], [1, 3]]), Vector([2, 2]))
+    sin = desarrollo(S, ceros=False)
+    assert sin.count('xrightarrow') == S.tex.count('xrightarrow') and sin.count('\\hline') == S.tex.count('\\hline')
+    assert '&0' not in sin and '0&' not in sin and len(sin) < len(S.tex)
+    assert desarrollo(S, ceros=False, por_linea=2).startswith('\\begin{aligned}')
+
+def test_resalta():
+    import pytest
+    A = Matrix([[1, 2], [3, 4]])
+    assert latex(A, resalta={'\\HLa': (2, 2)}) == '\\left[ \\begin{array}{cc}1&2\\\\3&\\HLa{4}\\\\ \\end{array} \\right]'
+    assert latex(A, resalta={'\\HLa': [(2, 2)]}) == latex(A, resalta={'\\HLa': (2, 2)})
+    assert latex(A, resalta={'blue': (1, None)}) == \
+        '\\left[ \\begin{array}{cc}{\\color{blue}{1}}&{\\color{blue}{2}}\\\\3&4\\\\ \\end{array} \\right]'
+    assert latex(A, resalta={'\\HLa': (None, 1), '\\HLr': (1, 2)}) == \
+        '\\left[ \\begin{array}{cc}\\HLa{1}&\\HLr{2}\\\\\\HLa{3}&4\\\\ \\end{array} \\right]'
+    assert latex(A, resalta={'\\HLa': (5, 5)}) == latex(A)             # posición que no existe
+    # filas numeradas de arriba abajo en una matriz apilada, con sus marcas
+    M = A.apila(I(2), 1)
+    assert latex(M, resalta={'\\HLr': (4, 2)}).endswith('\\\\ \\hline 1&0\\\\0&\\HLr{1}\\\\ \\end{array} \\right]')
+    # vectores: basta el índice, en vertical y en horizontal; las fracciones conservan su separación
+    assert latex(Vector([5, 7]), resalta={'\\HLa': 2}) == '\\begin{pmatrix}5\\\\ \\HLa{7}\\end{pmatrix}'
+    assert latex(Vector([5, 7], rpr='h'), resalta={'\\HLa': 2}) == '\\begin{pmatrix}5,& \\HLa{7},\\end{pmatrix}'
+    assert latex(Vector([fracc(1, 2), 7]), resalta={'\\HLa': 1}) == \
+        '\\begin{pmatrix}\\HLa{\\frac{1}{2}}\\\\[0.6ex] 7\\end{pmatrix}'
+    assert latex(Sistema([1, 2]), resalta={'\\HLa': 2}) == '\\left[ \\begin{array}{cc}1;& \\HLa{2};\\end{array} \\right]'
+    # un cero resaltado se escribe aunque se pida ceros=False
+    assert latex(I(2), ceros=False, resalta={'\\HLa': (1, 2)}) == \
+        '\\left[ \\begin{array}{cc}1&\\HLa{0}\\\\&1\\\\ \\end{array} \\right]'
+    for malo in ({'\\HLa': 'x'}, {'\\HLa': [(1, 2, 3)]}, {'\\HLa': (None, None)}, {'': (1, 1)},
+                 {'\\HLa': [1.5]}, [(1, 1)], {'\\HLa': 2}):
+        with pytest.raises(ValueError):
+            latex(A, resalta=malo)
+
+def test_resalta_en_un_desarrollo():
+    import pytest
+    from nacal.nacal import trozos_del_desarrollo
+    S = SEL(Matrix([[2, 4], [1, 3]]), Vector([2, 2]))
+    n = len(trozos_del_desarrollo(S.tex)[0::2])
+    assert n == 3
+    todos = desarrollo(S, resalta={'\\HLa': (2, 2)})
+    assert todos.count('\\HLa{') == n and todos.replace('\\HLa{3}', '3').replace('\\HLa{1}', '1') == S.tex
+    dos = desarrollo(S, resalta={0: {'\\HLa': (2, 2)}, 1: {'\\HLa': (2, 2)}})
+    assert dos.count('\\HLa{') == 2 and '\\HLa{3}' in dos and '\\HLa{1}' in dos
+    ultimo = desarrollo(S, resalta={-1: {'\\HLr': (None, 3)}, '\\HLa': (1, 1)})
+    assert ultimo.count('\\HLr{') == 5 and ultimo.count('\\HLa{') == n
+    assert trozos_del_desarrollo(ultimo)[0::2][0].count('\\HLr{') == 0
+    # los sistemas se numeran en la cadena completa, antes de elegir pasos
+    assert desarrollo(S, pasos=[], resalta={1: {'\\HLa': (2, 2)}}).count('\\HLa{') == 0
+    assert desarrollo(S, pasos=[], resalta={0: {'\\HLa': (2, 2)}}).count('\\HLa{') == 1
+    assert desarrollo(S.tex + '', resalta={'\\HLa': (2, 2)}) == todos          # también con una cadena
+    for malo in ({3: {'\\HLa': (2, 2)}}, {-4: {'\\HLa': (2, 2)}}, {0: [(2, 2)]}, {'\\HLa': 2}):
+        with pytest.raises(ValueError):
+            desarrollo(S, resalta=malo)
+    idioma('en')
+    try:
+        with pytest.raises(ValueError, match='row, column'):
+            latex(Matrix([[1, 2], [3, 4]]), resalta={'\\HLa': 2})
+    finally:
+        idioma('es')
