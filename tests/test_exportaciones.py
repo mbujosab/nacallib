@@ -12,7 +12,7 @@ INTERNOS = {
     'flecha_resumen', 'TEXTOS_DE_SALIDA', 'idioma_en_uso', 'texto_de_salida', 'error_de_producto', 'error_de_indice', 'error_de_dato_del_selector', 'error_no_cuadrada', 'error_singular', 'cuantos',
     'TexDesarrollo', 'texYpasos',
     'fracciones_en_uso', 'salto_de_fila',
-    'componentes_del_tex', 'posiciones_resaltadas', 'resalta_por_sistema', 'retoca_tex',
+    'componentes_del_tex', 'bloques_sin_ceros', 'posiciones_resaltadas', 'resalta_por_sistema', 'retoca_tex',
 }
 
 

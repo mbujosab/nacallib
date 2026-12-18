@@ -84,7 +84,8 @@ def latex(a, ceros=True, resalta=None):
     """Método latex general
 
     Parámetros opcionales (para matrices, vectores y otros sistemas):
-        ceros:   si es False, las componentes nulas se dejan en blanco
+        ceros:   si es False, las componentes nulas se dejan en blanco;
+                 si es un bloque o una lista de bloques, solo en ellos
         resalta: diccionario {macro o color: posiciones} con las
                  componentes que se resaltan (véase retoca_tex)
 
@@ -94,7 +95,7 @@ def latex(a, ceros=True, resalta=None):
     >>> 'color{blue}{7}' in latex(Vector([5,7]), resalta={'blue': 2})
     True
     """
-    if not ceros or resalta:
+    if ceros is not True or resalta:
         return retoca_tex(latex(a), ceros, resalta)
     if hasattr(a, 'latex'):
         return a.latex()
@@ -187,6 +188,7 @@ TEXTOS_DE_SALIDA = {
             'cortes_no_validos': 'Los cortes tienen que ser posiciones crecientes entre 1 y {}',
             'grupo_no_positivo': 'El tamaño de los grupos tiene que ser un entero positivo',
             'resalta_no_valido': 'resalta tiene que ser un diccionario {macro o color: posiciones}; cada posición es (fila, columna), (fila, None), (None, columna) o, en un vector, un índice',
+            'ceros_no_valido': 'ceros tiene que ser True, False, un bloque o una lista de bloques; cada bloque es (franja de filas, franja de columnas), (franja de filas, None) o (None, franja de columnas)',
             'posicion_de_vector': 'En una matriz cada posición tiene que ser (fila, columna): un índice suelto solo vale en un vector',
             'pasos_por_los_dos_lados': 'Hay pasos por la izquierda: agrupe solo la lista de pasos por la derecha',
             'no_cuadrada':    'La matriz no es cuadrada: tiene {} y {}',
@@ -233,6 +235,7 @@ TEXTOS_DE_SALIDA = {
             'cortes_no_validos': 'The cuts must be increasing positions between 1 and {}',
             'grupo_no_positivo': 'The size of the groups must be a positive integer',
             'resalta_no_valido': 'resalta must be a dictionary {macro or colour: positions}; each position is (row, column), (row, None), (None, column) or, in a vector, an index',
+            'ceros_no_valido': 'ceros must be True, False, a block or a list of blocks; each block is (band of rows, band of columns), (band of rows, None) or (None, band of columns)',
             'posicion_de_vector': 'In a matrix each position must be (row, column): a single index is only valid in a vector',
             'pasos_por_los_dos_lados': 'There are steps on the left: group only the list of steps on the right',
             'no_cuadrada':    'The matrix is not square: it has {} and {}',
@@ -839,12 +842,32 @@ def resalta_por_sistema(resalta, numero_de_sistemas):
             propios.setdefault(k % numero_de_sistemas, {}).update(v)
     return comunes, propios
 
+def bloques_sin_ceros(ceros):
+    """Lista de bloques (franja de filas, franja de columnas) donde las
+    componentes nulas se dejan en blanco, a partir del argumento ceros"""
+    es_indice = lambda x: isinstance(x, int) and not isinstance(x, bool) and x > 0
+    if ceros is True or ceros is None:
+        return []
+    if ceros is False:
+        return [(None, None)]
+    bloques = [ceros] if isinstance(ceros, tuple) else ceros
+    if (not isinstance(bloques, list)
+        or any(not (isinstance(b, tuple) and len(b) == 2 and b != (None, None)
+                    and all(x is None or es_indice(x) for x in b)) for b in bloques)):
+        raise ValueError(texto_de_salida('ceros_no_valido'))
+    return bloques
+
 def retoca_tex(tex, ceros=True, resalta=None, ceros_en_vectores=True):
     """Retoca las componentes en el código LaTeX de un sistema
 
     Parámetros:
         tex:     código LaTeX de una matriz, un vector u otro sistema
-        ceros:   si es False las componentes nulas se dejan en blanco
+        ceros:   si es False las componentes nulas se dejan en blanco.
+                 Si es un bloque o una lista de bloques, solo en ellos:
+                 las marcas de corte dividen el sistema en franjas de
+                 filas y de columnas, numeradas desde 1, y un bloque
+                 es (p,q), (p,None) para toda la franja de filas p o
+                 (None,q) para toda la franja de columnas q
         resalta: diccionario {clave: posiciones}. Si la clave empieza por
                  una barra invertida es una macro de un argumento
                  ('\\\\HLa' escribe \\HLa{a}); si no, un color ('blue'
@@ -857,8 +880,9 @@ def retoca_tex(tex, ceros=True, resalta=None, ceros_en_vectores=True):
     Una componente nula resaltada se escribe. Si el código no es el de
     un sistema escrito por este módulo se devuelve sin cambios.
     """
-    marcas = posiciones_resaltadas(resalta)
-    partes = componentes_del_tex(tex) if (marcas or not ceros) else None
+    marcas  = posiciones_resaltadas(resalta)
+    bloques = bloques_sin_ceros(ceros)
+    partes  = componentes_del_tex(tex) if (marcas or bloques) else None
     if partes is None:
         return tex
     cabecera, filas, cierre = partes
@@ -875,8 +899,17 @@ def retoca_tex(tex, ceros=True, resalta=None, ceros_en_vectores=True):
             elif fila in (None, i) and columna in (None, j):
                 return clave
 
-    tex = cabecera
+    # franja de columnas de cada columna, según las barras del argumento del entorno array
+    franja_c, q = [], 1
+    for c in (cabecera[cabecera.rfind('{'):] if cabecera.endswith('}') and 'array' in cabecera else ''):
+        q += (c == '|')
+        franja_c += [q] if c == 'c' else []
+    franja_de_columna = lambda j: franja_c[j-1] if j <= len(franja_c) else 1
+    sin_cero = lambda p, q: any(a in (None, p) and b in (None, q) for a, b in bloques)
+
+    tex, p = cabecera, 1
     for i, (prefijo, fila, salto) in enumerate(filas, 1):
+        p += ('\\hline' in prefijo)
         nuevas = []
         for j, celda in enumerate(fila, 1):
             texto      = celda.strip()
@@ -887,7 +920,8 @@ def retoca_tex(tex, ceros=True, resalta=None, ceros_en_vectores=True):
                 espacio = celda[:len(celda) - len(celda.lstrip())]
                 celda   = espacio + (clave + '{' + contenido + '}' if clave.startswith('\\')
                                      else '{\\color{' + clave + '}{' + contenido + '}}') + separador
-            elif not ceros and texto == '0' and (ceros_en_vectores or not es_vector):
+            elif (texto == '0' and (ceros_en_vectores or not es_vector)
+                  and sin_cero(p, franja_de_columna(j))):
                 celda = ''
             nuevas.append(celda)
         tex += prefijo + '&'.join(nuevas) + salto
@@ -912,7 +946,8 @@ def desarrollo(objeto, por_linea=None, compacto=False, pasos=None, omitidos='tra
                    las transformaciones omitidas o 'puntos' para unos
                    puntos suspensivos
         ceros:     si es False, en las matrices se dejan en blanco las
-                   componentes nulas
+                   componentes nulas; si es un bloque o una lista de
+                   bloques, solo en ellos (véase retoca_tex)
         resalta:   diccionario {macro o color: posiciones} con las
                    componentes que se resaltan en todos los sistemas
                    (véase retoca_tex). Si una clave es un número k, su
@@ -938,7 +973,7 @@ def desarrollo(objeto, por_linea=None, compacto=False, pasos=None, omitidos='tra
     trozos = tex.trozos if isinstance(tex, TexDesarrollo) else trozos_del_desarrollo(tex)
     sistemas, flechas = trozos[0::2], trozos[1::2]
 
-    if not ceros or resalta:
+    if ceros is not True or resalta:
         comunes, propios = resalta_por_sistema(resalta, len(sistemas))
         sistemas = [retoca_tex(s, ceros, {**comunes, **propios.get(k, {})}, ceros_en_vectores=False)
                     for k, s in enumerate(sistemas)]

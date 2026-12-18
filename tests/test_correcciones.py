@@ -900,3 +900,41 @@ def test_resalta_en_un_desarrollo():
             latex(Matrix([[1, 2], [3, 4]]), resalta={'\\HLa': 2})
     finally:
         idioma('es')
+
+
+# --- ceros en blanco solo en algunos bloques (0.5.22)
+
+def test_ceros_en_blanco_por_bloques():
+    import pytest
+    from nacal.nacal import trozos_del_desarrollo
+    A = Matrix([[2, 0], [0, 3]])
+    M = A.apila(I(2), 1)
+    abajo = '\\left[ \\begin{array}{cc}2&0\\\\0&3\\\\ \\hline 1&\\\\&1\\\\ \\end{array} \\right]'
+    assert latex(M, ceros=(2, None)) == abajo == latex(M, ceros=[(2, None)])
+    assert latex(M, ceros=(1, None)) == '\\left[ \\begin{array}{cc}2&\\\\&3\\\\ \\hline 1&0\\\\0&1\\\\ \\end{array} \\right]'
+    assert latex(M, ceros=[(1, None), (2, None)]) == latex(M, ceros=False) == latex(M, ceros=(None, 1))
+    assert latex(M, ceros=(3, None)) == latex(M) == latex(M, ceros=True) == latex(M, ceros=None)
+    assert latex(A, ceros=(1, 1)) == latex(A, ceros=False)             # sin marcas hay un solo bloque
+    # franjas de columnas: matriz ampliada y apilada, con cuatro bloques
+    B = A.amplia(Vector([0, 0]), 1).apila(I(3), 1)
+    assert latex(B).startswith('\\left[ \\begin{array}{cc|c}')
+    assert latex(B, ceros=(None, 2)) == latex(B).replace('&0\\\\', '&\\\\')
+    solo = latex(B, ceros=(2, 1))
+    assert solo.count('0') == latex(B).count('0') - 4 and '2&0&0\\\\0&3&0\\\\' in solo
+    assert latex(B, ceros=[(2, 1), (2, 2), (1, None)]) == latex(B, ceros=False)
+    # con resalta, y en un desarrollo (las marcas no cambian de sitio)
+    assert latex(M, ceros=(2, None), resalta={'\\HLa': (3, 2)}).endswith('\\hline 1&\\HLa{0}\\\\&1\\\\ \\end{array} \\right]')
+    H = Homogenea(Matrix([[1, 0, 2], [0, 1, 3]]))
+    antes, despues = trozos_del_desarrollo(H.tex)[0::2], trozos_del_desarrollo(desarrollo(H, ceros=(2, None)))[0::2]
+    assert len(antes) == len(despues) > 1
+    for a, d in zip(antes, despues):
+        arriba_a, abajo_a = a.split('\\hline'); arriba_d, abajo_d = d.split('\\hline')
+        assert arriba_a == arriba_d and '0' in abajo_a and '0' not in abajo_d
+    # en un desarrollo los vectores no se tocan
+    E = Elim(Sistema([Vector([1, 0]), Vector([2, 0])]))
+    assert desarrollo(E, ceros=(1, None)) == E.tex
+    for malo in (0, 1, 'no', (1, 2, 3), (None, None), [(0, 1)], [1, 2], (1.5, None), {(1, 1)}):
+        with pytest.raises(ValueError):
+            latex(M, ceros=malo)
+    with pytest.raises(ValueError):
+        desarrollo(H, ceros=3)
