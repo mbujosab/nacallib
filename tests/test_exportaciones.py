@@ -12,7 +12,8 @@ INTERNOS = {
     'flecha_resumen', 'TEXTOS_DE_SALIDA', 'idioma_en_uso', 'texto_de_salida', 'error_de_producto', 'error_de_indice', 'error_de_dato_del_selector', 'error_no_cuadrada', 'error_singular', 'cuantos',
     'TexDesarrollo', 'texYpasos',
     'fracciones_en_uso', 'salto_de_fila',
-    'no_conmuta', 'SimboloMatriz', 'SimboloVector', 'TEX_DE_BLOQUES', 'es_bloque_vector',
+    'no_conmuta', 'SimboloMatriz', 'SimboloMatrizInvertible', 'SimboloVector', 'bloques_invertibles',
+    'tiene_inversa', 'TEX_DE_BLOQUES', 'es_bloque_vector',
     'escritura_de_los_bloques',
     'componentes_del_tex', 'bloques_sin_ceros', 'ceros_por_sistema', 'posiciones_resaltadas', 'resalta_por_sistema', 'retoca_tex',
 }

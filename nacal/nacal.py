@@ -195,7 +195,9 @@ TEXTOS_DE_SALIDA = {
             'cortes_no_validos': 'Los cortes tienen que ser posiciones crecientes entre 1 y {}',
             'grupo_no_positivo': 'El tamaño de los grupos tiene que ser un entero positivo',
             'resalta_no_valido': 'resalta tiene que ser un diccionario {macro o color: posiciones}; cada posición es (fila, columna), (fila, None), (None, columna) o, en un vector, un índice',
-            'eliminacion_no_conmutativa': 'La eliminación automática no admite símbolos que no conmutan (matrices por bloques), porque no se sabe qué bloques tienen inversa. Indique los pasos con aplicaPasos',
+            'pivote_sin_inversa': 'La eliminación necesita que el bloque {0} tenga inversa, y no se sabe si la tiene. Si la tiene, indíquelo con invertibles({0}), o cree el símbolo con simbolosMatriz(..., invertible=True)',
+            'bloque_no_valido': 'invertibles espera expresiones con símbolos que no conmutan (bloques), o None para olvidar los declarados',
+            'determinante_por_bloques': 'No se calcula el determinante de una matriz por bloques (con símbolos que no conmutan): el producto de los pivotes no es su determinante',
             'ceros_no_valido': 'ceros tiene que ser True, False, un bloque o una lista de bloques; cada bloque es (franja de filas, franja de columnas), (franja de filas, None) o (None, franja de columnas). En desarrollo puede ser además un diccionario {número de sistema: valor}',
             'posicion_de_vector': 'En una matriz cada posición tiene que ser (fila, columna): un índice suelto solo vale en un vector',
             'pasos_por_los_dos_lados': 'Hay pasos por la izquierda: agrupe solo la lista de pasos por la derecha',
@@ -243,7 +245,9 @@ TEXTOS_DE_SALIDA = {
             'cortes_no_validos': 'The cuts must be increasing positions between 1 and {}',
             'grupo_no_positivo': 'The size of the groups must be a positive integer',
             'resalta_no_valido': 'resalta must be a dictionary {macro or colour: positions}; each position is (row, column), (row, None), (None, column) or, in a vector, an index',
-            'eliminacion_no_conmutativa': 'Automatic elimination does not accept non-commutative symbols (block matrices), because it is not known which blocks are invertible. Give the steps with aplicaPasos',
+            'pivote_sin_inversa': 'Elimination needs the block {0} to be invertible, and it is not known whether it is. If it is, say so with invertibles({0}), or create the symbol with simbolosMatriz(..., invertible=True)',
+            'bloque_no_valido': 'invertibles expects expressions with non-commutative symbols (blocks), or None to forget the declared ones',
+            'determinante_por_bloques': 'The determinant of a block matrix (with non-commutative symbols) is not computed: the product of the pivots is not its determinant',
             'ceros_no_valido': 'ceros must be True, False, a block or a list of blocks; each block is (band of rows, band of columns), (band of rows, None) or (None, band of columns). In desarrollo it can also be a dictionary {number of the system: value}',
             'posicion_de_vector': 'In a matrix each position must be (row, column): a single index is only valid in a vector',
             'pasos_por_los_dos_lados': 'There are steps on the left: group only the list of steps on the right',
@@ -726,25 +730,35 @@ class SimboloMatriz(sympy.Symbol):
             tex += '^{' + ' '.join(translate(s) for s in superindices) + '}'
         return tex
 
+class SimboloMatrizInvertible(SimboloMatriz):
+    """Símbolo que representa una matriz de la que se sabe que tiene inversa"""
+    invertible = True
+
 class SimboloVector(SimboloMatriz):
     """Símbolo que representa un vector (columna): no conmuta en los
     productos y se escribe en LaTeX en negrita cursiva"""
     formato = '\\boldsymbol{%s}'
 
-def simbolosMatriz(nombres):
+def simbolosMatriz(nombres, invertible=False):
     """Símbolos que representan matrices (los bloques de una matriz por bloques)
 
     Los nombres se indican como en sympy.symbols. Con un solo nombre
-    devuelve el símbolo; con varios, una tupla.
+    devuelve el símbolo; con varios, una tupla. Con invertible=True se
+    declara que esas matrices tienen inversa, y la eliminación automática
+    puede usarlas como pivotes (un símbolo declarado invertible y otro
+    con el mismo nombre que no lo está son símbolos distintos).
 
-    Ejemplo:
+    Ejemplos:
     >>> A, B = simbolosMatriz('A B')
     >>> A*B - B*A, A*A**-1
     (A*B - B*A, 1)
     >>> Matrix([[A, B], [0, A]]) & T((A**-1, 2))      # columna 2 por A**-1, por la derecha
     Matrix([Vector([A, 0]), Vector([B*A**(-1), 1])])
+    >>> A = simbolosMatriz('A', invertible=True)
+    >>> InvMat(Matrix([[A, B], [0, A]]))
+    Matrix([Vector([A**(-1), 0]), Vector([-A**(-1)*B*A**(-1), A**(-1)])])
     """
-    return sympy.symbols(nombres, cls=SimboloMatriz)
+    return sympy.symbols(nombres, cls=SimboloMatrizInvertible if invertible else SimboloMatriz)
 
 def simbolosVector(nombres):
     """Símbolos que representan vectores columna en una matriz por bloques
@@ -759,6 +773,65 @@ def simbolosVector(nombres):
     Matrix([Vector([A, 1]), Vector([0, A**(-1)*b_1])])
     """
     return sympy.symbols(nombres, cls=SimboloVector)
+
+bloques_invertibles = []
+
+def invertibles(*bloques):
+    """Declara que tienen inversa los bloques indicados (expresiones con
+    símbolos que no conmutan), para que la eliminación automática de una
+    matriz por bloques pueda usarlos como pivotes
+
+    Sin argumentos devuelve la lista de los bloques declarados, y con
+    invertibles(None) se olvidan todos. No hace falta declarar los
+    símbolos creados con simbolosMatriz(..., invertible=True), ni las
+    inversas o los productos de bloques invertibles.
+
+    Ejemplo:
+    >>> A = simbolosMatriz('A', invertible=True)
+    >>> B, C, D = simbolosMatriz('B C D')
+    >>> invertibles(D - C*A**-1*B)
+    >>> Matrix([[A, B], [C, D]]).K()
+    Matrix([Vector([A, C]), Vector([0, -C*A**(-1)*B + D])])
+    >>> invertibles()
+    [-C*A**(-1)*B + D]
+    >>> invertibles(None)
+    >>> invertibles()
+    []
+    """
+    if not bloques:
+        return list(bloques_invertibles)
+    if bloques == (None,):
+        bloques_invertibles.clear()
+        return
+    nuevos = [sympy.sympify(b) for b in bloques]
+    if any(not isinstance(b, sympy.Expr) or not no_conmuta(b) for b in nuevos):
+        raise ValueError(texto_de_salida('bloque_no_valido'))
+    bloques_invertibles.extend(b for b in nuevos if b not in bloques_invertibles)
+
+def tiene_inversa(x):
+    """Indica si se sabe que x tiene inversa
+
+    Si x conmuta (un número o una expresión con símbolos corrientes)
+    basta con que no sea cero. Si no conmuta (un bloque) ha de ser un
+    símbolo creado con invertible=True, un bloque declarado con
+    invertibles (o un múltiplo suyo), o una potencia entera o un
+    producto de bloques con inversa.
+    """
+    def es_multiplo(x, bloque):
+        # x es el bloque multiplicado por un número racional no nulo
+        dx, db = sympy.expand(x).as_coefficients_dict(), sympy.expand(bloque).as_coefficients_dict()
+        return set(dx) == set(db) and len({sympy.Rational(dx[t])/db[t] for t in dx}) == 1
+
+    x = sympy.sympify(x)
+    if not no_conmuta(x):
+        return not es_cero(x)
+    if getattr(x, 'invertible', False) or any(es_multiplo(x, b) for b in bloques_invertibles):
+        return True
+    if x.is_Pow:
+        return bool(x.exp.is_Integer) and tiene_inversa(x.base)
+    if x.is_Mul:
+        return all(tiene_inversa(factor_de_x) for factor_de_x in x.args)
+    return False
 
 TEX_DE_BLOQUES = {'I':        '\\boldsymbol{\\mathsf{I}}',     # bloque identidad
                   '0':        '\\boldsymbol{\\mathsf{0}}',     # bloque nulo
@@ -1824,18 +1897,32 @@ class Sistema:
             return sistema, recorrido, XPivote, posicionXPivote, componentesAmodificar
         
             
+        def cociente(a, p):
+            if no_conmuta(a) or no_conmuta(p):
+                inverso = 1/sympy.sympify(p)
+                return a*inverso if por_filas else inverso*a
+            return fracc(a, p)
+        def numerador(a, p):
+            return cociente(a, p) if no_conmuta(a) or no_conmuta(p) else numer(a, p)
+        def denominador(a, p):
+            return 1              if no_conmuta(a) or no_conmuta(p) else denom(a, p)
+        def exige_inversa(p):
+            if con_bloques and not tiene_inversa(p):
+                raise ValueError(texto_de_salida('pivote_sin_inversa').format(p))
         def Reduccion(sistema):
             if 1 in analisis_opcion_elegida(variante):   # reducción rápida (solo transformaciones tipo I)
-                operaciones = [ (-fracc(ValorAEliminar(indiceVAE), pivote), indiceXP, indiceVAE)  \
+                operaciones = [ (-cociente(ValorAEliminar(indiceVAE), pivote), indiceXP, indiceVAE)  \
                                                             for indiceVAE in componentesAmodificar(sistema)]
             else:                                        # reducción lenta (evitando fracciones)
-                operaciones = [[( denom(ValorAEliminar(indiceVAE), pivote),           indiceVAE), \
-                                (-numer(ValorAEliminar(indiceVAE), pivote), indiceXP, indiceVAE)] \
+                operaciones = [[( denominador(ValorAEliminar(indiceVAE), pivote),           indiceVAE), \
+                                (-numerador(ValorAEliminar(indiceVAE), pivote), indiceXP, indiceVAE)] \
                                                             for indiceVAE in componentesAmodificar(sistema)]
             return filtradopasos(T(operaciones))
         def Normalizacion(sistema):
-            return filtradopasos(T([ (fracc(1, XPivote(sistema|indiceXP)), indiceXP)
-                                     for indiceXP,_ in recorrido(sistema) if XPivote(sistema|indiceXP)]))
+            pivotes = [ (XPivote(sistema|indiceXP), indiceXP) for indiceXP,_ in recorrido(sistema) if XPivote(sistema|indiceXP)]
+            for p,_ in pivotes:
+                exige_inversa(p)
+            return filtradopasos(T([ (cociente(1, p), indiceXP) for p, indiceXP in pivotes ]))
         def Escalonamiento(sistema):
             M = sistema.copy()
             if 100 in analisis_opcion_elegida(variante): # con recorrido de atrás hacia delante
@@ -1864,7 +1951,7 @@ class Sistema:
                 pasosAcumulados = [~pasoDado] + pasosPrevios if pasoDado else pasosPrevios
             else:
                 pasosAcumulados = pasosPrevios  + [pasoDado] if pasoDado else pasosPrevios
-            sistema & T(pasoDado)
+            sistema.__and__(T(pasoDado), factor_por_la_izquierda=por_filas)
             return factor(sistema.subs(sust)), pasosAcumulados
         def sistemaFinalYPasosDchaIzda(sistema,transformaciones):
             if 4 in analisis_opcion_elegida(variante):    # reducción de los componentes en arreglos rectangulares
@@ -1902,16 +1989,17 @@ class Sistema:
         if not self.es_de_composicion_y_longitud_uniforme():
             raise ValueError('Los elementos del sistema deben ser del mismo tipo y longitud')
         
-        if no_conmuta(self):
-            raise ValueError(texto_de_salida('eliminacion_no_conmutativa'))
-        
         ValorAEliminar = lambda indiceVAE: sistema.extractor([indiceVAE]+posicionXPivote(sistema|indiceXP))
         sistema, recorrido, XPivote, posicionXPivote, componentesAmodificar = metodos_auxiliares_de_la(variante)
+        por_filas   = 4 in analisis_opcion_elegida(variante)
+        con_bloques = no_conmuta(sistema)            # matriz por bloques: símbolos que no conmutan
         
         pasosAcumulados = []
         for indiceXP,_ in recorrido(sistema):
             pivote = XPivote(sistema|indiceXP)        
             if pivote:                               # reducción
+                if any(not es_cero(ValorAEliminar(indiceVAE)) for indiceVAE in componentesAmodificar(sistema)):
+                    exige_inversa(pivote)
                 sistema, pasosAcumulados = transformacionYPasos(sistema,  Reduccion,  pasosAcumulados)
                 
         if 10 in analisis_opcion_elegida(variante):  # normalización de pivotes
@@ -4351,6 +4439,8 @@ class Determinante:
       
       if not A.es_cuadrada():  raise ValueError(error_no_cuadrada(A))
       
+      if no_conmuta(A):        raise ValueError(texto_de_salida('determinante_por_bloques'))
+      
       self.tex, self.valor, self.pasos = calculoDet( A.subs(sust) )
       
       if disp:
@@ -4739,7 +4829,7 @@ __all__ = [
     # representación
     'latex', 'html', 'pinta', 'desarrollo', 'idioma', 'fracciones',
     'rprElim', 'rprElimFyC', 'rprElimCF', 'dispElim', 'dispElimFyC', 'dispElimCF', 'aplicaPasos', 'agrupaPasos',
-    'simbolosMatriz', 'simbolosVector',
+    'simbolosMatriz', 'simbolosVector', 'invertibles',
     # números y expresiones simbólicas
     'es_numero', 'es_cero', 'racional', 'fracc', 'numer', 'denom',
     'simplify', 'factor', 'expand',

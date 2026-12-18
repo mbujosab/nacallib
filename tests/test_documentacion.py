@@ -177,3 +177,22 @@ def test_un_resultado_vacio_no_se_confunde_con_el_texto_que_le_sigue():
              '#+BEGIN_SRC jupyter-python :exports both\nprint(4)\n#+END_SRC\n\n#+RESULTS:\n=4=')
     for expresion in (BLOQUE, BLOQUE_CON_RESULTADO):
         assert [b.group(2) for b in expresion.finditer(texto)] == ['', ': 2\n: 3\n', None, '=4=']
+
+
+def test_los_grupos_de_latex_del_documento_estan_cerrados():
+    """Cada «#+LATEX: {...» (por ejemplo, para reducir la letra de un ejemplo)
+    ha de tener su «#+LATEX: }» antes de que se abra otro. Si el cierre se
+    escribe pegado a un resultado, actualiza_resultados.py lo toma por parte
+    del resultado y lo borra: ha de ir tras una línea en blanco."""
+    abierto = None
+    for numero, linea in enumerate(ORG.read_text(encoding='utf-8').split('\n'), 1):
+        if not re.match(r'#\+LATEX:', linea, flags=re.IGNORECASE):
+            continue
+        saldo = linea.count('{') - linea.count('}')
+        if saldo > 0:
+            assert abierto is None, 'el grupo de la línea %d no se cierra antes de la línea %d' % (abierto, numero)
+            abierto = numero
+        elif saldo < 0:
+            assert abierto is not None, 'cierre sin grupo abierto en la línea %d' % numero
+            abierto = None
+    assert abierto is None, 'el grupo de la línea %d no se cierra' % abierto

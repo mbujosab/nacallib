@@ -1033,24 +1033,144 @@ def test_eliminacion_por_bloques_con_pasos_dados():
     assert (1, 2)|S == Matrix([[1, 0, 0], [0, 1, 0]])
     assert sympy.expand((3|S|3) - (C**-1*c1 - C**-1*D*C**-1*c2)) == 0 and 4|S|3 == C**-1*c2
 
-def test_la_eliminacion_automatica_no_admite_bloques():
-    import pytest
-    A, B, b1, b2 = _bloques()
+# --- eliminación automática de matrices por bloques (0.5.25)
+
+def _valor_de_un_bloque(e, valores, n=2):
+    """Valor de la expresión e (con símbolos que no conmutan) al sustituir
+    cada símbolo por la matriz de SymPy indicada; un número c vale c por
+    la identidad"""
+    e = sympy.sympify(e)
+    if e in valores:
+        return valores[e]
+    if e.is_Add:
+        return sum((_valor_de_un_bloque(t, valores, n) for t in e.args), sympy.zeros(n))
+    if e.is_Mul:
+        producto = sympy.eye(n)
+        for t in e.args:
+            producto = producto * _valor_de_un_bloque(t, valores, n)
+        return producto
+    if e.is_Pow:
+        return _valor_de_un_bloque(e.base, valores, n) ** int(e.exp)
+    return e * sympy.eye(n)
+
+def _matriz_de_bloques(M, valores, n=2):
+    return sympy.Matrix(sympy.BlockMatrix([[_valor_de_un_bloque(i|M|j, valores, n) for j in range(1, M.n + 1)]
+                                           for i in range(1, M.m + 1)]))
+
+def test_la_eliminacion_automatica_de_una_matriz_por_bloques():
+    from nacal.nacal import SimboloMatriz, SimboloMatrizInvertible
+    A = simbolosMatriz('A', invertible=True)
+    B = simbolosMatriz('B')
+    b1, b2 = simbolosVector('b_1 b_2')
+    assert isinstance(A, SimboloMatrizInvertible) and isinstance(A, SimboloMatriz) and A.is_commutative is False
+    assert A != simbolosMatriz('A') and latex(A) == latex(simbolosMatriz('A'))
+    assert all(isinstance(s, SimboloMatrizInvertible) for s in simbolosMatriz('P Q', invertible=True))
     M = Matrix([[A, B], [0, A]])
-    for orden in (lambda: Elim(M), lambda: ElimG(M), lambda: ElimGJ(M), lambda: ElimGF(M), lambda: M.K(),
-                  lambda: M.elim(), lambda: InvMat(M), lambda: SEL(M, Vector([b1, b2])), lambda: Homogenea(M),
-                  lambda: Determinante(M), lambda: Elim(Sistema([A, B])), lambda: Elim(Vector([1, A])),
-                  lambda: Elim(Matrix([[sympy.Symbol('C', commutative=False), 1], [0, 1]]))):
-        with pytest.raises(ValueError, match='no conmutan'):
+    inversa = Matrix([[A**-1, -A**-1*B*A**-1], [0, A**-1]])
+    # por columnas el factor es el inverso del pivote por la izquierda: p**-1*a
+    K = M.K()
+    assert K == Matrix([[A, 0], [0, A]]) and K.pasos == [[], [T((-A**-1*B, 1, 2))]]
+    assert M.elim(1).pasos == K.pasos and Elim(M) == K and aplicaPasos(M, K.pasos) == K
+    assert M.R() == I(2) and ElimGJ(M) == I(2) and aplicaPasos(M, M.R().pasos) == I(2)
+    # por filas el factor es el inverso del pivote por la derecha: a*p**-1
+    N = Matrix([[A, 0], [B, A]])
+    U = N.U()
+    assert U == Matrix([[A, 0], [0, A]]) and U.pasos == [[T((-B*A**-1, 1, 2))], []]
+    assert aplicaPasos(N, U.pasos) == U and N.UR() == I(2) and ElimGJF(N) == I(2)
+    assert aplicaPasos(M, M.UR().pasos) == I(2)
+    # la inversa, por columnas, por filas y por ambos lados
+    for inv in (InvMat(M), InvMatF(M), InvMatFC(M)):
+        assert inv == inversa
+    assert all(sympy.expand(e) == (1 if i == j else 0)
+               for i, fila in enumerate(~(M*inversa)) for j, e in enumerate(fila))
+    # el sistema del examen 17/18 F 5(a)
+    solucion = SEL(M, Vector([b1, b2])).solP
+    assert sympy.expand((1|solucion) - (A**-1*b1 - A**-1*B*A**-1*b2)) == 0 and 2|solucion == A**-1*b2
+    # la matriz no se modifica, y con números entre los bloques (2 es 2I) también se opera
+    assert M == Matrix([[A, B], [0, A]])
+    P = Matrix([[2, B], [4, A]])
+    assert P.elim(1).pasos == [[], [T((-B/2, 1, 2))]] and P.elim(1) == Matrix([[2, 0], [4, A - 2*B]])
+    assert Elim(Sistema([A, B])) == Sistema([A, 0]) and Elim(Vector([1, A])) == Vector([1, 0])
+    # la escritura del proceso usa los bloques I y 0
+    assert '\\boldsymbol{\\mathsf{I}}' in InvMat(M).tex and '\\boldsymbol{\\mathsf{0}}' in InvMat(M).tex
+
+def test_el_pivote_de_una_matriz_por_bloques_ha_de_tener_inversa():
+    import pytest
+    from nacal.nacal import tiene_inversa
+    A = simbolosMatriz('A', invertible=True)
+    B, C, D = simbolosMatriz('B C D')
+    b1 = simbolosVector('b_1')
+    x = sympy.Symbol('x')
+    invertibles(None)
+    # qué bloques tienen inversa
+    assert all(tiene_inversa(e) for e in (A, A**-1, A**2, 2*A, -A, x*A, A*A, 1, 2, x, sympy.Rational(1, 2)))
+    assert not any(tiene_inversa(e) for e in (B, A*B, B*A, A + B, A + 1, B**-1, b1, A*b1, 0, x - x,
+                                              sympy.Symbol('E', commutative=False)))
+    # sin saber que el pivote tiene inversa no se elimina, y el error dice qué bloque es
+    for orden, bloque in ((lambda: Matrix([[B, A], [0, A]]).K(), 'bloque B '),
+                          (lambda: InvMat(Matrix([[B, A], [0, A]])), 'bloque B '),
+                          (lambda: Matrix([[A, B], [C, D]]).R(), r'bloque -C\*A\*\*\(-1\)\*B \+ D '),
+                          (lambda: InvMat(Matrix([[A, B], [C, D]])), r'bloque -C\*A\*\*\(-1\)\*B \+ D '),
+                          (lambda: Matrix([[b1, A]]).K(), 'bloque b_1 '),
+                          (lambda: Matrix([[2, B], [4, A]]).R(), r'bloque A - 2\*B |bloque -2\*B \+ A '),
+                          (lambda: Elim(Matrix([[sympy.Symbol('E', commutative=False), 1], [0, 1]])), 'bloque E '),
+                          (lambda: Homogenea(Matrix([[A, B]])), 'tenga inversa')):
+        with pytest.raises(ValueError, match=bloque):
             orden()
     idioma('en')
     try:
-        with pytest.raises(ValueError, match='non-commutative'):
-            Elim(M)
+        with pytest.raises(ValueError, match='the block B to be invertible'):
+            Elim(Matrix([[B, A], [0, A]]))
     finally:
         idioma('es')
-    x = sympy.Symbol('x')                       # los símbolos normales, como siempre
-    assert Elim(Matrix([[x, 1], [1, x]])).pasos[1]
+    # si con el pivote no hay nada que anular no se exige la inversa; al normalizar, sí
+    Q = Matrix([[B, 0], [0, A]])
+    assert Q.K() == Q and Q.K().pasos == [[], []] and Q.U() == Q
+    with pytest.raises(ValueError, match='bloque B '):
+        Q.R()
+    # el determinante no se calcula: el producto de los pivotes no lo es
+    for orden in (lambda: Determinante(Matrix([[A, B], [0, A]])), lambda: Matrix([[A, B], [0, A]]).determinante()):
+        with pytest.raises(ValueError, match='determinante de una matriz por bloques'):
+            orden()
+    # los símbolos normales, como siempre
+    assert Elim(Matrix([[x, 1], [1, x]])).pasos[1] and Determinante(Matrix([[x, 1], [1, x]])).valor == x**2 - 1
+
+def test_invertibles_declara_bloques_con_inversa():
+    import pytest, random
+    from nacal.nacal import tiene_inversa
+    A = simbolosMatriz('A', invertible=True)
+    B, C, D = simbolosMatriz('B C D')
+    S = D - C*A**-1*B
+    N = Matrix([[A, B], [C, D]])
+    invertibles(None)
+    try:
+        assert invertibles() == [] and invertibles(S) is None and invertibles() == [S]
+        invertibles(S, B)
+        assert invertibles() == [S, B]                       # sin repetidos
+        assert all(tiene_inversa(e) for e in (S, -S, 3*S, sympy.expand(-2*S), S**-1, A*S, B, B**-1*A))
+        assert not any(tiene_inversa(e) for e in (C, D, S + 1, D + C*A**-1*B, C*A**-1*B))
+        invertibles(None)
+        assert invertibles() == [] and not tiene_inversa(S) and not tiene_inversa(B)
+        for no_valido in (3, sympy.Symbol('x'), 'x + 1'):
+            with pytest.raises(ValueError, match='invertibles espera'):
+                invertibles(no_valido)
+        assert invertibles() == []
+        # la inversa de una matriz 2 por 2 por bloques, con el complemento de Schur
+        invertibles(S)
+        assert N.K() == Matrix([[A, 0], [C, S]]) and N.U() == Matrix([[A, B], [0, S]]) and N.R() == I(2)
+        por_columnas, por_filas = InvMat(N), InvMatF(N)
+        assert 2|por_columnas|2 == S**-1 and 2|por_filas|2 == S**-1
+        random.seed(20261218)
+        azar = lambda: sympy.Matrix(2, 2, lambda i, j: random.randint(-4, 4))
+        for _ in range(5):
+            valores = {A: azar(), B: azar(), C: azar(), D: azar()}
+            while valores[A].det() == 0 or (valores[D] - valores[C]*valores[A].inv()*valores[B]).det() == 0:
+                valores = {A: azar(), B: azar(), C: azar(), D: azar()}
+            grande = _matriz_de_bloques(N, valores)
+            for inversa in (por_columnas, por_filas):
+                assert grande * _matriz_de_bloques(inversa, valores) == sympy.eye(4)
+    finally:
+        invertibles(None)
 
 def test_escritura_de_las_matrices_por_bloques():
     A, B, b1, b2 = _bloques()
