@@ -14,7 +14,7 @@ INTERNOS = {
     'fracciones_en_uso', 'salto_de_fila',
     'no_conmuta', 'SimboloMatriz', 'SimboloVector', 'TEX_DE_BLOQUES', 'es_bloque_vector',
     'escritura_de_los_bloques',
-    'componentes_del_tex', 'bloques_sin_ceros', 'posiciones_resaltadas', 'resalta_por_sistema', 'retoca_tex',
+    'componentes_del_tex', 'bloques_sin_ceros', 'ceros_por_sistema', 'posiciones_resaltadas', 'resalta_por_sistema', 'retoca_tex',
 }
 
 

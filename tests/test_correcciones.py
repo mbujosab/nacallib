@@ -1084,3 +1084,57 @@ def test_escritura_de_las_matrices_por_bloques():
     assert tex.count(ID) == 2*3 and '1&' not in tex and '&0' not in tex
     assert tex.endswith(AA + '^{-1}&- ' + AA + '^{-1} ' + BB + ' ' + AA + '^{-1}\\\\' + CERO + '&' + AA + '^{-1}\\\\ \\end{array} \\right]')
     assert desarrollo(tex, ceros=False).count(CERO) == 0
+
+
+# --- texto delante y detrás de un desarrollo, y ceros por sistema (0.5.24)
+
+def test_antes_y_despues_en_un_desarrollo():
+    A = Matrix([[0, 2, 2], [1, -2, -8], [1, 1, 1]])
+    E = ElimGJ(A)                                               # 6 matrices
+    antes, despues = '\\Mat{A}=', '=\\Mat{R}'
+    assert desarrollo(E, antes=antes, despues=despues) == antes + E.tex + despues
+    assert desarrollo(E, antes=antes) == antes + E.tex and desarrollo(E, despues=despues) == E.tex + despues
+    assert desarrollo(E, antes='', despues='') == E.tex
+    # con por_linea cada texto va en la línea de su matriz, dentro del entorno aligned
+    sin = desarrollo(E, por_linea=2)
+    con = desarrollo(E, por_linea=2, antes=antes, despues=despues)
+    abre, cierra = '\\begin{aligned}{}&', '\\end{aligned}'
+    assert sin.startswith(abre) and sin.endswith(cierra)
+    assert con == abre + antes + sin[len(abre):-len(cierra)] + despues + cierra
+    assert con.count('\\\\[1ex]&\\xrightarrow') == 2            # las demás líneas, como siempre
+    # una sola línea aunque se pida por_linea, pasos elegidos y compacto
+    assert desarrollo(E, por_linea=9, antes=antes, despues=despues) == antes + E.tex + despues
+    corto = desarrollo(E, pasos=[], antes=antes, despues=despues)
+    assert corto.startswith(antes + latex(A)) and corto.endswith(latex(I(3)) + despues) and corto.count('xrightarrow') == 1
+    assert desarrollo(E, compacto=True, antes=antes, despues=despues) == \
+        '{\\setlength{\\arraycolsep}{2pt}' + antes + E.tex + despues + '}'
+    # el texto no se retoca
+    assert desarrollo(E, ceros=False, antes='0=').startswith('0=\\left[')
+    assert desarrollo(E.tex + '', antes=antes) == antes + E.tex   # también con una cadena
+
+def test_ceros_por_sistema_en_un_desarrollo():
+    import pytest
+    from nacal.nacal import trozos_del_desarrollo
+    A = Matrix([[1, 2, 0], [0, 1, 1], [0, 0, 1]])
+    R = ElimGJ(A.apila(I(3), 1))
+    antes = trozos_del_desarrollo(R.tex)[0::2]
+    n = len(antes)
+    assert n == 3
+    despues = trozos_del_desarrollo(desarrollo(R, ceros={0: (2, None), -1: (1, None)}))[0::2]
+    assert despues[0] == latex(A.apila(I(3), 1), ceros=(2, None))
+    assert despues[1] == antes[1]                                # las no indicadas, con sus ceros
+    assert despues[2].split('\\hline')[0].count('0') == 0 and despues[2].split('\\hline')[1] == antes[2].split('\\hline')[1]
+    assert desarrollo(R, ceros={}) == R.tex == desarrollo(R, ceros={1: True})
+    assert desarrollo(R, ceros={0: False, 1: False, 2: False}) == desarrollo(R, ceros=False)
+    assert desarrollo(R, ceros={-1: False, 2: (1, None)}) == desarrollo(R, ceros={2: (1, None)})
+    assert desarrollo(R, ceros={n-1: False}) == desarrollo(R, ceros={-1: False})
+    # con resalta, con pasos elegidos (se numera en la cadena completa) y con por_linea
+    assert desarrollo(R, ceros={0: (2, None)}, resalta={0: {'\\HLa': (1, 1)}}).startswith(
+        '\\left[ \\begin{array}{ccc}\\HLa{1}&2&0\\\\0&1&1\\\\0&0&1\\\\ \\hline 1&&\\\\')
+    assert desarrollo(R, pasos=[], ceros={1: False}) == desarrollo(R, pasos=[])
+    assert desarrollo(R, por_linea=2, ceros={-1: (1, None)}).endswith(despues[2] + '\\end{aligned}')
+    for malo in ({3: False}, {-4: False}, {'0': False}, {0: 5}, {True: False}, {0: {0: False}}):
+        with pytest.raises(ValueError):
+            desarrollo(R, ceros=malo)
+    with pytest.raises(ValueError):
+        latex(A, ceros={0: False})                               # solo vale en un desarrollo

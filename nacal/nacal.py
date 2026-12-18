@@ -196,7 +196,7 @@ TEXTOS_DE_SALIDA = {
             'grupo_no_positivo': 'El tamaño de los grupos tiene que ser un entero positivo',
             'resalta_no_valido': 'resalta tiene que ser un diccionario {macro o color: posiciones}; cada posición es (fila, columna), (fila, None), (None, columna) o, en un vector, un índice',
             'eliminacion_no_conmutativa': 'La eliminación automática no admite símbolos que no conmutan (matrices por bloques), porque no se sabe qué bloques tienen inversa. Indique los pasos con aplicaPasos',
-            'ceros_no_valido': 'ceros tiene que ser True, False, un bloque o una lista de bloques; cada bloque es (franja de filas, franja de columnas), (franja de filas, None) o (None, franja de columnas)',
+            'ceros_no_valido': 'ceros tiene que ser True, False, un bloque o una lista de bloques; cada bloque es (franja de filas, franja de columnas), (franja de filas, None) o (None, franja de columnas). En desarrollo puede ser además un diccionario {número de sistema: valor}',
             'posicion_de_vector': 'En una matriz cada posición tiene que ser (fila, columna): un índice suelto solo vale en un vector',
             'pasos_por_los_dos_lados': 'Hay pasos por la izquierda: agrupe solo la lista de pasos por la derecha',
             'no_cuadrada':    'La matriz no es cuadrada: tiene {} y {}',
@@ -244,7 +244,7 @@ TEXTOS_DE_SALIDA = {
             'grupo_no_positivo': 'The size of the groups must be a positive integer',
             'resalta_no_valido': 'resalta must be a dictionary {macro or colour: positions}; each position is (row, column), (row, None), (None, column) or, in a vector, an index',
             'eliminacion_no_conmutativa': 'Automatic elimination does not accept non-commutative symbols (block matrices), because it is not known which blocks are invertible. Give the steps with aplicaPasos',
-            'ceros_no_valido': 'ceros must be True, False, a block or a list of blocks; each block is (band of rows, band of columns), (band of rows, None) or (None, band of columns)',
+            'ceros_no_valido': 'ceros must be True, False, a block or a list of blocks; each block is (band of rows, band of columns), (band of rows, None) or (None, band of columns). In desarrollo it can also be a dictionary {number of the system: value}',
             'posicion_de_vector': 'In a matrix each position must be (row, column): a single index is only valid in a vector',
             'pasos_por_los_dos_lados': 'There are steps on the left: group only the list of steps on the right',
             'no_cuadrada':    'The matrix is not square: it has {} and {}',
@@ -969,6 +969,23 @@ def bloques_sin_ceros(ceros):
         raise ValueError(texto_de_salida('ceros_no_valido'))
     return bloques
 
+def ceros_por_sistema(ceros, numero_de_sistemas):
+    """Lista con el valor del argumento ceros que corresponde a cada
+    sistema de un desarrollo: el mismo para todos o, si ceros es un
+    diccionario {número de sistema: valor}, el indicado para cada uno
+    (y True, que es escribir los ceros, para los demás)"""
+    if not isinstance(ceros, dict):
+        return [ceros]*numero_de_sistemas
+    valores = [True]*numero_de_sistemas
+    for k, valor in ceros.items():
+        if not isinstance(k, int) or isinstance(k, bool):
+            raise ValueError(texto_de_salida('ceros_no_valido'))
+        if not -numero_de_sistemas <= k < numero_de_sistemas:
+            raise ValueError('El desarrollo solo tiene ' + str(numero_de_sistemas - 1) + ' pasos')
+        bloques_sin_ceros(valor)                       # comprueba el valor
+        valores[k % numero_de_sistemas] = valor
+    return valores
+
 def retoca_tex(tex, ceros=True, resalta=None, ceros_en_vectores=True):
     """Retoca las componentes en el código LaTeX de un sistema
 
@@ -1040,7 +1057,7 @@ def retoca_tex(tex, ceros=True, resalta=None, ceros_en_vectores=True):
     return tex + cierre
 
 def desarrollo(objeto, por_linea=None, compacto=False, pasos=None, omitidos='transformaciones',
-               ceros=True, resalta=None):
+               ceros=True, resalta=None, antes='', despues=''):
     """Código LaTeX de un proceso de eliminación con otra presentación
 
     Parámetros:
@@ -1059,12 +1076,17 @@ def desarrollo(objeto, por_linea=None, compacto=False, pasos=None, omitidos='tra
                    puntos suspensivos
         ceros:     si es False, en las matrices se dejan en blanco las
                    componentes nulas; si es un bloque o una lista de
-                   bloques, solo en ellos (véase retoca_tex)
+                   bloques, solo en ellos (véase retoca_tex). Si es un
+                   diccionario {k: valor}, cada valor se aplica solo al
+                   sistema número k (los demás se escriben con sus ceros)
         resalta:   diccionario {macro o color: posiciones} con las
                    componentes que se resaltan en todos los sistemas
                    (véase retoca_tex). Si una clave es un número k, su
                    valor es el diccionario del sistema número k (el
                    inicial es el 0; los negativos cuentan desde el final)
+        antes:     código LaTeX que se escribe delante del sistema inicial
+        despues:   código LaTeX que se escribe detrás del sistema final
+                   (ambos quedan en la línea de su sistema si hay por_linea)
 
     Sin argumentos opcionales devuelve el código sin modificar.
 
@@ -1080,6 +1102,10 @@ def desarrollo(objeto, por_linea=None, compacto=False, pasos=None, omitidos='tra
     1
     >>> desarrollo(ElimGJ(A), resalta={'blue': [(1,None)], -1: {'red': [(3,3)]}}).count('color')
     19
+    >>> desarrollo(ElimGJ(A), antes='A=', despues='=R') == 'A=' + ElimGJ(A).tex + '=R'
+    True
+    >>> desarrollo(ElimGJ(A), ceros={-1: False}) == ElimGJ(A).tex[:-len(latex(I(3)))] + latex(I(3), ceros=False)
+    True
     """
     tex    = objeto if isinstance(objeto, str) else objeto.tex
     trozos = tex.trozos if isinstance(tex, TexDesarrollo) else trozos_del_desarrollo(tex)
@@ -1087,7 +1113,8 @@ def desarrollo(objeto, por_linea=None, compacto=False, pasos=None, omitidos='tra
 
     if ceros is not True or resalta:
         comunes, propios = resalta_por_sistema(resalta, len(sistemas))
-        sistemas = [retoca_tex(s, ceros, {**comunes, **propios.get(k, {})}, ceros_en_vectores=False)
+        ceros_de = ceros_por_sistema(ceros, len(sistemas))
+        sistemas = [retoca_tex(s, ceros_de[k], {**comunes, **propios.get(k, {})}, ceros_en_vectores=False)
                     for k, s in enumerate(sistemas)]
 
     if pasos is not None:
@@ -1103,7 +1130,9 @@ def desarrollo(objeto, por_linea=None, compacto=False, pasos=None, omitidos='tra
                     for p, q in zip(elegidos, elegidos[1:])]
         sistemas = [sistemas[p] for p in elegidos]
 
-    eslabones = [sistemas[0]] + [f + s for f, s in zip(flechas, sistemas[1:])]
+    eslabones     = [sistemas[0]] + [f + s for f, s in zip(flechas, sistemas[1:])]
+    eslabones[0]  = antes + eslabones[0]
+    eslabones[-1] = eslabones[-1] + despues
 
     if por_linea is not None and por_linea < 1:
         raise ValueError('por_linea debe ser un entero positivo')

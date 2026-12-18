@@ -61,7 +61,7 @@
 Módulo nacal: Notación Asociativa para un curso de Álgebra Lineal (NAcAL).
 """
 
-__version__ = "0.5.23"
+__version__ = "0.5.24"
 __author__  = "Marcos Bujosa"
 __name__    = "nacal"
 
@@ -2775,6 +2775,8 @@ una cadena con el código.
 | =omitidos=  | rótulo de la flecha que resume pasos omitidos: ='transformaciones'= o ='puntos'= |
 | =ceros=     | =False= o unos bloques: componentes nulas de las matrices en blanco             |
 | =resalta=   | componentes que se resaltan (véase la Sección [[#ceros-y-resaltado]])            |
+| =antes=     | código \LaTeX{} que se escribe delante del sistema inicial                      |
+| =despues=   | código \LaTeX{} que se escribe detrás del sistema final                         |
 
 Sin argumentos devuelve el atributo =tex= sin modificar. Por ejemplo,
 en un documento con PythonTeX:
@@ -2796,6 +2798,12 @@ inverso, pues las transformaciones por la izquierda se componen hacia
 la izquierda). Si son demasiadas, con ~omitidos='puntos'~ el rótulo se
 reduce a unos puntos suspensivos. Los pasos se numeran desde 1 y los índices negativos
 cuentan desde el final (=-1= es el último paso, que siempre se muestra).
+
+Los argumentos =antes= y =despues= (desde la versión 0.5.24) sirven para decir qué son la matriz
+inicial y la final, por ejemplo con ~antes=r'\Mat{A}='~ o con una matriz esquemática por bloques.
+El código se copia tal cual, y con =por_linea= cada uno queda en la línea de su matriz: =antes=
+solo desplaza la primera línea, y las demás siguen comenzando por su flecha. (Si se escribieran
+fuera, junto al entorno =aligned=, quedarían centrados a media altura de todo el desarrollo).
 
 La recomposición requiere separar el código en sus eslabones: los
 sistemas y las flechas que los unen. Las flechas del desarrollo son las
@@ -2856,7 +2864,7 @@ def flecha_resumen(flechas):
 #+name: Recomposición de un desarrollo
 #+BEGIN_SRC python
 def desarrollo(objeto, por_linea=None, compacto=False, pasos=None, omitidos='transformaciones',
-               ceros=True, resalta=None):
+               ceros=True, resalta=None, antes='', despues=''):
     """Código LaTeX de un proceso de eliminación con otra presentación
 
     Parámetros:
@@ -2875,12 +2883,17 @@ def desarrollo(objeto, por_linea=None, compacto=False, pasos=None, omitidos='tra
                    puntos suspensivos
         ceros:     si es False, en las matrices se dejan en blanco las
                    componentes nulas; si es un bloque o una lista de
-                   bloques, solo en ellos (véase retoca_tex)
+                   bloques, solo en ellos (véase retoca_tex). Si es un
+                   diccionario {k: valor}, cada valor se aplica solo al
+                   sistema número k (los demás se escriben con sus ceros)
         resalta:   diccionario {macro o color: posiciones} con las
                    componentes que se resaltan en todos los sistemas
                    (véase retoca_tex). Si una clave es un número k, su
                    valor es el diccionario del sistema número k (el
                    inicial es el 0; los negativos cuentan desde el final)
+        antes:     código LaTeX que se escribe delante del sistema inicial
+        despues:   código LaTeX que se escribe detrás del sistema final
+                   (ambos quedan en la línea de su sistema si hay por_linea)
 
     Sin argumentos opcionales devuelve el código sin modificar.
 
@@ -2896,6 +2909,10 @@ def desarrollo(objeto, por_linea=None, compacto=False, pasos=None, omitidos='tra
     1
     >>> desarrollo(ElimGJ(A), resalta={'blue': [(1,None)], -1: {'red': [(3,3)]}}).count('color')
     19
+    >>> desarrollo(ElimGJ(A), antes='A=', despues='=R') == 'A=' + ElimGJ(A).tex + '=R'
+    True
+    >>> desarrollo(ElimGJ(A), ceros={-1: False}) == ElimGJ(A).tex[:-len(latex(I(3)))] + latex(I(3), ceros=False)
+    True
     """
     tex    = objeto if isinstance(objeto, str) else objeto.tex
     trozos = tex.trozos if isinstance(tex, TexDesarrollo) else trozos_del_desarrollo(tex)
@@ -2903,7 +2920,8 @@ def desarrollo(objeto, por_linea=None, compacto=False, pasos=None, omitidos='tra
 
     if ceros is not True or resalta:
         comunes, propios = resalta_por_sistema(resalta, len(sistemas))
-        sistemas = [retoca_tex(s, ceros, {**comunes, **propios.get(k, {})}, ceros_en_vectores=False)
+        ceros_de = ceros_por_sistema(ceros, len(sistemas))
+        sistemas = [retoca_tex(s, ceros_de[k], {**comunes, **propios.get(k, {})}, ceros_en_vectores=False)
                     for k, s in enumerate(sistemas)]
 
     if pasos is not None:
@@ -2919,7 +2937,9 @@ def desarrollo(objeto, por_linea=None, compacto=False, pasos=None, omitidos='tra
                     for p, q in zip(elegidos, elegidos[1:])]
         sistemas = [sistemas[p] for p in elegidos]
 
-    eslabones = [sistemas[0]] + [f + s for f, s in zip(flechas, sistemas[1:])]
+    eslabones     = [sistemas[0]] + [f + s for f, s in zip(flechas, sistemas[1:])]
+    eslabones[0]  = antes + eslabones[0]
+    eslabones[-1] = eslabones[-1] + despues
 
     if por_linea is not None and por_linea < 1:
         raise ValueError('por_linea debe ser un entero positivo')
@@ -2978,6 +2998,14 @@ desarrollo. No afectan a ningún cálculo: retocan el código \LaTeX{} ya escrit
     una fila y una columna resaltadas), se le aplica la primera clave del diccionario que la
     incluye.
 
+En ~desarrollo~ el argumento ~ceros~ puede ser además (desde la versión 0.5.24) un diccionario
+cuyas claves son números de sistemas de la cadena (el inicial es el 0, y los negativos cuentan
+desde el final) y cuyos valores son los anteriores: ~ceros={0: (2,None), -1: (1,None)}~ quita los
+ceros de la franja inferior de la primera matriz y de la franja superior de la última, y deja las
+demás como están. Es útil cuando la identidad cambia de sitio, como al pasar de
+$\left[\begin{smallmatrix}\Mat{A}\\ \Mat{I}\end{smallmatrix}\right]$ a
+$\left[\begin{smallmatrix}\Mat{I}\\ \Mat{A}^{-1}\end{smallmatrix}\right]$.
+
 En ~desarrollo~ lo indicado en ~resalta~ se aplica a todos los sistemas de la cadena, y así se
 sigue una posición a lo largo de todo el proceso. Para resaltar algo solo en uno de ellos se usa
 como clave su número (el sistema inicial es el 0, y los negativos cuentan desde el final) y como
@@ -3008,6 +3036,20 @@ print(displaymath( desarrollo( Homogenea(Matrix([[1,0,2],[0,1,3]])), ceros=(2,No
 
 #+RESULTS:
 $$\left[ \begin{array}{ccc}1&0&2\\0&1&3\\ \hline 1&&\\&1&\\&&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-2\right)\mathbf{1}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}1&0&0\\0&1&3\\ \hline 1&&-2\\&1&\\&&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-3\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}1&0&0\\0&1&0\\ \hline 1&&-2\\&1&-3\\&&1\\ \end{array} \right]$$
+
+Por último, la inversa de una matriz con la identidad sin ceros allí donde está (abajo al
+principio y arriba al final) y con un rótulo delante y otro detrás:
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+MQ = Matrix([[1,2,0],[0,1,1],[0,0,1]])
+RQ = ElimGJ( MQ.apila(I(3), 1) )
+print(displaymath( desarrollo( RQ, por_linea=2, ceros={0: (2,None), -1: (1,None)},
+                               antes=r'\begin{bmatrix}\Mat{A}\\ \Mat{I}\end{bmatrix}=',
+                               despues=r'=\begin{bmatrix}\Mat{I}\\ \Mat{A}^{-1}\end{bmatrix}' ) ))
+#+END_SRC
+
+#+RESULTS:
+$$\begin{aligned}{}&\begin{bmatrix}\Mat{A}\\ \Mat{I}\end{bmatrix}=\left[ \begin{array}{ccc}1&2&0\\0&1&1\\0&0&1\\ \hline 1&&\\&1&\\&&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-2\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}1&0&0\\0&1&1\\0&0&1\\ \hline 1&-2&0\\0&1&0\\0&0&1\\ \end{array} \right]\\[1ex]&\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}1&&\\&1&\\&&1\\ \hline 1&-2&2\\0&1&-1\\0&0&1\\ \end{array} \right]=\begin{bmatrix}\Mat{I}\\ \Mat{A}^{-1}\end{bmatrix}\end{aligned}$$
 
 El código se recorre llevando la cuenta de las llaves abiertas y de los entornos anidados, de
 manera que solo se separan las componentes del sistema exterior (un =&= o un salto de fila que
@@ -3129,6 +3171,23 @@ def bloques_sin_ceros(ceros):
                     and all(x is None or es_indice(x) for x in b)) for b in bloques)):
         raise ValueError(texto_de_salida('ceros_no_valido'))
     return bloques
+
+def ceros_por_sistema(ceros, numero_de_sistemas):
+    """Lista con el valor del argumento ceros que corresponde a cada
+    sistema de un desarrollo: el mismo para todos o, si ceros es un
+    diccionario {número de sistema: valor}, el indicado para cada uno
+    (y True, que es escribir los ceros, para los demás)"""
+    if not isinstance(ceros, dict):
+        return [ceros]*numero_de_sistemas
+    valores = [True]*numero_de_sistemas
+    for k, valor in ceros.items():
+        if not isinstance(k, int) or isinstance(k, bool):
+            raise ValueError(texto_de_salida('ceros_no_valido'))
+        if not -numero_de_sistemas <= k < numero_de_sistemas:
+            raise ValueError('El desarrollo solo tiene ' + str(numero_de_sistemas - 1) + ' pasos')
+        bloques_sin_ceros(valor)                       # comprueba el valor
+        valores[k % numero_de_sistemas] = valor
+    return valores
 
 def retoca_tex(tex, ceros=True, resalta=None, ceros_en_vectores=True):
     """Retoca las componentes en el código LaTeX de un sistema
@@ -9776,7 +9835,7 @@ matriz identidad =I= oculta la unidad imaginaria de Sympy, que sigue disponible 
 No se exportan (aunque siguen disponibles escribiendo, por ejemplo, ~nacal.nacal.es_ristra~) el
 módulo =io= ni los siguientes nombres de uso interno: =NumberTypes=, =RistraTypes=,
 =CreaLista=, =es_ristra=, =es_ristra_de_numeros=, =es_funcion_racional=, =elementoPivote=,
-=elementoAntiPivote=, =fin_del_argumento=, =trozos_del_desarrollo=, =flecha_resumen=, =componentes_del_tex=, =posiciones_resaltadas=, =bloques_sin_ceros=, =resalta_por_sistema=, =retoca_tex=, =TexDesarrollo=, =texYpasos=,
+=elementoAntiPivote=, =fin_del_argumento=, =trozos_del_desarrollo=, =flecha_resumen=, =componentes_del_tex=, =posiciones_resaltadas=, =bloques_sin_ceros=, =ceros_por_sistema=, =resalta_por_sistema=, =retoca_tex=, =TexDesarrollo=, =texYpasos=,
 =no_conmuta=, =SimboloMatriz=, =SimboloVector=, =TEX_DE_BLOQUES=, =es_bloque_vector=, =escritura_de_los_bloques=,
 =TEXTOS_DE_SALIDA=, =idioma_en_uso=, =texto_de_salida=, =error_de_producto=, =error_de_indice=, =fracciones_en_uso= y =salto_de_fila=.
 
@@ -10085,7 +10144,7 @@ TEXTOS_DE_SALIDA = {
             'grupo_no_positivo': 'El tamaño de los grupos tiene que ser un entero positivo',
             'resalta_no_valido': 'resalta tiene que ser un diccionario {macro o color: posiciones}; cada posición es (fila, columna), (fila, None), (None, columna) o, en un vector, un índice',
             'eliminacion_no_conmutativa': 'La eliminación automática no admite símbolos que no conmutan (matrices por bloques), porque no se sabe qué bloques tienen inversa. Indique los pasos con aplicaPasos',
-            'ceros_no_valido': 'ceros tiene que ser True, False, un bloque o una lista de bloques; cada bloque es (franja de filas, franja de columnas), (franja de filas, None) o (None, franja de columnas)',
+            'ceros_no_valido': 'ceros tiene que ser True, False, un bloque o una lista de bloques; cada bloque es (franja de filas, franja de columnas), (franja de filas, None) o (None, franja de columnas). En desarrollo puede ser además un diccionario {número de sistema: valor}',
             'posicion_de_vector': 'En una matriz cada posición tiene que ser (fila, columna): un índice suelto solo vale en un vector',
             'pasos_por_los_dos_lados': 'Hay pasos por la izquierda: agrupe solo la lista de pasos por la derecha',
             'no_cuadrada':    'La matriz no es cuadrada: tiene {} y {}',
@@ -10133,7 +10192,7 @@ TEXTOS_DE_SALIDA = {
             'grupo_no_positivo': 'The size of the groups must be a positive integer',
             'resalta_no_valido': 'resalta must be a dictionary {macro or colour: positions}; each position is (row, column), (row, None), (None, column) or, in a vector, an index',
             'eliminacion_no_conmutativa': 'Automatic elimination does not accept non-commutative symbols (block matrices), because it is not known which blocks are invertible. Give the steps with aplicaPasos',
-            'ceros_no_valido': 'ceros must be True, False, a block or a list of blocks; each block is (band of rows, band of columns), (band of rows, None) or (None, band of columns)',
+            'ceros_no_valido': 'ceros must be True, False, a block or a list of blocks; each block is (band of rows, band of columns), (band of rows, None) or (None, band of columns). In desarrollo it can also be a dictionary {number of the system: value}',
             'posicion_de_vector': 'In a matrix each position must be (row, column): a single index is only valid in a vector',
             'pasos_por_los_dos_lados': 'There are steps on the left: group only the list of steps on the right',
             'no_cuadrada':    'The matrix is not square: it has {} and {}',
