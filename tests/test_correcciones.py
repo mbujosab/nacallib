@@ -1341,3 +1341,54 @@ def test_ecuaciones_parametricas_con_palabras():
         idioma('es')
     # la representación de los objetos no cambia
     assert E.latex() == E.EcParametricas() + '\\; = \\;' + E.EcCartesianas()
+
+# --- letras del vector y del vector de parámetros en las ecuaciones de un conjunto (0.5.27)
+
+def test_letra_del_vector_en_las_ecuaciones():
+    from nacal.nacal import letra_en_negrita
+    S = Sistema([Vector([0, 1, 0]), Vector([2, 1, 3])])
+    E = EAfin(S, Vector([1, 1, 1]))
+    v, p, x, t = (r'\boldsymbol{' + c + '}' for c in 'vpxt')
+    # sin los argumentos, o con None, las letras de siempre
+    assert E.EcParametricas(vector=None, vector_parametros=None) == E.EcParametricas()
+    assert E.EcCartesianas(vector=None) == E.EcCartesianas()
+    assert E.EcParametricas().count(v) == 2 and E.EcParametricas().count(p) == 2 and E.EcCartesianas().count(v) == 2
+    # un nombre se escribe en negrita y sustituye a la letra en todos los sitios
+    assert E.EcParametricas(vector='x') == E.EcParametricas().replace(v, x)
+    assert E.EcParametricas(vector_parametros='t') == E.EcParametricas().replace(p, t)
+    assert E.EcParametricas(vector='x', vector_parametros='t') == E.EcParametricas().replace(v, x).replace(p, t)
+    assert E.EcCartesianas(vector='x') == E.EcCartesianas().replace(v, x)
+    assert E.EcParametricas(vector=sympy.Symbol('x')) == E.EcParametricas(vector='x')
+    # con las otras escrituras
+    assert E.EcParametricas(parametros='a b', vector='x') == E.EcParametricas(parametros='a b').replace(v, x)
+    assert E.EcParametricas(palabras=True, vector='x', vector_parametros='t') == \
+        E.EcParametricas(palabras=True).replace(v, x).replace(p, t)
+    # con parametros no hay vector de parámetros: su letra no se usa
+    assert E.EcParametricas(parametros='a b', vector_parametros='t') == E.EcParametricas(parametros='a b')
+    # el código LaTeX (con barra invertida) se copia tal cual
+    assert E.EcParametricas(vector=r'\Vect{x}', vector_parametros=r'\Vect{t}') == \
+        E.EcParametricas().replace(v, r'\Vect{x}').replace(p, r'\Vect{t}')
+    assert E.EcCartesianas(vector=r'\Vect{x}') == E.EcCartesianas().replace(v, r'\Vect{x}')
+    # en un subespacio, igual
+    A = SubEspacio(S)
+    assert A.EcParametricas(vector='x', vector_parametros='t') == A.EcParametricas().replace(v, x).replace(p, t)
+    assert A.EcCartesianas(vector='x') == A.EcCartesianas().replace(v, x)
+    # la función auxiliar
+    assert letra_en_negrita(None, 'd') == 'd' and letra_en_negrita('x', 'd') == x
+    assert letra_en_negrita('X', 'd', True) == r'\pmb{\mathsf{X}}' and letra_en_negrita(r'\Mat{X}', 'd', True) == r'\Mat{X}'
+    # la representación de los objetos no cambia
+    assert E.latex() == E.EcParametricas() + '\\; = \\;' + E.EcCartesianas()
+
+def test_letra_de_la_matriz_y_del_vector_de_SEL():
+    A, B = Matrix([[1, 0], [0, 1]]), Matrix([[0, 1], [1, 0]])
+    M = SubEspacio(Sistema([A, B]))
+    X = r'\pmb{\mathsf{X}}'
+    assert M.EcParametricas(vector='X') == M.EcParametricas().replace(r'\pmb{\mathsf{M}}', X).replace(r'\mathsf{\pmb{M}}', X)
+    assert M.EcParametricas(parametros='a b', vector='X').count(X) == 2
+    assert M.EcCartesianas(vector='X') == M.EcCartesianas().replace(r'\mathsf{\pmb{M}}', X)
+    assert 'vec(' + X + ')=' in M.EcCartesianas(vector='X')
+    s = SEL(Matrix([[1, 2], [2, 4]]), Vector([1, 2]))
+    assert s.EcCombinacion(vector=None) == s.EcCombinacion()
+    assert s.EcCombinacion(vector='x') == s.EcCombinacion().replace(r'\boldsymbol{v}', r'\boldsymbol{x}')
+    assert s.EcCombinacion().count(r'\boldsymbol{v}') == 2
+    assert s.eafin.EcParametricas(vector='x', vector_parametros='t').count(r'\boldsymbol{x}') == 2

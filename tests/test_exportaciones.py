@@ -13,7 +13,7 @@ INTERNOS = {
     'TexDesarrollo', 'texYpasos',
     'fracciones_en_uso', 'salto_de_fila',
     'no_conmuta', 'SimboloMatriz', 'SimboloMatrizInvertible', 'SimboloVector', 'bloques_invertibles',
-    'tiene_inversa', 'TEX_DE_BLOQUES', 'es_bloque_vector',
+    'tiene_inversa', 'TEX_DE_BLOQUES', 'es_bloque_vector', 'letra_en_negrita',
     'escritura_de_los_bloques',
     'componentes_del_tex', 'bloques_sin_ceros', 'ceros_por_sistema', 'posiciones_resaltadas', 'resalta_por_sistema', 'retoca_tex',
 }

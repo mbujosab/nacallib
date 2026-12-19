@@ -3825,23 +3825,44 @@ class SubEspacio:
         """Construye la representación para el entorno Jupyter Notebook"""
         return html(self.latex())
     
-    def EcParametricas(self, d=0, parametros=None, palabras=False):
+    def EcParametricas(self, d=0, parametros=None, palabras=False, vector=None, vector_parametros=None):
         """Representación paramétrica del SubEspacio
     
         Los argumentos son los de EcParametricas de EAfin.
         """
-        return EAfin(self.sgen, self.vector_nulo()).EcParametricas(d, parametros, palabras)
+        return EAfin(self.sgen, self.vector_nulo()).EcParametricas(d, parametros, palabras, vector, vector_parametros)
     
-    def EcCartesianas(self, d=0):
-        """Representación cartesiana del SubEspacio"""
-        if d: display(Math(self.EcCartesianas()))
-        return EAfin(self.sgen, self.vector_nulo()).EcCartesianas()
+    def EcCartesianas(self, d=0, vector=None):
+        """Representación cartesiana del SubEspacio
+    
+        Los argumentos son los de EcCartesianas de EAfin.
+        """
+        return EAfin(self.sgen, self.vector_nulo()).EcCartesianas(d, vector)
         
     def latex(self):
         """ Construye el comando LaTeX para un SubEspacio de Rn"""
         return EAfin(self.sgen, self.vector_nulo()).latex()       
     
 
+
+def letra_en_negrita(nombre, por_defecto, matriz=False):
+    r"""Código LaTeX de la letra de un vector en las ecuaciones de un conjunto
+
+    Si nombre es None es el código por_defecto. Un nombre sin barra
+    invertida, como 'x', se escribe en negrita (como una matriz si
+    matriz es cierto); si contiene una barra invertida, como
+    r'\Vect{x}', se deja tal cual.
+
+    >>> letra_en_negrita('x', '')
+    '\\boldsymbol{x}'
+    """
+    if nombre is None:
+        return por_defecto
+    if not isinstance(nombre, str):
+        nombre = latex(nombre)
+    if '\\' in nombre:
+        return nombre
+    return (r'\pmb{\mathsf{' if matriz else r'\boldsymbol{') + nombre + ('}}' if matriz else '}')
 
 class EAfin:
     
@@ -3999,7 +4020,7 @@ class EAfin:
         """Construye la representación para el entorno Jupyter Notebook"""
         return html(self.latex())
     
-    def EcParametricas(self, d=0, parametros=None, palabras=False):
+    def EcParametricas(self, d=0, parametros=None, palabras=False, vector=None, vector_parametros=None):
         r"""Representación paramétrica de EAfin
     
         Parámetros:
@@ -4019,6 +4040,13 @@ class EAfin:
             palabras (bool): si es cierto, en lugar del cuantificador se
                 escribe «existe ... tal que» (o «existen ... tales que»)
                 en el idioma en uso
+            vector: letra del elemento del conjunto, en lugar de v (o de M
+                si son matrices). Un nombre como 'x' se escribe en negrita;
+                si contiene una barra invertida, como r'\Vect{x}', se
+                escribe tal cual
+            vector_parametros: letra del vector de parámetros, en lugar de
+                p, con el mismo criterio (solo se usa si no se indica
+                parametros)
     
         Ejemplo:
         >>> E = EAfin( Sistema([Vector([1, 0]), ]), Vector([0, 2]) )
@@ -4037,19 +4065,20 @@ class EAfin:
         # (las dos maneras de escribir la M son las de las versiones
         # anteriores; se conservan para no cambiar el código LaTeX generado)
         if isinstance(self.S.Rn,int):
-            elemento = igualado = r'\boldsymbol{v}'
+            elemento = igualado = letra_en_negrita(vector, r'\boldsymbol{v}')
             espacio  = r'\mathbb{R}^' + latex(self.S.Rn)
         else:
-            elemento = r'\pmb{\mathsf{M}}'
-            igualado = r'\mathsf{\pmb{M}}'
+            elemento = letra_en_negrita(vector, r'\pmb{\mathsf{M}}', True)
+            igualado = letra_en_negrita(vector, r'\mathsf{\pmb{M}}', True)
             espacio  = r'\mathbb{R}^{' + latex(self.S.Rn[0]) + r'\times' + latex(self.S.Rn[1]) + '}'
     
         punto = [latex(self.v)] if (self.v != 0*self.v) else []
     
         if parametros is None or parametros is False:
             generadores = Matrix(self.S.sgen) if isinstance(self.S.Rn,int) else self.S.sgen
-            cuantificador = existe(r'\boldsymbol{p}\in\mathbb{R}^' + latex(max(self.S.dim,1)), False)
-            sumandos = punto + [latex(generadores) + r'\boldsymbol{p}']
+            p = letra_en_negrita(vector_parametros, r'\boldsymbol{p}')
+            cuantificador = existe(p + r'\in\mathbb{R}^' + latex(max(self.S.dim,1)), False)
+            sumandos = punto + [latex(generadores) + p]
         else:
             k = self.S.dim
             if parametros is True:
@@ -4074,26 +4103,35 @@ class EAfin:
         if d: display(Math(tex))
         return tex
     
-    def EcCartesianas(self, d=0):
-        """Representación cartesiana de EAfin"""
-        if d: display(Math(self.EcCartesianas()))
+    def EcCartesianas(self, d=0, vector=None):
+        """Representación cartesiana de EAfin
+    
+        Parámetros:
+            d (bool): si es cierto se muestra además en Jupyter
+            vector: letra del elemento del conjunto, en lugar de v (o de M
+                si son matrices), como en EcParametricas
+        """
         if isinstance(self.S.Rn,int):
-            return r'\left\{ \boldsymbol{v}\in\mathbb{R}^' \
+            x   = letra_en_negrita(vector, r'\boldsymbol{v}')
+            tex = r'\left\{ ' + x + r'\in\mathbb{R}^' \
                 + latex(self.S.Rn) \
                 + r'\ \left|\ ' \
                 + latex(self.S.cart) \
-                + r'\boldsymbol{v}=' \
+                + x + '=' \
                 + latex(self.S.cart*self.v) \
-                + r'\right.\right\}' 
+                + r'\right.\right\}'
         else:
-            return r'\left\{ \mathsf{\pmb{M}}\in\mathbb{R}^{' \
+            x   = letra_en_negrita(vector, r'\mathsf{\pmb{M}}', True)
+            tex = r'\left\{ ' + x + r'\in\mathbb{R}^{' \
                 + latex(self.S.Rn[0]) + r'\times' + latex(self.S.Rn[1]) + '}' \
                 + r'\ \left|\ ' \
                 + latex(self.S.cart) \
-                + r'vec(\mathsf{\pmb{M}})=' \
+                + 'vec(' + x + ')=' \
                 + latex(self.S.cart*self.v.vec()) \
-                + r'\right.\right\}' 
-        
+                + r'\right.\right\}'
+        if d: display(Math(tex))
+        return tex
+    
     def latex(self):
         """ Construye el comando LaTeX para un EAfin de Rn"""
         if self.S.sgen.es_nulo():
@@ -4438,10 +4476,15 @@ class SEL:
         """Construye la representación para el entorno Jupyter Notebook"""
         return html(self.latex())
     
-    def EcCombinacion(self):
-        """Conjunto de soluciones descrito mediante la ecuación que se resuelve"""
-        return r'\left\{ \boldsymbol{v}\in\mathbb{R}^' + latex(self.sistema.n) \
-            + r'\ \left|\ ' + latex(self.sistema) + r'\boldsymbol{v}=' + latex(self.b) \
+    def EcCombinacion(self, vector=None):
+        """Conjunto de soluciones descrito mediante la ecuación que se resuelve
+    
+        Con vector se elige la letra del elemento del conjunto, en lugar
+        de v, como en EcParametricas de EAfin.
+        """
+        x = letra_en_negrita(vector, r'\boldsymbol{v}')
+        return r'\left\{ ' + x + r'\in\mathbb{R}^' + latex(self.sistema.n) \
+            + r'\ \left|\ ' + latex(self.sistema) + x + '=' + latex(self.b) \
             + r'\right.\right\}'
     
     def latex(self):

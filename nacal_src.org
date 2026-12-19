@@ -61,7 +61,7 @@
 Módulo nacal: Notación Asociativa para un curso de Álgebra Lineal (NAcAL).
 """
 
-__version__ = "0.5.26"
+__version__ = "0.5.27"
 __author__  = "Marcos Bujosa"
 __name__    = "nacal"
 
@@ -7635,7 +7635,7 @@ a la izquierda y las cartesianas a la derecha. Los métodos ~span~ y
 | =A & B=               | intersección                                                 |
 | =~A=                  | complemento ortogonal (el mayor subespacio perpendicular)    |
 | =A.EcParametricas()=  | código \LaTeX{} de las ecuaciones paramétricas ([[Ecuaciones paramétricas con un parámetro por vector][argumentos]]) |
-| =A.EcCartesianas()=   | código \LaTeX{} de las ecuaciones cartesianas                |
+| =A.EcCartesianas()=   | código \LaTeX{} de las ecuaciones cartesianas ([[Ecuaciones paramétricas con un parámetro por vector][argumento]]) |
 
 *** Ejemplos de subespacios
 
@@ -7812,11 +7812,36 @@ print(displaymath( A.EcParametricas(parametros=True, palabras=True) ))
 #+RESULTS:
 $$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \text{existen}\ p_{1},p_{2}\in\mathbb{R}\ \text{tales que}\ \boldsymbol{v}= p_{1}\begin{pmatrix}0\\ 1\\ 0\end{pmatrix}+p_{2}\begin{pmatrix}2\\ 1\\ 3\end{pmatrix}\right. \right\}$$
 
-Estos dos argumentos son los mismos en el método ~EcParametricas~ de
+Desde la versión 0.5.27 se pueden elegir también las letras de los
+vectores, para que coincidan con las del problema en el que se usan.
+El argumento =vector= indica la letra del elemento del conjunto (en
+lugar de \(\boldsymbol{v}\)) y =vector_parametros= la del vector de
+parámetros (en lugar de \(\boldsymbol{p}\)). Un nombre como ='x'= se
+escribe en negrita; si contiene una barra invertida, como
+=r'\Vect{x}'=, se escribe tal cual:
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(displaymath( A.EcParametricas(vector='x', vector_parametros='t') ))
+#+END_SRC
+
+#+RESULTS:
+$$\left\{ \boldsymbol{x}\in\mathbb{R}^3\ \left|\ \exists\boldsymbol{t}\in\mathbb{R}^2,\; \boldsymbol{x}= \left[ \begin{array}{cc}0&2\\1&1\\0&3\\ \end{array} \right]\boldsymbol{t}\right. \right\}$$
+
+El argumento =vector= vale con cualquiera de las escrituras anteriores,
+y también en ~EcCartesianas~ y en el método ~EcCombinacion~ de ~SEL~:
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(displaymath( A.EcParametricas(parametros='a b', vector='x') + '=' + A.EcCartesianas(vector='x') ))
+#+END_SRC
+
+#+RESULTS:
+$$\left\{ \boldsymbol{x}\in\mathbb{R}^3\ \left|\ \exists a,b\in\mathbb{R},\; \boldsymbol{x}= a\begin{pmatrix}0\\ 1\\ 0\end{pmatrix}+b\begin{pmatrix}2\\ 1\\ 3\end{pmatrix}\right. \right\}=\left\{ \boldsymbol{x}\in\mathbb{R}^3\ \left|\ \left[ \begin{array}{ccc}-3&0&2\\ \end{array} \right]\boldsymbol{x}=\begin{pmatrix}0,\end{pmatrix}\right.\right\}$$
+
+Todos estos argumentos son los mismos en el método ~EcParametricas~ de
 un espacio afín (~EAfin~). La representación de un subespacio, de un
 espacio afín o del conjunto de soluciones de un sistema de ecuaciones
-no cambia: usa siempre la escritura con la matriz y el vector
-\(\boldsymbol{p}\).
+no cambia: usa siempre la escritura con la matriz, el vector
+\(\boldsymbol{p}\) y la letra \(\boldsymbol{v}\).
 
 
 *** Implementación de ~SubEspacio~
@@ -8062,17 +8087,19 @@ def _repr_html_(self):
     """Construye la representación para el entorno Jupyter Notebook"""
     return html(self.latex())
 
-def EcParametricas(self, d=0, parametros=None, palabras=False):
+def EcParametricas(self, d=0, parametros=None, palabras=False, vector=None, vector_parametros=None):
     """Representación paramétrica del SubEspacio
 
     Los argumentos son los de EcParametricas de EAfin.
     """
-    return EAfin(self.sgen, self.vector_nulo()).EcParametricas(d, parametros, palabras)
+    return EAfin(self.sgen, self.vector_nulo()).EcParametricas(d, parametros, palabras, vector, vector_parametros)
 
-def EcCartesianas(self, d=0):
-    """Representación cartesiana del SubEspacio"""
-    if d: display(Math(self.EcCartesianas()))
-    return EAfin(self.sgen, self.vector_nulo()).EcCartesianas()
+def EcCartesianas(self, d=0, vector=None):
+    """Representación cartesiana del SubEspacio
+
+    Los argumentos son los de EcCartesianas de EAfin.
+    """
+    return EAfin(self.sgen, self.vector_nulo()).EcCartesianas(d, vector)
     
 def latex(self):
     """ Construye el comando LaTeX para un SubEspacio de Rn"""
@@ -8128,7 +8155,7 @@ un tercer argumento no nulo: =EAfin(S, v, 1)=.
 | =E & F=               | intersección (con otro espacio afín o con un subespacio)           |
 | =~E=                  | complemento ortogonal del subespacio =E.S=                         |
 | =E.EcParametricas()=  | código \LaTeX{} de las ecuaciones paramétricas ([[Ecuaciones paramétricas con un parámetro por vector][argumentos]]) |
-| =E.EcCartesianas()=   | código \LaTeX{} de las ecuaciones cartesianas                      |
+| =E.EcCartesianas()=   | código \LaTeX{} de las ecuaciones cartesianas ([[Ecuaciones paramétricas con un parámetro por vector][argumento]]) |
 | =E.en_funcion_de(l)=  | el mismo espacio afín, en función de las variables de la lista =l=  |
 
 *** Ejemplos de espacios afines
@@ -8487,6 +8514,36 @@ tanto tampoco cuantificador). En ambos casos se indica que los
 parámetros existen: con el cuantificador \(\exists\) o, si =palabras=
 es cierto, con las palabras correspondientes del idioma en uso.
 
+Las letras del elemento del conjunto (\(\boldsymbol{v}\), o
+\(\pmb{\mathsf{M}}\) si es una matriz) y del vector de parámetros
+(\(\boldsymbol{p}\)) se pueden cambiar con los argumentos =vector= y
+=vector_parametros=. La función auxiliar ~letra_en_negrita~ escribe en
+negrita el nombre indicado, salvo que ya sea código \LaTeX{} (que
+contenga una barra invertida); la usan también ~EcCartesianas~ y el
+método ~EcCombinacion~ de ~SEL~.
+
+#+name: Letra de un vector en las ecuaciones de un conjunto
+#+BEGIN_SRC python
+def letra_en_negrita(nombre, por_defecto, matriz=False):
+    r"""Código LaTeX de la letra de un vector en las ecuaciones de un conjunto
+
+    Si nombre es None es el código por_defecto. Un nombre sin barra
+    invertida, como 'x', se escribe en negrita (como una matriz si
+    matriz es cierto); si contiene una barra invertida, como
+    r'\Vect{x}', se deja tal cual.
+
+    >>> letra_en_negrita('x', '')
+    '\\boldsymbol{x}'
+    """
+    if nombre is None:
+        return por_defecto
+    if not isinstance(nombre, str):
+        nombre = latex(nombre)
+    if '\\' in nombre:
+        return nombre
+    return (r'\pmb{\mathsf{' if matriz else r'\boldsymbol{') + nombre + ('}}' if matriz else '}')
+#+END_SRC
+
 #+name: Métodos de representación de la clase ~EAfin~
 #+BEGIN_SRC python
 
@@ -8499,7 +8556,7 @@ def _repr_html_(self):
     """Construye la representación para el entorno Jupyter Notebook"""
     return html(self.latex())
 
-def EcParametricas(self, d=0, parametros=None, palabras=False):
+def EcParametricas(self, d=0, parametros=None, palabras=False, vector=None, vector_parametros=None):
     r"""Representación paramétrica de EAfin
 
     Parámetros:
@@ -8519,6 +8576,13 @@ def EcParametricas(self, d=0, parametros=None, palabras=False):
         palabras (bool): si es cierto, en lugar del cuantificador se
             escribe «existe ... tal que» (o «existen ... tales que»)
             en el idioma en uso
+        vector: letra del elemento del conjunto, en lugar de v (o de M
+            si son matrices). Un nombre como 'x' se escribe en negrita;
+            si contiene una barra invertida, como r'\Vect{x}', se
+            escribe tal cual
+        vector_parametros: letra del vector de parámetros, en lugar de
+            p, con el mismo criterio (solo se usa si no se indica
+            parametros)
 
     Ejemplo:
     >>> E = EAfin( Sistema([Vector([1, 0]), ]), Vector([0, 2]) )
@@ -8537,19 +8601,20 @@ def EcParametricas(self, d=0, parametros=None, palabras=False):
     # (las dos maneras de escribir la M son las de las versiones
     # anteriores; se conservan para no cambiar el código LaTeX generado)
     if isinstance(self.S.Rn,int):
-        elemento = igualado = r'\boldsymbol{v}'
+        elemento = igualado = letra_en_negrita(vector, r'\boldsymbol{v}')
         espacio  = r'\mathbb{R}^' + latex(self.S.Rn)
     else:
-        elemento = r'\pmb{\mathsf{M}}'
-        igualado = r'\mathsf{\pmb{M}}'
+        elemento = letra_en_negrita(vector, r'\pmb{\mathsf{M}}', True)
+        igualado = letra_en_negrita(vector, r'\mathsf{\pmb{M}}', True)
         espacio  = r'\mathbb{R}^{' + latex(self.S.Rn[0]) + r'\times' + latex(self.S.Rn[1]) + '}'
 
     punto = [latex(self.v)] if (self.v != 0*self.v) else []
 
     if parametros is None or parametros is False:
         generadores = Matrix(self.S.sgen) if isinstance(self.S.Rn,int) else self.S.sgen
-        cuantificador = existe(r'\boldsymbol{p}\in\mathbb{R}^' + latex(max(self.S.dim,1)), False)
-        sumandos = punto + [latex(generadores) + r'\boldsymbol{p}']
+        p = letra_en_negrita(vector_parametros, r'\boldsymbol{p}')
+        cuantificador = existe(p + r'\in\mathbb{R}^' + latex(max(self.S.dim,1)), False)
+        sumandos = punto + [latex(generadores) + p]
     else:
         k = self.S.dim
         if parametros is True:
@@ -8574,26 +8639,35 @@ def EcParametricas(self, d=0, parametros=None, palabras=False):
     if d: display(Math(tex))
     return tex
 
-def EcCartesianas(self, d=0):
-    """Representación cartesiana de EAfin"""
-    if d: display(Math(self.EcCartesianas()))
+def EcCartesianas(self, d=0, vector=None):
+    """Representación cartesiana de EAfin
+
+    Parámetros:
+        d (bool): si es cierto se muestra además en Jupyter
+        vector: letra del elemento del conjunto, en lugar de v (o de M
+            si son matrices), como en EcParametricas
+    """
     if isinstance(self.S.Rn,int):
-        return r'\left\{ \boldsymbol{v}\in\mathbb{R}^' \
+        x   = letra_en_negrita(vector, r'\boldsymbol{v}')
+        tex = r'\left\{ ' + x + r'\in\mathbb{R}^' \
             + latex(self.S.Rn) \
             + r'\ \left|\ ' \
             + latex(self.S.cart) \
-            + r'\boldsymbol{v}=' \
+            + x + '=' \
             + latex(self.S.cart*self.v) \
-            + r'\right.\right\}' 
+            + r'\right.\right\}'
     else:
-        return r'\left\{ \mathsf{\pmb{M}}\in\mathbb{R}^{' \
+        x   = letra_en_negrita(vector, r'\mathsf{\pmb{M}}', True)
+        tex = r'\left\{ ' + x + r'\in\mathbb{R}^{' \
             + latex(self.S.Rn[0]) + r'\times' + latex(self.S.Rn[1]) + '}' \
             + r'\ \left|\ ' \
             + latex(self.S.cart) \
-            + r'vec(\mathsf{\pmb{M}})=' \
+            + 'vec(' + x + ')=' \
             + latex(self.S.cart*self.v.vec()) \
-            + r'\right.\right\}' 
-    
+            + r'\right.\right\}'
+    if d: display(Math(tex))
+    return tex
+
 def latex(self):
     """ Construye el comando LaTeX para un EAfin de Rn"""
     if self.S.sgen.es_nulo():
@@ -8608,6 +8682,8 @@ def latex(self):
 
 #+name: Definición de la clase ~EAfin~
 #+BEGIN_SRC python :noweb no-export
+
+<<Letra de un vector en las ecuaciones de un conjunto>>
 
 class EAfin:
     <<Inicialización de la clase ~EAfin~>>
@@ -9298,10 +9374,15 @@ def _repr_html_(self):
     """Construye la representación para el entorno Jupyter Notebook"""
     return html(self.latex())
 
-def EcCombinacion(self):
-    """Conjunto de soluciones descrito mediante la ecuación que se resuelve"""
-    return r'\left\{ \boldsymbol{v}\in\mathbb{R}^' + latex(self.sistema.n) \
-        + r'\ \left|\ ' + latex(self.sistema) + r'\boldsymbol{v}=' + latex(self.b) \
+def EcCombinacion(self, vector=None):
+    """Conjunto de soluciones descrito mediante la ecuación que se resuelve
+
+    Con vector se elige la letra del elemento del conjunto, en lugar
+    de v, como en EcParametricas de EAfin.
+    """
+    x = letra_en_negrita(vector, r'\boldsymbol{v}')
+    return r'\left\{ ' + x + r'\in\mathbb{R}^' + latex(self.sistema.n) \
+        + r'\ \left|\ ' + latex(self.sistema) + x + '=' + latex(self.b) \
         + r'\right.\right\}'
 
 def latex(self):
@@ -10176,7 +10257,7 @@ módulo =io= ni los siguientes nombres de uso interno: =NumberTypes=, =RistraTyp
 =CreaLista=, =es_ristra=, =es_ristra_de_numeros=, =es_funcion_racional=, =elementoPivote=,
 =elementoAntiPivote=, =fin_del_argumento=, =trozos_del_desarrollo=, =flecha_resumen=, =componentes_del_tex=, =posiciones_resaltadas=, =bloques_sin_ceros=, =ceros_por_sistema=, =resalta_por_sistema=, =retoca_tex=, =TexDesarrollo=, =texYpasos=,
 =no_conmuta=, =SimboloMatriz=, =SimboloMatrizInvertible=, =SimboloVector=, =bloques_invertibles=, =tiene_inversa=, =TEX_DE_BLOQUES=, =es_bloque_vector=, =escritura_de_los_bloques=,
-=TEXTOS_DE_SALIDA=, =idioma_en_uso=, =texto_de_salida=, =error_de_producto=, =error_de_indice=, =fracciones_en_uso= y =salto_de_fila=.
+=TEXTOS_DE_SALIDA=, =idioma_en_uso=, =texto_de_salida=, =error_de_producto=, =error_de_indice=, =fracciones_en_uso=, =salto_de_fila= y =letra_en_negrita=.
 
 Una prueba (=tests/test_exportaciones.py=) comprueba que todo nombre nuevo del módulo está en una
 de las dos listas, de modo que al añadir una función hay que decidir si se exporta.
