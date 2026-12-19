@@ -61,7 +61,7 @@
 Módulo nacal: Notación Asociativa para un curso de Álgebra Lineal (NAcAL).
 """
 
-__version__ = "0.5.27"
+__version__ = "0.5.28"
 __author__  = "Marcos Bujosa"
 __name__    = "nacal"
 
@@ -3138,9 +3138,10 @@ def componentes_del_tex(tex):
             while cuerpo.startswith(' ', k):
                 k += 1
             if cuerpo.startswith('\\hline', k):           # marca de corte entre filas
-                k += len('\\hline')
-                while cuerpo.startswith(' ', k):
-                    k += 1
+                while cuerpo.startswith('\\hline', k):    # (sencilla o doble)
+                    k += len('\\hline')
+                    while cuerpo.startswith(' ', k):
+                        k += 1
                 prefijo, j = cuerpo[j:k], k
             i = j
         elif cuerpo.startswith('\\begin{', i):
@@ -8544,6 +8545,36 @@ def letra_en_negrita(nombre, por_defecto, matriz=False):
     return (r'\pmb{\mathsf{' if matriz else r'\boldsymbol{') + nombre + ('}}' if matriz else '}')
 #+END_SRC
 
+Los nombres de los parámetros se indican de la misma manera que los nombres de las incógnitas en
+la clase ~Cartesianas~ (Sección [[#de-parametricas-a-cartesianas]]): una cadena con uno o varios
+nombres, una lista de nombres o un símbolo. La función auxiliar ~nombres_indicados~ los convierte
+en una lista de códigos \LaTeX{} y dice si hay que distinguirlos con subíndices (cuando se indica un
+solo nombre que no está en una lista).
+
+#+name: Nombres indicados para los parámetros o las incógnitas
+#+BEGIN_SRC python
+def nombres_indicados(nombres):
+    r"""Lista de nombres (código LaTeX) y si hay que añadirles subíndices
+
+    nombres es una cadena con uno o varios nombres separados por
+    espacios o comas, una lista de nombres (cadenas con código LaTeX o
+    símbolos) o un símbolo. Los subíndices hacen falta cuando se indica
+    un solo nombre que no está en una lista.
+
+    >>> nombres_indicados('a, b c')
+    (['a', 'b', 'c'], False)
+    >>> nombres_indicados(r'\lambda'), nombres_indicados(['a'])
+    ((['\\lambda'], True), (['a'], False))
+    """
+    if isinstance(nombres, str):
+        lista = nombres.replace(',', ' ').split()
+    elif isinstance(nombres, (list, tuple)):
+        lista = [n if isinstance(n, str) else latex(n) for n in nombres]
+    else:
+        lista = [latex(nombres)]
+    return lista, (len(lista) == 1 and not isinstance(nombres, (list, tuple)))
+#+END_SRC
+
 #+name: Métodos de representación de la clase ~EAfin~
 #+BEGIN_SRC python
 
@@ -8617,15 +8648,8 @@ def EcParametricas(self, d=0, parametros=None, palabras=False, vector=None, vect
         sumandos = punto + [latex(generadores) + p]
     else:
         k = self.S.dim
-        if parametros is True:
-            parametros = 'p'
-        if isinstance(parametros, str):
-            nombres = parametros.replace(',', ' ').split()
-        elif isinstance(parametros, (list, tuple)):
-            nombres = [n if isinstance(n, str) else latex(n) for n in parametros]
-        else:
-            nombres = [latex(parametros)]
-        if len(nombres) == 1 and k != 1 and not isinstance(parametros, (list, tuple)):
+        nombres, con_subindices = nombres_indicados('p' if parametros is True else parametros)
+        if con_subindices and k != 1:
             nombres = [nombres[0] + '_{' + str(i) + '}' for i in range(1, k+1)]
         if len(nombres) != k:
             raise ValueError(texto_de_salida('numero_de_parametros').format(cuantos(k, 'nombres'), len(nombres)))
@@ -8684,6 +8708,8 @@ def latex(self):
 #+BEGIN_SRC python :noweb no-export
 
 <<Letra de un vector en las ecuaciones de un conjunto>>
+
+<<Nombres indicados para los parámetros o las incógnitas>>
 
 class EAfin:
     <<Inicialización de la clase ~EAfin~>>
@@ -9768,6 +9794,513 @@ print(dprint( H.sgen ))
 =[(-1, 1, 2, 0,);]=
 
 
+** De las ecuaciones paramétricas a las cartesianas. La clase ~Cartesianas~
+:PROPERTIES:
+:CUSTOM_ID: de-parametricas-a-cartesianas
+:END:
+
+La clase ~Homogenea~ y la clase ~SEL~ recorren el camino que va de unas ecuaciones cartesianas a
+unas ecuaciones paramétricas. La clase ~Cartesianas~ (desde la versión 0.5.28) recorre el camino
+inverso, y muestra los pasos. Implementa el /procedimiento abreviado/ de la Sección 12.1 del libro
+(/De las ecuaciones paramétricas a las ecuaciones cartesianas/).
+
+Dado el conjunto
+\begin{displaymath}
+  \left\{ \Vect{x}\in\R[n] \;\left|\; \exists\Vect{p}\in\R[k]\ \text{tal que}\
+  \Vect{x}=\Vect{s}+\big[\Vect[1]{n};\ldots\Vect[k]{n};\big]\Vect{p} \right.\right\},
+\end{displaymath}
+se escribe la matriz \Mat{Z} cuyas /filas/ son los vectores generadores
+$\Vect[1]{n},\ldots,\Vect[k]{n}$ y, debajo, la fila de las incógnitas \Vect{x} y la fila del punto
+\Vect{s}. Al pre-escalonar \Mat{Z} por columnas (con las transformaciones de ~Z.K()~) se obtiene
+\begin{displaymath}
+  \left[\begin{array}{c} \Mat{Z}\\ \hline\hline \Vect{x}\\ \hline \Vect{s} \end{array}\right]
+  \xrightarrow{\;\pmb{\tau}_1\cdots\pmb{\tau}_p\;}
+  \left[\begin{array}{c} \Mat{K}\\ \hline\hline \Vect{x}\Mat{E}\\ \hline \Vect{s}\Mat{E} \end{array}\right],
+  \qquad\text{donde } \Mat{E}=\Mat{I}_{\pmb{\tau}_1\cdots\pmb{\tau}_p}.
+\end{displaymath}
+Si la columna $j$ de \Mat{K} es nula, la columna $j$ de \Mat{E} es perpendicular a todos los
+vectores generadores; por tanto, todo vector \Vect{x} del conjunto cumple que
+$\Vect{x}\cdot\big(\Mat{E}_{|j}\big)=\Vect{s}\cdot\big(\Mat{E}_{|j}\big)$. Es decir, /bajo cada columna nula de \Mat{K} se lee una
+ecuación/: lo que queda en la fila de las incógnitas es igual a lo que queda en la fila del punto.
+
+Es la misma eliminación con la que la clase ~SubEspacio~ calcula su atributo =cart= (las columnas
+de \Mat{E} que quedan bajo las columnas nulas de \Mat{K} son las filas de la matriz de coeficientes),
+de modo que las ecuaciones que se leen en la tabla son las que escribe el método ~EcCartesianas~.
+
+~Cartesianas(data, v)~ admite como primer argumento un ~Sistema~ con los vectores generadores (o
+una ~Matrix~ cuyas columnas lo son) y como segundo un vector del conjunto (el punto). Sin el segundo
+argumento el conjunto es el subespacio que generan los vectores, y no se escribe la fila del punto.
+También se puede indicar un ~EAfin~ o un ~SubEspacio~ como único argumento; pero un ~EAfin~ creado
+sin su tercer argumento ha cambiado el punto que se le indicó, y un ~SubEspacio~ ha descartado los
+generadores que dependen de los anteriores, así que para ver en la tabla los datos de un enunciado
+conviene indicar los vectores.
+
+| Argumento   | Significado                                                                              |
+|-------------+------------------------------------------------------------------------------------------|
+| =rep=       | si es cierto se muestran en Jupyter los pasos y, debajo, las ecuaciones                  |
+| =sust=      | lista de reglas de sustitución de variables simbólicas (como en ~Homogenea~)             |
+| =repsust=   | si es cierto los pasos se muestran tras la sustitución                                   |
+| =variables= | nombres de las incógnitas                                                                |
+| =resalta=   | macros o colores con que se resaltan las columnas nulas y lo que queda bajo ellas        |
+
+*Nombres de las incógnitas.* Por defecto son $x$, $y$, $z$, $w$ si los vectores tienen cuatro
+componentes o menos, y $x_1,x_2,\ldots$ si tienen más. Con el argumento =variables= se eligen del
+mismo modo que los parámetros en ~EcParametricas~. Con un solo nombre, como ~variables='x'~ o
+~variables=r'\alpha'~, se distinguen con subíndices. Con varios nombres separados por espacios o
+comas, como ~variables='a b c'~, o con una lista de nombres (cadenas con código \LaTeX{} o
+símbolos), tiene que haber tantos como componentes (si no, se obtiene un error que lo dice).
+
+*Resaltado.* Por defecto se escriben en rojo las columnas nulas de la matriz de los generadores y
+en azul lo que queda bajo ellas, tanto en el sistema final como en los intermedios. Con
+=resalta=False= no se resalta nada. Con un par se indica la macro o el color de cada cosa (o
+=None=), con el criterio del argumento =resalta= de la función ~latex~
+(Sección [[#ceros-y-resaltado]]); por ejemplo, ~resalta=(r'\HLr', r'\HLa')~ usa dos macros del
+documento, y ~resalta=(None, 'blue')~ solo escribe en azul las ecuaciones.
+
+| Atributo                 | Contenido                                                                  |
+|--------------------------+----------------------------------------------------------------------------|
+| =tex=                    | código \LaTeX{} con los pasos de la eliminación                            |
+| =pasos=, =TrF=, =TrC=    | las transformaciones aplicadas                                             |
+| =cart=                   | matriz de coeficientes \Mat{A} de las ecuaciones                           |
+| =b=                      | vector del lado derecho, $\Vect{b}=\Mat{A}\Vect{s}$ (nulo si no hay punto) |
+| =ecuaciones=             | código \LaTeX{} de las ecuaciones, escritas con las incógnitas             |
+| =columnas_nulas=         | lista de los índices de las columnas que se anulan                         |
+| =incognitas=             | lista con el código \LaTeX{} de cada incógnita                             |
+| =eafin=                  | el conjunto como objeto de la clase ~EAfin~, con las ecuaciones halladas   |
+| =subespacio=             | el subespacio que generan los vectores (clase ~SubEspacio~)                |
+
+El método ~EcCartesianas~ (con los mismos argumentos que el de ~EAfin~) escribe el conjunto con la
+matriz \Mat{A} y el vector \Vect{b}, y es la representación del objeto en Jupyter. El código de
+=tex= se puede presentar de otro modo con la función ~desarrollo~ (en varias líneas, sin ceros,
+etc.). Si los vectores generan todo \R[n] no se anula ninguna columna: =cart= es una fila de ceros y
+la ecuación es $0=0$.
+
+*Matrices y polinomios.* Los generadores pueden ser matrices del mismo orden. Entonces las columnas
+de la tabla son los elementos de la matriz leídos por columnas (como en el operador =vec=, que es
+como escribe las ecuaciones ~EcCartesianas~) y las incógnitas llevan dos subíndices:
+$x_{11},x_{21},\ldots$ Si se indican varios nombres se dan por filas, como se lee la matriz: la
+matriz genérica de orden 2 es $\left[\begin{smallmatrix}a&b\\c&d\end{smallmatrix}\right]$ si se
+indica ~variables='a b c d'~. Los generadores pueden ser también
+polinomios (clase ~Polinomio~). En ese caso las columnas son los coeficientes de menor a mayor
+grado, las incógnitas son $a_0,a_1,\ldots$ y, como la clase ~SubEspacio~ no admite polinomios, los
+atributos =eafin= y =subespacio= son los conjuntos de los vectores de coeficientes.
+
+*** Implementación de la clase ~Cartesianas~
+
+La fila de las incógnitas no se calcula con símbolos: en cada paso se escribe a partir de las
+columnas de la matriz \Mat{E}, para que los sumandos aparezcan siempre en el orden de las
+incógnitas ($2x-3z+w$, y no $w+2x-3z$, que es como ordena SymPy una expresión con esos
+símbolos). De ello se encarga la función auxiliar ~combinacion_tex~. El código ya escrito se coloca
+en la matriz con un símbolo de la clase auxiliar ~CodigoLatex~, cuyo código \LaTeX{} es su nombre
+tal cual.
+
+#+name: Escritura de una combinación lineal de incógnitas
+#+BEGIN_SRC python
+class CodigoLatex(sympy.Symbol):
+    """Símbolo que se escribe en LaTeX con su nombre tal cual (el nombre
+    es código LaTeX). Sirve para poner en una componente de una matriz
+    un código ya escrito"""
+    def _latex(self, printer):
+        return self.name
+
+def combinacion_tex(coeficientes, nombres):
+    r"""Código LaTeX de la combinación lineal de unas incógnitas
+
+    Los sumandos se escriben en el orden de las incógnitas (los nombres
+    son código LaTeX) y se omiten los de coeficiente nulo.
+
+    >>> combinacion_tex([2, 0, -3, 1], ['x', 'y', 'z', 'w'])
+    '2 x - 3 z + w'
+    >>> combinacion_tex([-1, fracc(1,2)], ['x_{1}', 'x_{2}'])
+    '- x_{1} + \\frac{1}{2} x_{2}'
+    """
+    tex = ''
+    for c, nombre in zip(coeficientes, nombres):
+        c = sympy.sympify(c)
+        if es_cero(c):
+            continue
+        negativo = (not c.is_Add) and c.could_extract_minus_sign()
+        c        = -c if negativo else c
+        numero   = '' if c == 1 else (r'\left(' + latex(c) + r'\right) ' if c.is_Add else latex(c) + ' ')
+        signo    = ('- ' if negativo else '') if not tex else (' - ' if negativo else ' + ')
+        tex     += signo + numero + nombre
+    return tex if tex else '0'
+#+END_SRC
+
+La clase calcula primero las ecuaciones (con las mismas instrucciones que ~SubEspacio~) y después
+escribe los sucesivos sistemas. En cada uno se resaltan las columnas que ya son nulas y la marca de
+corte que separa los generadores de las otras dos filas se hace doble. El resultado es un
+=TexDesarrollo=, como el que devuelve ~rprElim~, para que la función ~desarrollo~ lo pueda
+recomponer.
+
+#+name: Ecuaciones cartesianas a partir de las paramétricas
+#+BEGIN_SRC python :noweb no-export
+
+<<Escritura de una combinación lineal de incógnitas>>
+
+class Cartesianas:
+    def __init__(self, data, v=None, rep=0, sust=[], repsust=0, variables=None, resalta=True):
+        r"""Encuentra unas ecuaciones cartesianas de un conjunto dado por
+        unas ecuaciones paramétricas, y muestra los pasos dados
+
+        Se pre-escalona por columnas la matriz cuyas filas son los
+        vectores generadores, y se aplican las mismas transformaciones a
+        la fila de las incógnitas y a la fila del punto, escritas debajo.
+        Bajo cada columna que se anula se lee una ecuación: lo que queda
+        en la fila de las incógnitas es igual a lo que queda en la del
+        punto.
+
+        Parámetros:
+            data: Sistema de vectores generadores (o Matrix cuyas columnas
+                lo son), o bien un EAfin o un SubEspacio. Los generadores
+                pueden ser también matrices o polinomios
+            v: un vector del conjunto (el punto). Sin él, el conjunto es
+                el subespacio que generan los vectores de data, y no se
+                escribe la fila del punto. No se indica si data es un
+                EAfin o un SubEspacio
+            rep (bool): si es cierto se muestran en Jupyter los pasos y
+                las ecuaciones
+            sust (list): reglas de sustitución de variables simbólicas
+            repsust (bool): si es cierto los pasos se muestran tras la
+                sustitución
+            variables: nombres de las incógnitas. Con None son x, y, z, w
+                si los vectores tienen cuatro componentes o menos, y
+                x_1, x_2,... si tienen más. Con otro valor:
+                - una cadena con un nombre, como 'x' o r'\alpha': son
+                  x_1, x_2,... (solo x si hay una)
+                - una cadena con varios nombres separados por espacios o
+                  comas, como 'a b c', o una lista de nombres (cadenas con
+                  código LaTeX o símbolos): tantos como componentes
+            resalta: True (por defecto) para escribir en rojo las columnas
+                nulas de la matriz de los generadores y en azul lo que
+                queda bajo ellas (las ecuaciones); False para no resaltar
+                nada; o un par (nulas, ecuaciones) con la macro o el color
+                de cada cosa (o None), como en el argumento resalta de
+                latex
+
+        Si los generadores son matrices, las columnas de la tabla son los
+        elementos de la matriz leídos por columnas (como en vec), las
+        incógnitas llevan dos subíndices (x_{11}, x_{21},...) y, si se dan
+        varios nombres, se dan por filas (como se lee la matriz). Si son
+        polinomios, las columnas son los coeficientes de menor a mayor
+        grado, y las incógnitas son a_0, a_1,...
+
+        Atributos:
+            tex (str): código LaTeX con los pasos dados
+            pasos, TrF, TrC: las transformaciones aplicadas
+            cart (Matrix): matriz de coeficientes A de las ecuaciones
+            b (Vector): vector del lado derecho, b = As
+            ecuaciones (str): código LaTeX de las ecuaciones, escritas
+                con las incógnitas
+            columnas_nulas (list): índices de las columnas que se anulan
+            incognitas (list): código LaTeX de cada incógnita
+            eafin (EAfin): el conjunto (el de los vectores de
+                coeficientes, si son polinomios), con las ecuaciones
+                encontradas
+            subespacio (SubEspacio): el subespacio que generan los vectores
+
+        Ejemplo:
+        >>> C = Cartesianas( Sistema([Vector([3, -2])]), Vector([2, 2]) )
+        >>> C.cart, C.b
+        (Matrix([Vector([2]), Vector([3])]), Vector([10]))
+        >>> print(C.ecuaciones)
+        2 x + 3 y=10
+        >>> C.pasos
+        [[], [T([(3, 2), (2, 1, 2)])]]
+        """
+        if isinstance(data, (EAfin, SubEspacio)):
+            if v is not None:
+                raise ValueError(texto_de_salida('punto_de_mas'))
+            if isinstance(data, EAfin):
+                v = data.v
+            data = data.S.sgen if isinstance(data, EAfin) else data.sgen
+
+        elementos = list(data.lista) if isinstance(data, Sistema) else []
+        if not elementos:
+            raise ValueError(texto_de_salida('generadores_no_validos'))
+        todos = elementos + ([v] if v is not None else [])
+
+        <<Coordenadas de los generadores y subíndices de las incógnitas>>
+
+        <<Nombres de las incógnitas y macros o colores del resaltado>>
+
+        k  = len(elementos)
+        Z  = Matrix([coordenadas(e) for e in elementos]).subs(sust)
+        K  = Z.K(0, sust)
+        E  = I(n) & T(K.pasos[1])
+
+        self.columnas_nulas = [ j for j, columna in enumerate(K, 1) if columna.es_nulo(sust) ]
+        self.incognitas     = nombres
+        self.pasos          = K.pasos
+        self.TrF            = K.TrF
+        self.TrC            = K.TrC
+        self.cart           = ~Matrix([ E|j for j in self.columnas_nulas ]) if self.columnas_nulas else M0(1, n)
+        self.b              = self.cart*Vector(coordenadas(v)) if v is not None else V0(self.cart.m)
+
+        # el conjunto, con las ecuaciones encontradas
+        en_Rn           = lambda e: Vector(coordenadas(e)) if tipo == 'polinomios' else e
+        self.subespacio = SubEspacio(Sistema([ en_Rn(e) for e in elementos ]), sust)
+        self.subespacio.cart = self.cart
+        self.eafin      = EAfin(self.subespacio, self.subespacio.vector_nulo() if v is None else en_Rn(v), 1)
+
+        <<Sucesivos sistemas de la clase ~Cartesianas~>>
+
+        # las ecuaciones, leídas bajo las columnas nulas del último sistema
+        if len(pares) > 1:
+            self.ecuaciones = r'\left\{\begin{aligned}' + r'\\'.join(izda + '&=' + dcha for izda, dcha in pares) \
+                + r'\end{aligned}\right.'
+        else:
+            self.ecuaciones = '='.join(pares[0]) if pares else '0=0'
+
+        if rep:
+            display(Math(self.tex))
+            display(Math(self.ecuaciones))
+
+    def EcCartesianas(self, d=0, vector=None):
+        """Representación cartesiana del conjunto, con las ecuaciones encontradas
+
+        Los argumentos son los de EcCartesianas de EAfin.
+        """
+        return self.eafin.EcCartesianas(d, vector)
+
+    def __repr__(self):
+        """Muestra las ecuaciones en su representación Python: la matriz de
+        coeficientes y el vector del lado derecho"""
+        return '{ v | ' + repr(self.cart) + '*v == ' + repr(self.b) + ' }'
+
+    def _repr_html_(self):
+        """Construye la representación para el entorno Jupyter Notebook"""
+        return html(self.latex())
+
+    def latex(self):
+        """ Construye el comando LaTeX de las ecuaciones cartesianas"""
+        return self.EcCartesianas()
+
+#+END_SRC
+
+Las columnas de la tabla son las coordenadas de cada generador: sus componentes si es un vector,
+sus elementos leídos por columnas si es una matriz y sus coeficientes si es un polinomio (un
+polinomio de menor grado que los demás se completa con ceros).
+
+#+name: Coordenadas de los generadores y subíndices de las incógnitas
+#+BEGIN_SRC python
+if all(isinstance(e, Polinomio) for e in todos):
+    tipo, n     = 'polinomios', max(len(e.lista) for e in todos)
+    coordenadas = lambda e: list(e.lista) + [0]*(n - len(e.lista))
+    indices     = [str(i) for i in range(n)]
+elif (all(isinstance(e, Vector) and not isinstance(e, Polinomio) for e in todos)
+      and len({e.n for e in todos}) == 1):
+    tipo, n     = 'vectores', todos[0].n
+    coordenadas = lambda e: list(e.lista)
+    indices     = [str(i) for i in range(1, n+1)]
+elif all(isinstance(e, Matrix) for e in todos) and len({(e.m, e.n) for e in todos}) == 1:
+    p, q        = todos[0].m, todos[0].n
+    tipo, n     = 'matrices', p*q
+    coordenadas = lambda e: list(e.vec().lista)
+    coma        = ',' if max(p, q) > 9 else ''
+    indices     = [str(i) + coma + str(j) for j in range(1, q+1) for i in range(1, p+1)]
+else:
+    raise ValueError(texto_de_salida('generadores_no_validos'))
+#+END_SRC
+
+Los nombres de las incógnitas se leen con la función ~nombres_indicados~ que usa
+~EcParametricas~. Los nombres de los elementos de una matriz se indican por filas y se reordenan,
+pues las columnas de la tabla los recorren por columnas.
+
+#+name: Nombres de las incógnitas y macros o colores del resaltado
+#+BEGIN_SRC python
+if variables is None or variables is True:
+    variables = {'vectores': 'x y z w'.split()[:n] if n <= 4 else 'x', 'matrices': 'x', 'polinomios': 'a'}[tipo]
+nombres, con_subindices = nombres_indicados(variables)
+if con_subindices and n != 1:
+    nombres = [nombres[0] + '_{' + i + '}' for i in indices]
+if len(nombres) != n:
+    raise ValueError(texto_de_salida('numero_de_incognitas').format(cuantos(n, 'nombres'), len(nombres)))
+if tipo == 'matrices' and not con_subindices:
+    nombres = [nombres[(i-1)*q + (j-1)] for j in range(1, q+1) for i in range(1, p+1)]
+
+if resalta is True:
+    resalta = ('red', 'blue')
+elif resalta is False or resalta is None:
+    resalta = (None, None)
+elif not (isinstance(resalta, (tuple, list)) and len(resalta) == 2
+          and all(r is None or (isinstance(r, str) and r) for r in resalta)):
+    raise ValueError(texto_de_salida('resalta_de_cartesianas'))
+#+END_SRC
+
+Cada sistema se escribe como una matriz con los generadores transformados, la fila de las incógnitas
+(el código que da ~combinacion_tex~ para cada columna de \Mat{E}) y la fila del punto. Las
+componentes se resaltan con ~retoca_tex~ y la marca de corte doble se escribe al recomponer el
+código que separa ~componentes_del_tex~.
+
+#+name: Sucesivos sistemas de la clase ~Cartesianas~
+#+BEGIN_SRC python
+filas    = k + 1 + (v is not None)
+de_color = [ (resalta[0], range(1, k+1)), (resalta[1], range(k+1, filas+1)) ]
+
+def sistema_tex(W, E):
+    "Código LaTeX de un sistema, y lo que queda bajo sus columnas nulas"
+    nulas  = [ j for j in range(1, n+1) if (tuple(range(1, k+1))|W|j).es_nulo(sust) ]
+    abajo  = [ combinacion_tex(columna, nombres) for columna in E ]
+    M      = Matrix( [ list((i|W).lista) for i in range(1, k+1) ]
+                     + [[ CodigoLatex(c) for c in abajo ]]
+                     + [ list((i|W).lista) for i in range(k+1, W.m+1) ] ).cele( set(range(k, filas)) )
+    marcas = {}
+    for clave, indices_de_fila in de_color:
+        if clave:
+            marcas.setdefault(clave, []).extend((i, j) for j in nulas for i in indices_de_fila)
+    cabecera, lineas, cierre = componentes_del_tex( retoca_tex(latex(M), True, marcas) )
+    lineas[k][0] = lineas[k][0].replace('\\hline', '\\hline\\hline')      # marca de corte doble
+    tex = cabecera + ''.join(prefijo + '&'.join(linea) + salto for prefijo, linea, salto in lineas) + cierre
+    return tex, [ (abajo[j-1], latex((k+1)|W|j) if v is not None else '0') for j in nulas ]
+
+sust_rep = sust if repsust else []
+W        = (Z.apila(Matrix([coordenadas(v)])) if v is not None else Z.fullcopy()).subs(sust_rep)
+E        = I(n)
+inicial, pares = sistema_tex(W, E)
+eslabones      = []
+for paso in self.pasos[1]:
+    W = factor( (W & paso).subs(sust_rep) )
+    E = factor( (E & paso).subs(sust_rep) )
+    sistema, pares = sistema_tex(W, E)
+    eslabones += ['\\xrightarrow{' + latex( paso.subs(sust_rep) ) + '}', sistema]
+self.tex = TexDesarrollo(inicial, eslabones)
+#+END_SRC
+
+*** Ejemplos del paso de paramétricas a cartesianas
+
+Usaremos el ejemplo de la Sección 12.1 del libro: el conjunto de vectores de \R[4] que son suma de
+$\Vect{s}=(0,2,0,5,)$ y una combinación lineal de $(1,2,0,-2,)$ y $(0,0,1,3,)$.
+
+#+BEGIN_SRC jupyter-python :exports code :results silent
+N = Sistema([ Vector([1,2,0,-2]), Vector([0,0,1,3]) ])
+s = Vector([0,2,0,5])
+C = Cartesianas(N, s)
+#+END_SRC
+
+Sobre la doble raya están los vectores generadores, escritos como filas; debajo, la fila de las
+incógnitas y la del punto. Tras la eliminación se anulan las columnas segunda y cuarta (en rojo), y
+bajo ellas quedan las ecuaciones (en azul):
+
+#+LATEX: {\small
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(displaymath( C.tex ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cccc}1&2&0&-2\\0&0&1&3\\ \hline\hline x&y&z&w\\ \hline 0&2&0&5\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-2\right)\mathbf{1}+\mathbf{2} \right]\\\left[\left(2\right)\mathbf{1}+\mathbf{4} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cccc}1&{\color{red}{0}}&0&0\\0&{\color{red}{0}}&1&3\\ \hline\hline x&{\color{blue}{- 2 x + y}}&z&2 x + w\\ \hline 0&{\color{blue}{2}}&0&5\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-3\right)\mathbf{3}+\mathbf{4} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cccc}1&{\color{red}{0}}&0&{\color{red}{0}}\\0&{\color{red}{0}}&1&{\color{red}{0}}\\ \hline\hline x&{\color{blue}{- 2 x + y}}&z&{\color{blue}{2 x - 3 z + w}}\\ \hline 0&{\color{blue}{2}}&0&{\color{blue}{5}}\\ \end{array} \right]$$
+
+#+LATEX: }
+
+Las ecuaciones que se leen bajo las columnas nulas son
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(displaymath( C.ecuaciones ))
+#+END_SRC
+
+#+RESULTS:
+$$\left\{\begin{aligned}- 2 x + y&=2\\2 x - 3 z + w&=5\end{aligned}\right.$$
+
+es decir, el sistema $\Mat{A}\Vect{x}=\Vect{b}$ cuya matriz de coeficientes y cuyo vector del lado
+derecho son los atributos =cart= y =b=:
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dmath( Sistema([C.cart, C.b]) ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cc}\left[ \begin{array}{cccc}-2&1&0&0\\2&0&-3&1\\ \end{array} \right];& \begin{pmatrix}2\\ 5\end{pmatrix};\end{array} \right]$$
+
+La representación del objeto es el conjunto escrito con esas ecuaciones (la que da su método
+~EcCartesianas~):
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dmath( C ))
+#+END_SRC
+
+#+RESULTS:
+$$\left\{ \boldsymbol{v}\in\mathbb{R}^4\ \left|\ \left[ \begin{array}{cccc}-2&1&0&0\\2&0&-3&1\\ \end{array} \right]\boldsymbol{v}=\begin{pmatrix}2\\ 5\end{pmatrix}\right.\right\}$$
+
+Las ecuaciones son las mismas que calcula la clase ~EAfin~ (que obtiene su matriz de coeficientes
+con la misma eliminación), el punto las cumple y los vectores generadores cumplen las ecuaciones
+homogéneas:
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dprint( (C.cart == EAfin(N, s).S.cart, C.cart*s == C.b, (C.cart*Matrix(N)).es_nulo()) ))
+#+END_SRC
+
+#+RESULTS:
+=(True, True, True)=
+
+*Nombres de las incógnitas y resaltado.* El siguiente ejemplo es la recta de \R[2] que pasa por el
+punto $(2,2,)$ con vector director $(3,-2,)$. Las incógnitas se llaman $x_1$ y $x_2$ (un solo
+nombre, que se completa con subíndices) y solo se resalta la ecuación:
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+R = Cartesianas( Sistema([Vector([3,-2])]), Vector([2,2]), variables='x', resalta=(None, 'blue') )
+print(displaymath( R.tex + r'\qquad\Longrightarrow\qquad ' + R.ecuaciones ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cc}3&-2\\ \hline\hline x_{1}&x_{2}\\ \hline 2&2\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(3\right)\mathbf{2}\right]\\\left[\left(2\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cc}3&0\\ \hline\hline x_{1}&{\color{blue}{2 x_{1} + 3 x_{2}}}\\ \hline 2&{\color{blue}{10}}\\ \end{array} \right]\qquad\Longrightarrow\qquad 2 x_{1} + 3 x_{2}=10$$
+
+*Subespacios.* Sin el segundo argumento no hay fila del punto y las ecuaciones son homogéneas. En
+este ejemplo el segundo generador es múltiplo del primero, y las incógnitas tienen los nombres que
+se indican:
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+S = Cartesianas( Sistema([Vector([1,2,3]), Vector([2,4,6])]), variables=r'\alpha \beta \gamma' )
+print(displaymath( S.tex + r'\qquad\Longrightarrow\qquad ' + S.ecuaciones ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}1&2&3\\2&4&6\\ \hline\hline \alpha&\beta&\gamma\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-2\right)\mathbf{1}+\mathbf{2} \right]\\\left[\left(-3\right)\mathbf{1}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}1&{\color{red}{0}}&{\color{red}{0}}\\2&{\color{red}{0}}&{\color{red}{0}}\\ \hline\hline \alpha&{\color{blue}{- 2 \alpha + \beta}}&{\color{blue}{- 3 \alpha + \gamma}}\\ \end{array} \right]\qquad\Longrightarrow\qquad \left\{\begin{aligned}- 2 \alpha + \beta&=0\\- 3 \alpha + \gamma&=0\end{aligned}\right.$$
+
+*Matrices.* Buscamos las ecuaciones del conjunto de matrices que son suma de
+$\left[\begin{smallmatrix}1&2\\3&4\end{smallmatrix}\right]$ y una combinación lineal de
+$\left[\begin{smallmatrix}1&0\\0&1\end{smallmatrix}\right]$ y
+$\left[\begin{smallmatrix}0&1\\1&0\end{smallmatrix}\right]$. Llamamos
+$\left[\begin{smallmatrix}a&b\\c&d\end{smallmatrix}\right]$ a la matriz genérica; las columnas de la
+tabla corresponden a $a$, $c$, $b$ y $d$ (la matriz leída por columnas):
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+G = Sistema([ Matrix([[1,0],[0,1]]), Matrix([[0,1],[1,0]]) ])
+M = Cartesianas( G, Matrix([[1,2],[3,4]]), variables='a b c d' )
+print(displaymath( M.tex ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cccc}1&0&0&1\\0&1&1&0\\ \hline\hline a&c&b&d\\ \hline 1&3&2&4\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{1}+\mathbf{4} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cccc}1&0&0&{\color{red}{0}}\\0&1&1&{\color{red}{0}}\\ \hline\hline a&c&b&{\color{blue}{- a + d}}\\ \hline 1&3&2&{\color{blue}{3}}\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cccc}1&0&{\color{red}{0}}&{\color{red}{0}}\\0&1&{\color{red}{0}}&{\color{red}{0}}\\ \hline\hline a&c&{\color{blue}{- c + b}}&{\color{blue}{- a + d}}\\ \hline 1&3&{\color{blue}{-1}}&{\color{blue}{3}}\\ \end{array} \right]$$
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(displaymath( M.ecuaciones + r'\qquad\qquad ' + M.EcCartesianas() ))
+#+END_SRC
+
+#+RESULTS:
+$$\left\{\begin{aligned}- c + b&=-1\\- a + d&=3\end{aligned}\right.\qquad\qquad \left\{ \mathsf{\pmb{M}}\in\mathbb{R}^{2\times2}\ \left|\ \left[ \begin{array}{cccc}0&-1&1&0\\-1&0&0&1\\ \end{array} \right]vec(\mathsf{\pmb{M}})=\begin{pmatrix}-1\\ 3\end{pmatrix}\right.\right\}$$
+
+*Polinomios.* Por último, las ecuaciones que cumplen los coeficientes de los polinomios
+$a_0+a_1x+a_2x^2+a_3x^3$ que son suma de $x^3$ y una combinación lineal de $1+x$ y $x+x^2$:
+
+#+LATEX: {\footnotesize
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+P = Cartesianas( Sistema([ Polinomio(1+x), Polinomio(x+x**2) ]), Polinomio(x**3) )
+print(displaymath( P.tex ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cccc}1&1&0&{\color{red}{0}}\\0&1&1&{\color{red}{0}}\\ \hline\hline a_{0}&a_{1}&a_{2}&{\color{blue}{a_{3}}}\\ \hline 0&0&0&{\color{blue}{1}}\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cccc}1&0&0&{\color{red}{0}}\\0&1&1&{\color{red}{0}}\\ \hline\hline a_{0}&- a_{0} + a_{1}&a_{2}&{\color{blue}{a_{3}}}\\ \hline 0&0&0&{\color{blue}{1}}\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cccc}1&0&{\color{red}{0}}&{\color{red}{0}}\\0&1&{\color{red}{0}}&{\color{red}{0}}\\ \hline\hline a_{0}&- a_{0} + a_{1}&{\color{blue}{a_{0} - a_{1} + a_{2}}}&{\color{blue}{a_{3}}}\\ \hline 0&0&{\color{blue}{0}}&{\color{blue}{1}}\\ \end{array} \right]$$
+
+#+LATEX: }
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(displaymath( P.ecuaciones ))
+#+END_SRC
+
+#+RESULTS:
+$$\left\{\begin{aligned}a_{0} - a_{1} + a_{2}&=0\\a_{3}&=1\end{aligned}\right.$$
+
+
 * La clase ~Determinante~. Cálculo del determinante por eliminación
 
 El determinante de una matriz triangular es el producto de los
@@ -10229,6 +10762,7 @@ from os.path import join
 <<Resolución de un sistema de ecuaciones homogéneo>>
 <<Intersección de los subespacios generados por dos sistemas>>
 <<Resolución de un Sistema de Ecuaciones Lineales>>
+<<Ecuaciones cartesianas a partir de las paramétricas>>
 
 <<Definición de la clase Determinante>>
 
@@ -10257,7 +10791,7 @@ módulo =io= ni los siguientes nombres de uso interno: =NumberTypes=, =RistraTyp
 =CreaLista=, =es_ristra=, =es_ristra_de_numeros=, =es_funcion_racional=, =elementoPivote=,
 =elementoAntiPivote=, =fin_del_argumento=, =trozos_del_desarrollo=, =flecha_resumen=, =componentes_del_tex=, =posiciones_resaltadas=, =bloques_sin_ceros=, =ceros_por_sistema=, =resalta_por_sistema=, =retoca_tex=, =TexDesarrollo=, =texYpasos=,
 =no_conmuta=, =SimboloMatriz=, =SimboloMatrizInvertible=, =SimboloVector=, =bloques_invertibles=, =tiene_inversa=, =TEX_DE_BLOQUES=, =es_bloque_vector=, =escritura_de_los_bloques=,
-=TEXTOS_DE_SALIDA=, =idioma_en_uso=, =texto_de_salida=, =error_de_producto=, =error_de_indice=, =fracciones_en_uso=, =salto_de_fila= y =letra_en_negrita=.
+=TEXTOS_DE_SALIDA=, =idioma_en_uso=, =texto_de_salida=, =error_de_producto=, =error_de_indice=, =fracciones_en_uso=, =salto_de_fila=, =letra_en_negrita=, =nombres_indicados=, =combinacion_tex= y =CodigoLatex=.
 
 Una prueba (=tests/test_exportaciones.py=) comprueba que todo nombre nuevo del módulo está en una
 de las dos listas, de modo que al añadir una función hay que decidir si se exporta.
@@ -10274,7 +10808,7 @@ __all__ = [
     'InvMat', 'InvMatF', 'InvMatFC',
     'DiagonalizaS', 'DiagonalizaO', 'DiagonalizaC',
     # subespacios, sistemas de ecuaciones, determinantes y funciones lineales
-    'SubEspacio', 'EAfin', 'Homogenea', 'Interseccion', 'SEL', 'Determinante', 'FuncionLineal',
+    'SubEspacio', 'EAfin', 'Homogenea', 'Interseccion', 'SEL', 'Cartesianas', 'Determinante', 'FuncionLineal',
     # representación
     'latex', 'html', 'pinta', 'desarrollo', 'idioma', 'fracciones',
     'rprElim', 'rprElimFyC', 'rprElimCF', 'dispElim', 'dispElimFyC', 'dispElimCF', 'aplicaPasos', 'agrupaPasos',
@@ -10576,6 +11110,10 @@ TEXTOS_DE_SALIDA = {
             'no_en_funcion_de': 'El conjunto de soluciones no se puede expresar en función de las variables {}: al eliminar queda una columna con ceros en todas esas filas',
             'numero_de_variables': 'Hay que indicar {} (tantas como parámetros) y se han indicado {}',
             'numero_de_parametros': 'Hay que indicar {} (tantos como vectores generadores) y se han indicado {}',
+            'numero_de_incognitas': 'Hay que indicar {} (uno por incógnita: tantos como columnas tiene la tabla) y se han indicado {}',
+            'generadores_no_validos': 'El primer argumento debe ser un Sistema no vacío de vectores con el mismo número de componentes, de matrices del mismo orden o de polinomios (o un EAfin o un SubEspacio), y el punto debe ser del mismo tipo',
+            'punto_de_mas': 'Un EAfin o un SubEspacio ya indican el conjunto: no hay que añadir un punto',
+            'resalta_de_cartesianas': 'resalta tiene que ser True, False o un par (columnas nulas, ecuaciones) con la macro o el color de cada cosa (o None)',
             'existe':         ('existe', 'existen'),
             'tal_que':        ('tal que', 'tales que'),
             'indices_de_variables': 'Los índices de las variables deben ser números enteros distintos entre 1 y {}',
@@ -10630,6 +11168,10 @@ TEXTOS_DE_SALIDA = {
             'no_en_funcion_de': 'The solution set cannot be expressed in terms of the variables {}: elimination leaves a column with zeros in all those rows',
             'numero_de_variables': 'You must give {} (as many as parameters) and {} were given',
             'numero_de_parametros': 'You must give {} (as many as generating vectors) and {} were given',
+            'numero_de_incognitas': 'You must give {} (one per unknown: as many as columns of the table) and {} were given',
+            'generadores_no_validos': 'The first argument must be a non-empty Sistema of vectors with the same number of components, of matrices of the same order or of polynomials (or an EAfin or a SubEspacio), and the point must be of the same type',
+            'punto_de_mas': 'An EAfin or a SubEspacio already gives the set: do not add a point',
+            'resalta_de_cartesianas': 'resalta must be True, False or a pair (null columns, equations) with the macro or the colour of each (or None)',
             'existe':         ('there exists', 'there exist'),
             'tal_que':        ('such that', 'such that'),
             'indices_de_variables': 'The indices of the variables must be distinct integers between 1 and {}',
@@ -10676,7 +11218,8 @@ def idioma(codigo=None):
     del selector que no existe y de un dato del selector que no es un
     índice, y a lo que escribe EcParametricas: sus palabras (si se le
     piden) y su mensaje de error (no al resto del código LaTeX, que no
-    contiene palabras, ni a los demás mensajes de error).
+    contiene palabras, ni a los demás mensajes de error). También a los
+    mensajes de error de la clase Cartesianas.
 
     >>> idioma()
     'es'
