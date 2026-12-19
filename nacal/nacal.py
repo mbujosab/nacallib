@@ -205,6 +205,9 @@ TEXTOS_DE_SALIDA = {
             'singular':       'La matriz es singular: no tiene inversa (su rango es {} y su orden es {})',
             'no_en_funcion_de': 'El conjunto de soluciones no se puede expresar en función de las variables {}: al eliminar queda una columna con ceros en todas esas filas',
             'numero_de_variables': 'Hay que indicar {} (tantas como parámetros) y se han indicado {}',
+            'numero_de_parametros': 'Hay que indicar {} (tantos como vectores generadores) y se han indicado {}',
+            'existe':         ('existe', 'existen'),
+            'tal_que':        ('tal que', 'tales que'),
             'indices_de_variables': 'Los índices de las variables deben ser números enteros distintos entre 1 y {}',
             'solo_vectores':  'Solo se puede hacer con espacios afines de vectores de Rn',
             'sin_solucion':   'El sistema no tiene solución',
@@ -228,6 +231,7 @@ TEXTOS_DE_SALIDA = {
             'aviso_de_precedencia': ('Si quería operar con componentes, use paréntesis; '
                                      'por ejemplo, (a|1) + (b|1), pues Python calcula a|1 + b|1 como a|(1 + b)|1'),
             'variables':      ('variable', 'variables'),
+            'nombres':        ('nombre', 'nombres'),
             'vector':         'el vector',
             'matriz':         'la matriz',
             'sistema':        'el sistema',
@@ -255,6 +259,9 @@ TEXTOS_DE_SALIDA = {
             'singular':       'The matrix is singular: it has no inverse (its rank is {} and its order is {})',
             'no_en_funcion_de': 'The solution set cannot be expressed in terms of the variables {}: elimination leaves a column with zeros in all those rows',
             'numero_de_variables': 'You must give {} (as many as parameters) and {} were given',
+            'numero_de_parametros': 'You must give {} (as many as generating vectors) and {} were given',
+            'existe':         ('there exists', 'there exist'),
+            'tal_que':        ('such that', 'such that'),
             'indices_de_variables': 'The indices of the variables must be distinct integers between 1 and {}',
             'solo_vectores':  'This can only be done with affine spaces of vectors of Rn',
             'sin_solucion':   'The system has no solution',
@@ -276,6 +283,7 @@ TEXTOS_DE_SALIDA = {
             'aviso_de_precedencia': ('If you meant to operate with components, use parentheses; '
                                      'for example, (a|1) + (b|1), since Python computes a|1 + b|1 as a|(1 + b)|1'),
             'variables':      ('variable', 'variables'),
+            'nombres':        ('name', 'names'),
             'vector':         'the vector',
             'matriz':         'the matrix',
             'sistema':        'the system',
@@ -296,8 +304,9 @@ def idioma(codigo=None):
     elemental, de una matriz no cuadrada o singular, del método
     en_funcion_de, de una suma o una resta imposible, de un índice
     del selector que no existe y de un dato del selector que no es un
-    índice (no al código LaTeX, que no contiene palabras, ni a los
-    demás mensajes de error).
+    índice, y a lo que escribe EcParametricas: sus palabras (si se le
+    piden) y su mensaje de error (no al resto del código LaTeX, que no
+    contiene palabras, ni a los demás mensajes de error).
 
     >>> idioma()
     'es'
@@ -3816,10 +3825,12 @@ class SubEspacio:
         """Construye la representación para el entorno Jupyter Notebook"""
         return html(self.latex())
     
-    def EcParametricas(self, d=0):
-        """Representación paramétrica del SubEspacio"""
-        if d: display(Math(self.EcParametricas()))
-        return EAfin(self.sgen, self.vector_nulo()).EcParametricas()
+    def EcParametricas(self, d=0, parametros=None, palabras=False):
+        """Representación paramétrica del SubEspacio
+    
+        Los argumentos son los de EcParametricas de EAfin.
+        """
+        return EAfin(self.sgen, self.vector_nulo()).EcParametricas(d, parametros, palabras)
     
     def EcCartesianas(self, d=0):
         """Representación cartesiana del SubEspacio"""
@@ -3988,29 +3999,81 @@ class EAfin:
         """Construye la representación para el entorno Jupyter Notebook"""
         return html(self.latex())
     
-    def EcParametricas(self, d=0):
-        """Representación paramétrica de EAfin"""
-        punto = latex(self.v) + '+' if (self.v != 0*self.v) else ''
-        if d: display(Math(self.EcParametricas()))
+    def EcParametricas(self, d=0, parametros=None, palabras=False):
+        r"""Representación paramétrica de EAfin
+    
+        Parámetros:
+            d (bool): si es cierto se muestra además en Jupyter
+            parametros: nombres de los parámetros. Con None (por defecto)
+                las combinaciones lineales se escriben como el producto de
+                la matriz de los vectores generadores por un vector de
+                parámetros p. Con otro valor se escriben como una suma de
+                múltiplos de los vectores generadores, con un parámetro
+                (un número real) por vector:
+                - True: los parámetros son p_1, p_2,... (solo p si hay uno)
+                - una cadena con un nombre, como 'a' o r'\lambda': son
+                  a_1, a_2,... (solo a si hay uno)
+                - una cadena con varios nombres separados por espacios o
+                  comas, como 'a b c', o una lista de nombres (cadenas con
+                  código LaTeX o símbolos): tantos como vectores generadores
+            palabras (bool): si es cierto, en lugar del cuantificador se
+                escribe «existe ... tal que» (o «existen ... tales que»)
+                en el idioma en uso
+    
+        Ejemplo:
+        >>> E = EAfin( Sistema([Vector([1, 0]), ]), Vector([0, 2]) )
+        >>> print(E.EcParametricas(parametros='a'))
+        \left\{ \boldsymbol{v}\in\mathbb{R}^2\ \left|\ \exists a\in\mathbb{R},\; \boldsymbol{v}= \begin{pmatrix}0\\ 2\end{pmatrix}+a\begin{pmatrix}1\\ 0\end{pmatrix}\right. \right\}
+        """
+        def existe(quienes, plural):
+            """Código LaTeX que indica que existen los parámetros"""
+            if not palabras:
+                # tras \exists solo hace falta un espacio si sigue una letra
+                return r'\exists' + ('' if quienes.startswith('\\') else ' ') + quienes + r',\; '
+            i = 1 if plural else 0
+            return r'\text{' + texto_de_salida('existe')[i] + r'}\ ' + quienes \
+                + r'\ \text{' + texto_de_salida('tal_que')[i] + r'}\ '
+    
+        # (las dos maneras de escribir la M son las de las versiones
+        # anteriores; se conservan para no cambiar el código LaTeX generado)
         if isinstance(self.S.Rn,int):
-            return r'\left\{ \boldsymbol{v}\in\mathbb{R}^' \
-                + latex(self.S.Rn)  \
-                + r'\ \left|\ \exists\boldsymbol{p}\in\mathbb{R}^' \
-                + latex(max(self.S.dim,1)) \
-                + r',\; \boldsymbol{v}= ' \
-                + punto \
-                + latex(Matrix(self.S.sgen)) \
-                + r'\boldsymbol{p}\right. \right\}' 
+            elemento = igualado = r'\boldsymbol{v}'
+            espacio  = r'\mathbb{R}^' + latex(self.S.Rn)
         else:
-            return r'\left\{ \pmb{\mathsf{M}}\in\mathbb{R}^{' \
-                + latex(self.S.Rn[0]) + r'\times' + latex(self.S.Rn[1]) + '}' \
-                + r'\ \left|\ \exists\boldsymbol{p}\in\mathbb{R}^' \
-                + latex(max(self.S.dim,1)) \
-                + r',\; \mathsf{\pmb{M}}= ' \
-                + punto \
-                + latex(self.S.sgen) \
-                + r'\boldsymbol{p}\right. \right\}' 
-                        
+            elemento = r'\pmb{\mathsf{M}}'
+            igualado = r'\mathsf{\pmb{M}}'
+            espacio  = r'\mathbb{R}^{' + latex(self.S.Rn[0]) + r'\times' + latex(self.S.Rn[1]) + '}'
+    
+        punto = [latex(self.v)] if (self.v != 0*self.v) else []
+    
+        if parametros is None or parametros is False:
+            generadores = Matrix(self.S.sgen) if isinstance(self.S.Rn,int) else self.S.sgen
+            cuantificador = existe(r'\boldsymbol{p}\in\mathbb{R}^' + latex(max(self.S.dim,1)), False)
+            sumandos = punto + [latex(generadores) + r'\boldsymbol{p}']
+        else:
+            k = self.S.dim
+            if parametros is True:
+                parametros = 'p'
+            if isinstance(parametros, str):
+                nombres = parametros.replace(',', ' ').split()
+            elif isinstance(parametros, (list, tuple)):
+                nombres = [n if isinstance(n, str) else latex(n) for n in parametros]
+            else:
+                nombres = [latex(parametros)]
+            if len(nombres) == 1 and k != 1 and not isinstance(parametros, (list, tuple)):
+                nombres = [nombres[0] + '_{' + str(i) + '}' for i in range(1, k+1)]
+            if len(nombres) != k:
+                raise ValueError(texto_de_salida('numero_de_parametros').format(cuantos(k, 'nombres'), len(nombres)))
+            cuantificador = existe(','.join(nombres) + r'\in\mathbb{R}', k > 1) if k else ''
+            sumandos = punto + [n + latex(v) for n, v in zip(nombres, self.S.sgen)]
+            if not sumandos:
+                sumandos = [latex(self.v)]
+    
+        tex = r'\left\{ ' + elemento + r'\in' + espacio + r'\ \left|\ ' + cuantificador \
+            + igualado + '= ' + '+'.join(sumandos) + r'\right. \right\}'
+        if d: display(Math(tex))
+        return tex
+    
     def EcCartesianas(self, d=0):
         """Representación cartesiana de EAfin"""
         if d: display(Math(self.EcCartesianas()))

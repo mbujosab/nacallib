@@ -61,7 +61,7 @@
 Módulo nacal: Notación Asociativa para un curso de Álgebra Lineal (NAcAL).
 """
 
-__version__ = "0.5.25"
+__version__ = "0.5.26"
 __author__  = "Marcos Bujosa"
 __name__    = "nacal"
 
@@ -7634,7 +7634,7 @@ a la izquierda y las cartesianas a la derecha. Los métodos ~span~ y
 | =A + B=               | suma de subespacios                                          |
 | =A & B=               | intersección                                                 |
 | =~A=                  | complemento ortogonal (el mayor subespacio perpendicular)    |
-| =A.EcParametricas()=  | código \LaTeX{} de las ecuaciones paramétricas               |
+| =A.EcParametricas()=  | código \LaTeX{} de las ecuaciones paramétricas ([[Ecuaciones paramétricas con un parámetro por vector][argumentos]]) |
 | =A.EcCartesianas()=   | código \LaTeX{} de las ecuaciones cartesianas                |
 
 *** Ejemplos de subespacios
@@ -7771,6 +7771,52 @@ print(displaymath( A.EcCartesianas() ))
 
 #+RESULTS:
 $$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \left[ \begin{array}{ccc}-3&0&2\\ \end{array} \right]\boldsymbol{v}=\begin{pmatrix}0,\end{pmatrix}\right.\right\}$$
+
+<<Ecuaciones paramétricas con un parámetro por vector>>
+En las ecuaciones paramétricas las combinaciones lineales de los
+vectores generadores se escriben como el producto de una matriz (cuyas
+columnas son esos vectores) por un vector de parámetros
+\(\boldsymbol{p}\); así la expresión es la misma sea cual sea la
+dimensión. Desde la versión 0.5.26, con el argumento =parametros= el
+método ~EcParametricas~ las escribe del modo más habitual en otros
+textos: como una suma de múltiplos de los vectores generadores, con un
+parámetro (un número real) por vector. Los nombres de los parámetros
+se indican en una cadena, separados por espacios o comas, o en una
+lista (de cadenas con código \LaTeX{} o de símbolos):
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(displaymath( A.EcParametricas(parametros='a b') ))
+#+END_SRC
+
+#+RESULTS:
+$$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \exists a,b\in\mathbb{R},\; \boldsymbol{v}= a\begin{pmatrix}0\\ 1\\ 0\end{pmatrix}+b\begin{pmatrix}2\\ 1\\ 3\end{pmatrix}\right. \right\}$$
+
+Tiene que haber tantos nombres como vectores generadores (si no, se
+obtiene un error que lo dice). Si se indica un solo nombre, los
+parámetros se distinguen con subíndices: =parametros=r'\lambda'= da
+\(\lambda_1,\lambda_2,\ldots\) (si solo hay un parámetro, no lleva
+subíndice). Con =parametros=True= se llaman \(p_1,p_2,\ldots\); es
+decir, son las componentes del vector \(\boldsymbol{p}\) de la
+escritura por defecto. Si el subespacio solo contiene el vector nulo
+no hay parámetros ni cuantificador.
+
+Con =palabras=True= se escribe «existe \ldots{} tal que» (o «existen
+\ldots{} tales que») en lugar del cuantificador, en el idioma en uso
+(Sección [[Idioma de los textos de salida]]). Este argumento vale también
+sin indicar =parametros=:
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(displaymath( A.EcParametricas(parametros=True, palabras=True) ))
+#+END_SRC
+
+#+RESULTS:
+$$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \text{existen}\ p_{1},p_{2}\in\mathbb{R}\ \text{tales que}\ \boldsymbol{v}= p_{1}\begin{pmatrix}0\\ 1\\ 0\end{pmatrix}+p_{2}\begin{pmatrix}2\\ 1\\ 3\end{pmatrix}\right. \right\}$$
+
+Estos dos argumentos son los mismos en el método ~EcParametricas~ de
+un espacio afín (~EAfin~). La representación de un subespacio, de un
+espacio afín o del conjunto de soluciones de un sistema de ecuaciones
+no cambia: usa siempre la escritura con la matriz y el vector
+\(\boldsymbol{p}\).
 
 
 *** Implementación de ~SubEspacio~
@@ -8016,10 +8062,12 @@ def _repr_html_(self):
     """Construye la representación para el entorno Jupyter Notebook"""
     return html(self.latex())
 
-def EcParametricas(self, d=0):
-    """Representación paramétrica del SubEspacio"""
-    if d: display(Math(self.EcParametricas()))
-    return EAfin(self.sgen, self.vector_nulo()).EcParametricas()
+def EcParametricas(self, d=0, parametros=None, palabras=False):
+    """Representación paramétrica del SubEspacio
+
+    Los argumentos son los de EcParametricas de EAfin.
+    """
+    return EAfin(self.sgen, self.vector_nulo()).EcParametricas(d, parametros, palabras)
 
 def EcCartesianas(self, d=0):
     """Representación cartesiana del SubEspacio"""
@@ -8079,7 +8127,7 @@ un tercer argumento no nulo: =EAfin(S, v, 1)=.
 | =E.contenido_en(F)=   | indica si =E= es un subconjunto de =F=                             |
 | =E & F=               | intersección (con otro espacio afín o con un subespacio)           |
 | =~E=                  | complemento ortogonal del subespacio =E.S=                         |
-| =E.EcParametricas()=  | código \LaTeX{} de las ecuaciones paramétricas                     |
+| =E.EcParametricas()=  | código \LaTeX{} de las ecuaciones paramétricas ([[Ecuaciones paramétricas con un parámetro por vector][argumentos]]) |
 | =E.EcCartesianas()=   | código \LaTeX{} de las ecuaciones cartesianas                      |
 | =E.en_funcion_de(l)=  | el mismo espacio afín, en función de las variables de la lista =l=  |
 
@@ -8430,6 +8478,15 @@ def en_funcion_de(self, lista, rep=0):
 
 *** Métodos de representación de la clase ~EAfin~
 
+El método ~EcParametricas~ escribe el conjunto de dos maneras. Por
+defecto, como el producto de la matriz de los vectores generadores por
+un vector de parámetros \(\boldsymbol{p}\). Si se indica =parametros=,
+como una suma de múltiplos de los vectores generadores, con un
+parámetro por vector (si la dimensión es cero no hay parámetros, y por
+tanto tampoco cuantificador). En ambos casos se indica que los
+parámetros existen: con el cuantificador \(\exists\) o, si =palabras=
+es cierto, con las palabras correspondientes del idioma en uso.
+
 #+name: Métodos de representación de la clase ~EAfin~
 #+BEGIN_SRC python
 
@@ -8442,29 +8499,81 @@ def _repr_html_(self):
     """Construye la representación para el entorno Jupyter Notebook"""
     return html(self.latex())
 
-def EcParametricas(self, d=0):
-    """Representación paramétrica de EAfin"""
-    punto = latex(self.v) + '+' if (self.v != 0*self.v) else ''
-    if d: display(Math(self.EcParametricas()))
+def EcParametricas(self, d=0, parametros=None, palabras=False):
+    r"""Representación paramétrica de EAfin
+
+    Parámetros:
+        d (bool): si es cierto se muestra además en Jupyter
+        parametros: nombres de los parámetros. Con None (por defecto)
+            las combinaciones lineales se escriben como el producto de
+            la matriz de los vectores generadores por un vector de
+            parámetros p. Con otro valor se escriben como una suma de
+            múltiplos de los vectores generadores, con un parámetro
+            (un número real) por vector:
+            - True: los parámetros son p_1, p_2,... (solo p si hay uno)
+            - una cadena con un nombre, como 'a' o r'\lambda': son
+              a_1, a_2,... (solo a si hay uno)
+            - una cadena con varios nombres separados por espacios o
+              comas, como 'a b c', o una lista de nombres (cadenas con
+              código LaTeX o símbolos): tantos como vectores generadores
+        palabras (bool): si es cierto, en lugar del cuantificador se
+            escribe «existe ... tal que» (o «existen ... tales que»)
+            en el idioma en uso
+
+    Ejemplo:
+    >>> E = EAfin( Sistema([Vector([1, 0]), ]), Vector([0, 2]) )
+    >>> print(E.EcParametricas(parametros='a'))
+    \left\{ \boldsymbol{v}\in\mathbb{R}^2\ \left|\ \exists a\in\mathbb{R},\; \boldsymbol{v}= \begin{pmatrix}0\\ 2\end{pmatrix}+a\begin{pmatrix}1\\ 0\end{pmatrix}\right. \right\}
+    """
+    def existe(quienes, plural):
+        """Código LaTeX que indica que existen los parámetros"""
+        if not palabras:
+            # tras \exists solo hace falta un espacio si sigue una letra
+            return r'\exists' + ('' if quienes.startswith('\\') else ' ') + quienes + r',\; '
+        i = 1 if plural else 0
+        return r'\text{' + texto_de_salida('existe')[i] + r'}\ ' + quienes \
+            + r'\ \text{' + texto_de_salida('tal_que')[i] + r'}\ '
+
+    # (las dos maneras de escribir la M son las de las versiones
+    # anteriores; se conservan para no cambiar el código LaTeX generado)
     if isinstance(self.S.Rn,int):
-        return r'\left\{ \boldsymbol{v}\in\mathbb{R}^' \
-            + latex(self.S.Rn)  \
-            + r'\ \left|\ \exists\boldsymbol{p}\in\mathbb{R}^' \
-            + latex(max(self.S.dim,1)) \
-            + r',\; \boldsymbol{v}= ' \
-            + punto \
-            + latex(Matrix(self.S.sgen)) \
-            + r'\boldsymbol{p}\right. \right\}' 
+        elemento = igualado = r'\boldsymbol{v}'
+        espacio  = r'\mathbb{R}^' + latex(self.S.Rn)
     else:
-        return r'\left\{ \pmb{\mathsf{M}}\in\mathbb{R}^{' \
-            + latex(self.S.Rn[0]) + r'\times' + latex(self.S.Rn[1]) + '}' \
-            + r'\ \left|\ \exists\boldsymbol{p}\in\mathbb{R}^' \
-            + latex(max(self.S.dim,1)) \
-            + r',\; \mathsf{\pmb{M}}= ' \
-            + punto \
-            + latex(self.S.sgen) \
-            + r'\boldsymbol{p}\right. \right\}' 
-                    
+        elemento = r'\pmb{\mathsf{M}}'
+        igualado = r'\mathsf{\pmb{M}}'
+        espacio  = r'\mathbb{R}^{' + latex(self.S.Rn[0]) + r'\times' + latex(self.S.Rn[1]) + '}'
+
+    punto = [latex(self.v)] if (self.v != 0*self.v) else []
+
+    if parametros is None or parametros is False:
+        generadores = Matrix(self.S.sgen) if isinstance(self.S.Rn,int) else self.S.sgen
+        cuantificador = existe(r'\boldsymbol{p}\in\mathbb{R}^' + latex(max(self.S.dim,1)), False)
+        sumandos = punto + [latex(generadores) + r'\boldsymbol{p}']
+    else:
+        k = self.S.dim
+        if parametros is True:
+            parametros = 'p'
+        if isinstance(parametros, str):
+            nombres = parametros.replace(',', ' ').split()
+        elif isinstance(parametros, (list, tuple)):
+            nombres = [n if isinstance(n, str) else latex(n) for n in parametros]
+        else:
+            nombres = [latex(parametros)]
+        if len(nombres) == 1 and k != 1 and not isinstance(parametros, (list, tuple)):
+            nombres = [nombres[0] + '_{' + str(i) + '}' for i in range(1, k+1)]
+        if len(nombres) != k:
+            raise ValueError(texto_de_salida('numero_de_parametros').format(cuantos(k, 'nombres'), len(nombres)))
+        cuantificador = existe(','.join(nombres) + r'\in\mathbb{R}', k > 1) if k else ''
+        sumandos = punto + [n + latex(v) for n, v in zip(nombres, self.S.sgen)]
+        if not sumandos:
+            sumandos = [latex(self.v)]
+
+    tex = r'\left\{ ' + elemento + r'\in' + espacio + r'\ \left|\ ' + cuantificador \
+        + igualado + '= ' + '+'.join(sumandos) + r'\right. \right\}'
+    if d: display(Math(tex))
+    return tex
+
 def EcCartesianas(self, d=0):
     """Representación cartesiana de EAfin"""
     if d: display(Math(self.EcCartesianas()))
@@ -9395,6 +9504,16 @@ print(displaymath( E.EcParametricas() ))
 #+RESULTS:
 $$\left\{ \boldsymbol{v}\in\mathbb{R}^4\ \left|\ \exists\boldsymbol{p}\in\mathbb{R}^2,\; \boldsymbol{v}= \begin{pmatrix}0\\ 0\\ 0\\ 1\end{pmatrix}+\left[ \begin{array}{cc}1&0\\[0.6ex]0&1\\[0.6ex]\frac{3}{4}&\frac{3}{2}\\[0.6ex]- \frac{1}{4}&- \frac{1}{2}\\ \end{array} \right]\boldsymbol{p}\right. \right\}$$
 
+Con el argumento =parametros= de ~EcParametricas~ (desde la versión 0.5.26) los parámetros se
+pueden llamar como esas variables:
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(displaymath( E.EcParametricas(parametros='x y') ))
+#+END_SRC
+
+#+RESULTS:
+$$\left\{ \boldsymbol{v}\in\mathbb{R}^4\ \left|\ \exists x,y\in\mathbb{R},\; \boldsymbol{v}= \begin{pmatrix}0\\ 0\\ 0\\ 1\end{pmatrix}+x\begin{pmatrix}1\\[0.6ex] 0\\[0.6ex] \frac{3}{4}\\[0.6ex] - \frac{1}{4}\end{pmatrix}+y\begin{pmatrix}0\\[0.6ex] 1\\[0.6ex] \frac{3}{2}\\[0.6ex] - \frac{1}{2}\end{pmatrix}\right. \right\}$$
+
 Es decir, \(z=\frac{3}{4}x+\frac{3}{2}y\) y \(w=1-\frac{1}{4}x-\frac{1}{2}y\). El atributo ~tex~
 del resultado muestra los pasos dados. Las dos primeras columnas de la matriz son las soluciones
 especiales y la tercera la solución particular; bajo ellas está la fila \((0,0\,|\,1)\), y los
@@ -10255,7 +10374,9 @@ print( Vector([sympy.sqrt(2), 0, fracc(3, 4) ]) )
 
 *** Idioma de los textos de salida
 
-El código \LaTeX{} que genera el módulo no contiene palabras, pero sí
+El código \LaTeX{} que genera el módulo no contiene palabras (salvo el
+de ~EcParametricas~ cuando se le pide con =palabras=True=, que las
+escribe en el idioma en uso), pero sí
 las contienen algunas representaciones de texto (las que se ven en un
 terminal) y un aviso de los métodos de diagonalización. La función
 =idioma= permite elegir el idioma de esos textos: español (=es=, por
@@ -10373,6 +10494,9 @@ TEXTOS_DE_SALIDA = {
             'singular':       'La matriz es singular: no tiene inversa (su rango es {} y su orden es {})',
             'no_en_funcion_de': 'El conjunto de soluciones no se puede expresar en función de las variables {}: al eliminar queda una columna con ceros en todas esas filas',
             'numero_de_variables': 'Hay que indicar {} (tantas como parámetros) y se han indicado {}',
+            'numero_de_parametros': 'Hay que indicar {} (tantos como vectores generadores) y se han indicado {}',
+            'existe':         ('existe', 'existen'),
+            'tal_que':        ('tal que', 'tales que'),
             'indices_de_variables': 'Los índices de las variables deben ser números enteros distintos entre 1 y {}',
             'solo_vectores':  'Solo se puede hacer con espacios afines de vectores de Rn',
             'sin_solucion':   'El sistema no tiene solución',
@@ -10396,6 +10520,7 @@ TEXTOS_DE_SALIDA = {
             'aviso_de_precedencia': ('Si quería operar con componentes, use paréntesis; '
                                      'por ejemplo, (a|1) + (b|1), pues Python calcula a|1 + b|1 como a|(1 + b)|1'),
             'variables':      ('variable', 'variables'),
+            'nombres':        ('nombre', 'nombres'),
             'vector':         'el vector',
             'matriz':         'la matriz',
             'sistema':        'el sistema',
@@ -10423,6 +10548,9 @@ TEXTOS_DE_SALIDA = {
             'singular':       'The matrix is singular: it has no inverse (its rank is {} and its order is {})',
             'no_en_funcion_de': 'The solution set cannot be expressed in terms of the variables {}: elimination leaves a column with zeros in all those rows',
             'numero_de_variables': 'You must give {} (as many as parameters) and {} were given',
+            'numero_de_parametros': 'You must give {} (as many as generating vectors) and {} were given',
+            'existe':         ('there exists', 'there exist'),
+            'tal_que':        ('such that', 'such that'),
             'indices_de_variables': 'The indices of the variables must be distinct integers between 1 and {}',
             'solo_vectores':  'This can only be done with affine spaces of vectors of Rn',
             'sin_solucion':   'The system has no solution',
@@ -10444,6 +10572,7 @@ TEXTOS_DE_SALIDA = {
             'aviso_de_precedencia': ('If you meant to operate with components, use parentheses; '
                                      'for example, (a|1) + (b|1), since Python computes a|1 + b|1 as a|(1 + b)|1'),
             'variables':      ('variable', 'variables'),
+            'nombres':        ('name', 'names'),
             'vector':         'the vector',
             'matriz':         'the matrix',
             'sistema':        'the system',
@@ -10464,8 +10593,9 @@ def idioma(codigo=None):
     elemental, de una matriz no cuadrada o singular, del método
     en_funcion_de, de una suma o una resta imposible, de un índice
     del selector que no existe y de un dato del selector que no es un
-    índice (no al código LaTeX, que no contiene palabras, ni a los
-    demás mensajes de error).
+    índice, y a lo que escribe EcParametricas: sus palabras (si se le
+    piden) y su mensaje de error (no al resto del código LaTeX, que no
+    contiene palabras, ni a los demás mensajes de error).
 
     >>> idioma()
     'es'
