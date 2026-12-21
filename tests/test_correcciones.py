@@ -1471,3 +1471,31 @@ def test_SEL_sin_solucion_no_es_determinado():
 def test_subs_de_T_conserva_rpr():
     assert T((2, 1), rpr='h').subs([]).rpr == 'h'
     assert T((2, 1)).subs([]).rpr == 'v'
+
+
+def test_espectro_con_valores_que_no_son_autovalores():
+    A = Matrix([[2, 1], [1, 2]])
+    with pytest.raises(ValueError, match=r'no son autovalores de la matriz: \[2\]'):
+        DiagonalizaS(A, [1, 2])
+
+
+def test_csis_sin_argumentos_quita_las_marcas():
+    S = Sistema([1, 2, 3])
+    assert latex(S.copy().csis({1}).csis()) == latex(S)
+
+
+def test_mensajes_del_espectro_en_los_dos_idiomas():
+    A = Matrix([[2, 1], [1, 2]])
+    casos = [((1, 3), 'una lista', 'a list'),
+             ([1], 'número inadecuado', 'wrong number'),
+             ([1, 1], 'lista correcta', 'correct list')]
+    try:
+        for espectro, es, en in casos:
+            idioma('es')
+            with pytest.raises(ValueError, match=es):
+                DiagonalizaS(A, espectro)
+            idioma('en')
+            with pytest.raises(ValueError, match=en):
+                DiagonalizaS(A, espectro)
+    finally:
+        idioma('es')

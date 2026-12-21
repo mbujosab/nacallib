@@ -191,7 +191,10 @@ TEXTOS_DE_SALIDA = {
     'es': { 'combinaciones':  'Combinaciones lineales de',
             'determinante':   'Valor del determinante:',
             'pares':          'Pares (dominio, imagen) tras la eliminación:',
-            'no_autovalores': 'los valores de la siguiente lista no son autovalores de la matriz:',
+            'no_autovalores': 'Estos valores no son autovalores de la matriz: {0}; quítelos de la lista',
+            'espectro_no_es_lista': 'El espectro tiene que ser una lista de autovalores',
+            'espectro_mal_tamano': 'El espectro proporcionado tiene un número inadecuado de autovalores',
+            'espectro_incorrecto': 'Introduzca una lista correcta de autovalores (cada uno tantas veces como su multiplicidad algebraica)',
             'producto_imposible': 'No se pueden multiplicar: {} de la izquierda tiene {} y {} de la derecha tiene {}',
             'no_es_transformacion': 'T( {} ) no es una transformación elemental',
             'no_es_intercambio': 'El conjunto debe tener uno o dos índices para ser un intercambio',
@@ -259,7 +262,10 @@ TEXTOS_DE_SALIDA = {
     'en': { 'combinaciones':  'Linear combinations of',
             'determinante':   'Value of the determinant:',
             'pares':          'Pairs (domain, image) after elimination:',
-            'no_autovalores': 'the values in the following list are not eigenvalues of the matrix:',
+            'no_autovalores': 'These values are not eigenvalues of the matrix: {0}; remove them from the list',
+            'espectro_no_es_lista': 'The spectrum must be a list of eigenvalues',
+            'espectro_mal_tamano': 'The spectrum given has the wrong number of eigenvalues',
+            'espectro_incorrecto': 'Give a correct list of eigenvalues (each one as many times as its algebraic multiplicity)',
             'producto_imposible': 'Cannot multiply: {} on the left has {} and {} on the right has {}',
             'no_es_transformacion': 'T( {} ) is not an elementary operation',
             'no_es_intercambio': 'The set must have one or two indices to be an interchange',
@@ -1551,9 +1557,18 @@ class Sistema:
         sistema = reversed(self.copy()).subs(reglasDeSustitucion)
         return next( ([len(self)-indice] for indice,elemento in enumerate(sistema) if CreaSistema(elemento).no_es_nulo()), [])
     
-    elementoPivote     = lambda self: self.extractor(self.primer_no_nulo()) if self.primer_no_nulo() else False
+    def elementoPivote(self):
+        """Primer elemento no nulo del sistema, o False si todos son nulos
     
-    elementoAntiPivote = lambda self: self.extractor(self.ultimo_no_nulo()) if self.ultimo_no_nulo() else False
+        En una Matrix es la primera columna no nula (un Vector). La función
+        del mismo nombre, que no se exporta, baja hasta el primer número
+        no nulo.
+        """
+        return self.extractor(self.primer_no_nulo()) if self.primer_no_nulo() else False
+    
+    def elementoAntiPivote(self):
+        """Último elemento no nulo del sistema, o False si todos son nulos"""
+        return self.extractor(self.ultimo_no_nulo()) if self.ultimo_no_nulo() else False
     
     
     def extractor(self, listaDeIndices=[]):
@@ -2164,6 +2179,8 @@ class Sistema:
         """Modifica el atributo corteSistema para insertar líneas entre
         determinados elementos del sistema
     
+        Cada índice k del conjunto pone una línea tras el elemento k. Sin
+        argumentos (o con un conjunto vacío) quita las marcas.
         """
         self.corteSistema = set(conjuntoIndices) if conjuntoIndices else {0}
         return self
@@ -3076,12 +3093,7 @@ class Matrix(BlockM):
         D            = Matrix(self).copy().subs(sust)
         
         def no_son_autovalores(A, L):
-            no_son=[l for i,l in enumerate(L) if (D-l*I(D.n)).es_invertible()]
-            if no_son:
-                print(texto_de_salida('no_autovalores'), no_son)
-                return True
-            else:
-                False
+            return [l for l in L if (A-l*I(A.n)).es_invertible()]
         
         def espectro_correcto(A, L):
             x = sympy.symbols('x')    
@@ -3095,16 +3107,17 @@ class Matrix(BlockM):
             raise ValueError(error_no_cuadrada(D))
         
         if not isinstance(espectro, list):
-            raise ValueError('espectro no es una lista')
+            raise ValueError(texto_de_salida('espectro_no_es_lista'))
         
-        if no_son_autovalores(D, espectro):
-            raise ValueError('quite de la lista los valores que no son autovalores')
+        no_son = no_son_autovalores(D, espectro)
+        if no_son:
+            raise ValueError(texto_de_salida('no_autovalores').format(no_son))
             
         if not len(espectro)==D.n:
-            raise ValueError('el espectro proporcionado tiene un número inadecuado de autovalores')
+            raise ValueError(texto_de_salida('espectro_mal_tamano'))
         
         if not espectro_correcto(D, espectro):
-            raise ValueError('introduzca una lista correcta de autovalores')
+            raise ValueError(texto_de_salida('espectro_incorrecto'))
         
         espectro     = [sympy.S(l).subs(sust) for l in espectro]    
         S            = I(D.n)
@@ -3259,12 +3272,7 @@ class Matrix(BlockM):
         
         
         def no_son_autovalores(A, L):
-            no_son=[l for i,l in enumerate(L) if (D-l*I(D.n)).es_invertible()]
-            if no_son:
-                print(texto_de_salida('no_autovalores'), no_son)
-                return True
-            else:
-                False
+            return [l for l in L if (A-l*I(A.n)).es_invertible()]
         
         def espectro_correcto(A, L):
             x = sympy.symbols('x')    
@@ -3278,16 +3286,17 @@ class Matrix(BlockM):
             raise ValueError(error_no_cuadrada(D))
         
         if not isinstance(espectro, list):
-            raise ValueError('espectro no es una lista')
+            raise ValueError(texto_de_salida('espectro_no_es_lista'))
         
-        if no_son_autovalores(D, espectro):
-            raise ValueError('quite de la lista los valores que no son autovalores')
+        no_son = no_son_autovalores(D, espectro)
+        if no_son:
+            raise ValueError(texto_de_salida('no_autovalores').format(no_son))
             
         if not len(espectro)==D.n:
-            raise ValueError('el espectro proporcionado tiene un número inadecuado de autovalores')
+            raise ValueError(texto_de_salida('espectro_mal_tamano'))
         
         if not espectro_correcto(D, espectro):
-            raise ValueError('introduzca una lista correcta de autovalores')
+            raise ValueError(texto_de_salida('espectro_incorrecto'))
         
         
         def BaseOrtNor(q):
