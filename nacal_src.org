@@ -61,7 +61,7 @@
 Módulo nacal: Notación Asociativa para un curso de Álgebra Lineal (NAcAL).
 """
 
-__version__ = "0.5.32"
+__version__ = "0.5.33"
 __author__  = "Marcos Bujosa"
 __name__    = "nacal"
 
@@ -8129,7 +8129,16 @@ def EcCartesianas(self, d=0, vector=None, desarrolladas=False, incognitas=None):
     Los argumentos son los de EcCartesianas de EAfin.
     """
     return EAfin(self.sgen, self.vector_nulo()).EcCartesianas(d, vector, desarrolladas, incognitas)
-    
+
+def EcDespejadas(self, d=0, libres=None, incognitas=None, con_libres=False):
+    """Ecuaciones del SubEspacio con las variables dependientes despejadas
+    en función de las libres
+
+    Los argumentos son los de EcDespejadas de EAfin; aquí hay que
+    indicar las variables libres.
+    """
+    return EAfin(self.sgen, self.vector_nulo()).EcDespejadas(d, libres, incognitas, con_libres)
+
 def latex(self):
     """ Construye el comando LaTeX para un SubEspacio de Rn"""
     return EAfin(self.sgen, self.vector_nulo()).latex()       
@@ -8467,8 +8476,9 @@ filas indicadas no es invertible y el espacio afín no se puede expresar en func
 variables.
 
 Los números de las transformaciones se refieren a las columnas de esa matriz (no a las de la matriz
-del sistema de ecuaciones). El resultado es un ~EAfin~ con dos atributos más: ~tex~ (el código
-\LaTeX{} con los pasos dados) y ~pasos~ (las transformaciones aplicadas).
+del sistema de ecuaciones). El resultado es un ~EAfin~ con tres atributos más: ~tex~ (el código
+\LaTeX{} con los pasos dados), ~pasos~ (las transformaciones aplicadas) y ~libres~ (los índices de
+la lista, desde la versión 0.5.33; los usa el método ~EcDespejadas~).
 
 #+BEGIN_SRC python
 
@@ -8490,6 +8500,8 @@ def en_funcion_de(self, lista, rep=0):
         tex    (str): código LaTeX con los pasos dados
         pasos (list): transformaciones aplicadas a las columnas de la
                       matriz [N | s] apilada sobre la fila (0,...,0 | 1)
+        libres (tuple): índices de las variables libres (los de la
+                      lista), que usa EcDespejadas
 
     Ejemplo:
     >>> E = EAfin( Sistema([Vector([-4, 3, -1, 1])]), Vector([320, 0, 80, 0]), 1 )
@@ -8532,7 +8544,7 @@ def en_funcion_de(self, lista, rep=0):
     n = self.Rn
     E = EAfin( Sistema([ tuple(range(1, n+1))|W|c for c in range(1, k+1) ]) if k else self.S,
                tuple(range(1, n+1))|W|(k+1), 1 )
-    E.tex, E.pasos = tex, pasos
+    E.tex, E.pasos, E.libres = tex, pasos, tuple(lista)
     return E
 
 #+END_SRC
@@ -8760,14 +8772,94 @@ def EcCartesianas(self, d=0, vector=None, desarrolladas=False, incognitas=None):
     if d: display(Math(tex))
     return tex
 
+def EcDespejadas(self, d=0, libres=None, incognitas=None, con_libres=False):
+    r"""Ecuaciones con las variables dependientes despejadas en función de las libres
+
+    Escribe una línea por variable dependiente: la variable, igual al
+    término independiente más una combinación de las variables libres
+    (Sección 12.3 del libro). Las líneas se alinean por columnas, como
+    en la función ecuaciones, y si hay más de una van dentro de una
+    llave.
+
+    Parámetros:
+        d (bool): si es cierto se muestra además en Jupyter
+        libres: índices de las variables libres, como en en_funcion_de.
+            Se puede omitir si este EAfin es el resultado de en_funcion_de
+            (se usan las de su atributo libres)
+        incognitas: nombres de las variables, como en la función
+            ecuaciones; por defecto, v_1, v_2,...
+        con_libres (bool): si es cierto se escriben también las
+            variables libres (v_1 = v_1), todas en el orden de sus índices
+
+    Ejemplo:
+    >>> A = Matrix([[1,2,4],[0,1,3],[1,3,7],[2,2,2]])
+    >>> print(SubEspacio(A.sis()).EcDespejadas(libres=(1,2), incognitas='b'))
+    \left\{\begin{alignedat}{4}b_{3}&={}&&&b_{1}&{}+{}&b_{2}\\b_{4}&={}&&&2 b_{1}&{}-{}&2 b_{2}\end{alignedat}\right.
+    """
+    if libres is not None:
+        E = self.en_funcion_de(libres)
+    elif hasattr(self, 'libres'):
+        E = self
+    else:
+        raise ValueError(texto_de_salida('faltan_variables_libres'))
+    n, lista = E.Rn, list(E.libres)
+    nombres  = nombres_de_incognitas(incognitas if incognitas is not None else 'v', n)
+    # columnas de la base en el orden de los índices de sus variables libres
+    orden    = sorted(range(len(lista)), key=lambda j: lista[j])
+    libres_  = [lista[j] for j in orden]
+    filas    = [ i for i in range(1, n+1) if con_libres or i not in lista ]
+    if not filas:
+        raise ValueError(texto_de_salida('sin_variables_dependientes'))
+    lineas = []
+    for i in filas:
+        coeficientes = [i|E.v] + [ i|(E.S.sgen|(j+1)) for j in orden ]
+        lineas.append( (nombres[i-1], coeficientes) )
+    if len(lineas) == 1:
+        nombre, coeficientes = lineas[0]
+        tex = nombre + '=' + combinacion_tex(coeficientes, [None] + [nombres[j-1] for j in libres_])
+    else:
+        filas_tex = []
+        for nombre, coeficientes in lineas:
+            celdas = celdas_de_sumandos(coeficientes, [None] + [nombres[j-1] for j in libres_])
+            if all(c == '' for c in celdas):
+                celdas[0] = '0'
+            filas_tex.append(nombre + '&={}&' + '&'.join(celdas))
+        tex = r'\left\{\begin{alignedat}{' + str(len(libres_) + 2) + '}' \
+            + r'\\'.join(filas_tex) + r'\end{alignedat}\right.'
+    if d: display(Math(tex))
+    return tex
+
 def latex(self):
     """ Construye el comando LaTeX para un EAfin de Rn"""
     if self.S.sgen.es_nulo():
         return r'\left\{\ ' + latex(self.v) + r'\ \right\}'
     else:
         return self.EcParametricas() + '\\; = \\;' + self.EcCartesianas()
-        
+
 #+END_SRC
+
+El método ~EcDespejadas~ (desde la versión 0.5.33) escribe las ecuaciones paramétricas en las que
+unas variables indicadas son las libres ({{{libro(target:DespejandoVariables,Sección 12.3 del libro)}}})
+componente a componente: cada variable dependiente, despejada como el término independiente más una
+combinación de las variables libres. Las líneas se alinean por columnas, como en la función
+~ecuaciones~ (Sección [[Escritura de un sistema de ecuaciones. La función ~ecuaciones~]]), y si hay
+más de una van dentro de una llave. Los índices de las variables libres se indican con =libres=,
+como en ~en_funcion_de~; si el espacio afín es el resultado de ~en_funcion_de~, se pueden omitir.
+Las variables se llaman \(v_1,v_2,\ldots\) salvo que se indiquen otros nombres con =incognitas=
+(como en ~ecuaciones~), y con =con_libres=True= se escriben también las libres (\(v_1=v_1\)), todas
+en el orden de sus índices. Los subespacios (~SubEspacio~) y los conjuntos de soluciones (~SEL~)
+tienen el mismo método.
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+A = Matrix([[1,2,4],[0,1,3],[1,3,7],[2,2,2]])
+print(displaymath( SubEspacio(A.sis()).EcDespejadas(libres=(1,2), incognitas='b') ))
+E = EAfin( Sistema([Vector([-4, 3, -1, 1])]), Vector([320, 0, 80, 0]), 1 )
+print(displaymath( E.EcDespejadas(libres=4, incognitas='x y z w', con_libres=True) ))
+#+END_SRC
+
+#+RESULTS:
+$$\left\{\begin{alignedat}{4}b_{3}&={}&&&b_{1}&{}+{}&b_{2}\\b_{4}&={}&&&2 b_{1}&{}-{}&2 b_{2}\end{alignedat}\right.$$
+$$\left\{\begin{alignedat}{3}x&={}&320&{}-{}&4 w\\y&={}&&&3 w\\z&={}&80&{}-{}&w\\w&={}&&&w\end{alignedat}\right.$$
 
 
 *** La clase ~EAfin~ completa
@@ -9495,6 +9587,19 @@ def en_funcion_de(self, lista, rep=0):
     if not self.solP:
         raise ValueError(texto_de_salida('sin_solucion'))
     return self.eafin.en_funcion_de(lista, rep)
+
+def EcDespejadas(self, d=0, libres=None, incognitas=None, con_libres=False):
+    """Conjunto de soluciones escrito con las variables dependientes
+    despejadas en función de las libres
+
+    Los argumentos son los de EcDespejadas de EAfin; aquí hay que
+    indicar las variables libres.
+    """
+    if hasattr(self, '_casos'):
+        raise ValueError(texto_de_salida('varios_lados_derechos'))
+    if not self.solP:
+        raise ValueError(texto_de_salida('sin_solucion'))
+    return self.eafin.EcDespejadas(d, libres, incognitas, con_libres)
 #+END_SRC
 
 *** Métodos de representación de la clase ~SEL~
@@ -10035,7 +10140,8 @@ def combinacion_tex(coeficientes, nombres):
     r"""Código LaTeX de la combinación lineal de unas incógnitas
 
     Los sumandos se escriben en el orden de las incógnitas (los nombres
-    son código LaTeX) y se omiten los de coeficiente nulo.
+    son código LaTeX) y se omiten los de coeficiente nulo. El nombre
+    None indica un término independiente (sin incógnita).
 
     >>> combinacion_tex([2, 0, -3, 1], ['x', 'y', 'z', 'w'])
     '2 x - 3 z + w'
@@ -10049,7 +10155,10 @@ def combinacion_tex(coeficientes, nombres):
             continue
         negativo = (not c.is_Add) and c.could_extract_minus_sign()
         c        = -c if negativo else c
-        numero   = '' if c == 1 else (r'\left(' + latex(c) + r'\right) ' if c.is_Add else latex(c) + ' ')
+        if nombre is None:       # término independiente
+            numero, nombre = (r'\left(' + latex(c) + r'\right)' if c.is_Add and tex else latex(c)), ''
+        else:
+            numero = '' if c == 1 else (r'\left(' + latex(c) + r'\right) ' if c.is_Add else latex(c) + ' ')
         signo    = ('- ' if negativo else '') if not tex else (' - ' if negativo else ' + ')
         tex     += signo + numero + nombre
     return tex if tex else '0'
@@ -10517,25 +10626,41 @@ def ecuaciones_alineadas(filas, lados, nombres):
     n      = len(nombres)
     lineas = []
     for coeficientes, lado in zip(filas, lados):
-        celdas   = []
-        empezada = False
-        for j, (c, nombre) in enumerate(zip(coeficientes, nombres)):
-            sumando = combinacion_tex([c], [nombre])
-            if sumando == '0':
-                sumando, signo = '', ''
-            elif not empezada:
-                signo, empezada = '', True
-            elif sumando.startswith('- '):
-                sumando, signo = sumando[2:], '{}-{}'
-            else:
-                signo = '{}+{}'
-            if j > 0:
-                celdas.append(signo)
-            celdas.append(sumando)
-        if not empezada:
+        celdas = celdas_de_sumandos(coeficientes, nombres)
+        if all(c == '' for c in celdas):
             celdas[-1] = '0'
         lineas.append('&'.join(celdas) + '&=' + latex(lado))
     return r'\begin{alignedat}{' + str(n) + '}' + r'\\'.join(lineas) + r'\end{alignedat}'
+
+def celdas_de_sumandos(coeficientes, nombres):
+    r"""Celdas de alignedat de una combinación lineal: un sumando y un signo por incógnita
+
+    Los sumandos (en columnas alineadas a la derecha) y los signos que
+    los unen (en columnas alineadas a la izquierda) se alternan; un
+    sumando nulo deja vacías su celda y la de su signo, y el primer
+    sumando no nulo lleva su signo delante. El nombre None indica un
+    término independiente (sin incógnita). Si todos los sumandos son
+    nulos, todas las celdas quedan vacías.
+
+    >>> celdas_de_sumandos([0, 2, -1], ['x', 'y', 'z'])
+    ['', '', '2 y', '{}-{}', 'z']
+    """
+    celdas   = []
+    empezada = False
+    for j, (c, nombre) in enumerate(zip(coeficientes, nombres)):
+        sumando = combinacion_tex([c], [nombre])
+        if sumando == '0':
+            sumando, signo = '', ''
+        elif not empezada:
+            signo, empezada = '', True
+        elif sumando.startswith('- '):
+            sumando, signo = sumando[2:], '{}-{}'
+        else:
+            signo = '{}+{}'
+        if j > 0:
+            celdas.append(signo)
+        celdas.append(sumando)
+    return celdas
 
 def ecuaciones(A, b=None, incognitas=None):
     r"""Código LaTeX del sistema de ecuaciones A x = b, escrito con las incógnitas
@@ -11384,6 +11509,8 @@ TEXTOS_DE_SALIDA = {
             'singular':       'La matriz es singular: no tiene inversa (su rango es {} y su orden es {})',
             'no_en_funcion_de': 'El conjunto de soluciones no se puede expresar en función de las variables {}: al eliminar queda una columna con ceros en todas esas filas',
             'numero_de_variables': 'Hay que indicar {} (tantas como parámetros) y se han indicado {}',
+            'faltan_variables_libres': 'Hay que indicar las variables libres con libres=(...), salvo que el espacio afín sea el resultado de en_funcion_de',
+            'sin_variables_dependientes': 'Todas las variables son libres: no hay ninguna que despejar (con con_libres=True se escriben todas)',
             'numero_de_parametros': 'Hay que indicar {} (tantos como vectores generadores) y se han indicado {}',
             'numero_de_incognitas': 'Hay que indicar {} (uno por incógnita: tantos como columnas tiene la tabla) y se han indicado {}',
             'generadores_no_validos': 'El primer argumento debe ser un Sistema no vacío de vectores con el mismo número de componentes, de matrices del mismo orden o de polinomios (o un EAfin o un SubEspacio), y el punto debe ser del mismo tipo',
@@ -11448,6 +11575,8 @@ TEXTOS_DE_SALIDA = {
             'singular':       'The matrix is singular: it has no inverse (its rank is {} and its order is {})',
             'no_en_funcion_de': 'The solution set cannot be expressed in terms of the variables {}: elimination leaves a column with zeros in all those rows',
             'numero_de_variables': 'You must give {} (as many as parameters) and {} were given',
+            'faltan_variables_libres': 'You must give the free variables with libres=(...), unless the affine space is the result of en_funcion_de',
+            'sin_variables_dependientes': 'All the variables are free: there is none to solve for (with con_libres=True all of them are written)',
             'numero_de_parametros': 'You must give {} (as many as generating vectors) and {} were given',
             'numero_de_incognitas': 'You must give {} (one per unknown: as many as columns of the table) and {} were given',
             'generadores_no_validos': 'The first argument must be a non-empty Sistema of vectors with the same number of components, of matrices of the same order or of polynomials (or an EAfin or a SubEspacio), and the point must be of the same type',
@@ -11507,8 +11636,8 @@ def idioma(codigo=None):
     palabras=False) y su mensaje de error (no al resto del código LaTeX, que no
     contiene palabras, ni a los demás mensajes de error). También a los
     mensajes de error de la clase Cartesianas, de la función ecuaciones,
-    de la opción desarrolladas de EcCartesianas y de un Vector con algo
-    que no es un número.
+    de la opción desarrolladas de EcCartesianas, de EcDespejadas y de un
+    Vector con algo que no es un número.
 
     >>> idioma()
     'es'
