@@ -11191,7 +11191,7 @@ módulo =io= ni los siguientes nombres de uso interno: =NumberTypes=, =RistraTyp
 =CreaLista=, =es_ristra=, =es_ristra_de_numeros=, =es_funcion_racional=, =elementoPivote=,
 =elementoAntiPivote=, =fin_del_argumento=, =trozos_del_desarrollo=, =flecha_resumen=, =componentes_del_tex=, =posiciones_resaltadas=, =bloques_sin_ceros=, =ceros_por_sistema=, =resalta_por_sistema=, =retoca_tex=, =TexDesarrollo=, =texYpasos=,
 =no_conmuta=, =SimboloMatriz=, =SimboloMatrizInvertible=, =SimboloVector=, =bloques_invertibles=, =tiene_inversa=, =TEX_DE_BLOQUES=, =es_bloque_vector=, =escritura_de_los_bloques=,
-=TEXTOS_DE_SALIDA=, =idioma_en_uso=, =texto_de_salida=, =error_de_producto=, =error_de_indice=, =fracciones_en_uso=, =salto_de_fila=, =letra_en_negrita=, =nombres_indicados=, =nombres_de_incognitas=, =combinacion_tex=, =ecuaciones_alineadas= y =CodigoLatex=.
+=TEXTOS_DE_SALIDA=, =idioma_en_uso=, =texto_de_salida=, =error_de_producto=, =error_de_indice=, =fracciones_en_uso=, =salto_de_fila=, =letra_en_negrita=, =nombres_indicados=, =nombres_de_incognitas=, =combinacion_tex=, =ecuaciones_alineadas=, =celdas_de_sumandos= y =CodigoLatex=.
 
 Una prueba (=tests/test_exportaciones.py=) comprueba que todo nombre nuevo del módulo está en una
 de las dos listas, de modo que al añadir una función hay que decidir si se exporta.
