@@ -197,6 +197,7 @@ TEXTOS_DE_SALIDA = {
             'resalta_no_valido': 'resalta tiene que ser un diccionario {macro o color: posiciones}; cada posición es (fila, columna), (fila, None), (None, columna) o, en un vector, un índice',
             'pivote_sin_inversa': 'La eliminación necesita que el bloque {0} tenga inversa, y no se sabe si la tiene. Si la tiene, indíquelo con invertibles({0}), o cree el símbolo con simbolosMatriz(..., invertible=True)',
             'bloque_no_valido': 'invertibles espera expresiones con símbolos que no conmutan (bloques), o None para olvidar los declarados',
+            'sistema_izquierda_no_uniforme': 'Los elementos del sistema de la izquierda deben ser del mismo tipo y de la misma longitud',
             'determinante_por_bloques': 'No se calcula el determinante de una matriz por bloques (con símbolos que no conmutan): el producto de los pivotes no es su determinante',
             'ceros_no_valido': 'ceros tiene que ser True, False, un bloque o una lista de bloques; cada bloque es (franja de filas, franja de columnas), (franja de filas, None) o (None, franja de columnas). En desarrollo puede ser además un diccionario {número de sistema: valor}',
             'posicion_de_vector': 'En una matriz cada posición tiene que ser (fila, columna): un índice suelto solo vale en un vector',
@@ -263,6 +264,7 @@ TEXTOS_DE_SALIDA = {
             'resalta_no_valido': 'resalta must be a dictionary {macro or colour: positions}; each position is (row, column), (row, None), (None, column) or, in a vector, an index',
             'pivote_sin_inversa': 'Elimination needs the block {0} to be invertible, and it is not known whether it is. If it is, say so with invertibles({0}), or create the symbol with simbolosMatriz(..., invertible=True)',
             'bloque_no_valido': 'invertibles expects expressions with non-commutative symbols (blocks), or None to forget the declared ones',
+            'sistema_izquierda_no_uniforme': 'The elements of the system on the left must be of the same type and the same length',
             'determinante_por_bloques': 'The determinant of a block matrix (with non-commutative symbols) is not computed: the product of the pivots is not its determinant',
             'ceros_no_valido': 'ceros must be True, False, a block or a list of blocks; each block is (band of rows, band of columns), (band of rows, None) or (None, band of columns). In desarrollo it can also be a dictionary {number of the system: value}',
             'posicion_de_vector': 'In a matrix each position must be (row, column): a single index is only valid in a vector',
@@ -1364,7 +1366,7 @@ class Sistema:
             sistemaAmpliado.corteSistema = nuevoConjuntoMarcas(self, other)
             
     
-        if self.es_arreglo_rectangular():
+        if sistemaAmpliado.es_arreglo_rectangular():
             return sistemaAmpliado
         elif isinstance(self, Vector) and es_ristra_de_numeros(sistemaAmpliado.lista):
             return sistemaAmpliado     # al concatenar números a un Vector se obtiene otro Vector
@@ -1432,9 +1434,17 @@ class Sistema:
     
     
     def fullcopy(self):
-        """ Copia la lista de otro Sistema y sus atributos"""
+        """Copia la lista de otro Sistema y sus atributos
+    
+        La copia tiene su propia lista y sus propias marcas de corte, así
+        que cambiar una no cambia la otra (los elementos de la lista, como
+        las columnas de una Matrix, son los mismos objetos)."""
         new_instance = self.copy()
         new_instance.__dict__.update(self.__dict__)
+        new_instance.lista = list(self.lista)
+        for nombre, valor in self.__dict__.items():
+            if isinstance(valor, (set, dict)):
+                setattr(new_instance, nombre, valor.copy())
         return new_instance
     
     
@@ -1674,7 +1684,19 @@ class Sistema:
     
     
     def __add__(self, other):
+        """Devuelve el Sistema resultante de sumar dos Sistemas
         
+        Parámetros: 
+            other (Sistema): Otro sistema del mismo tipo y misma longitud
+        
+        Ejemplos:
+        >>> Sistema([10, 20, 30]) + Sistema([-1, 1, 1])
+        Sistema([9; 21; 31;])
+        >>> Vector([10, 20, 30]) + Vector([-1, 1, 1])
+        Vector([9, 21, 31])
+        >>> Matrix([[1,5],[5,1]]) + Matrix([[1,0],[0,1]])
+        Matrix([Vector([2, 5]), Vector([5, 2])])
+        """
         if not type(self)==type(other) or not len(self)==len(other):
             raise ValueError (texto_de_salida('solo_se_suman'))
         suma = self.fullcopy()
@@ -1784,9 +1806,9 @@ class Sistema:
                 raise ValueError(error_de_producto(self, x))
             if self.es_arreglo_rectangular():
                 if not all([f.es_de_composicion_y_longitud_uniforme() for f in ~BlockM([BlockV([i]) for i in self])]):
-                    raise ValueError('El sistema de la derecha debe tener elementos de composicion y longitud uniforme')
+                    raise ValueError(texto_de_salida('sistema_izquierda_no_uniforme'))
             elif not self.es_de_composicion_y_longitud_uniforme():
-                raise ValueError('El sistema de la derecha debe tener elementos de composicion y longitud uniforme')
+                raise ValueError(texto_de_salida('sistema_izquierda_no_uniforme'))
                 
             return factor(sum([(self|j)*(x|j) for j in range(1,len(self)+1)], 0*self|1))
         
@@ -2917,12 +2939,13 @@ class Matrix(BlockM):
     
     
     def normalizada(self, opcion='Columnas'):
+        """Matriz con las columnas (o, con opcion='Filas', las filas) divididas por su norma"""
         if opcion == 'Columnas':
             if any( vector.es_nulo() for vector in self):
                 raise ValueError('algún vector es nulo')
             return Matrix([ vector.normalizado() for vector in self])
         else:
-            return ~(~self.normalizada())
+            return ~((~self).normalizada())
             
     
     def __pow__(self,n):
@@ -4283,7 +4306,7 @@ class EAfin:
             return r'\left\{\ ' + latex(self.v) + r'\ \right\}'
         else:
             return self.EcParametricas() + '\\; = \\;' + self.EcCartesianas()
-            
+    
     
 
 
@@ -5230,10 +5253,11 @@ class InvMatF(Sistema):
 
         """
 
-        if not sistema.es_cuadrada():
-            raise ValueError(error_no_cuadrada(sistema))
+        S = sistema.subs(sust)
+        if not S.es_cuadrada():
+            raise ValueError(error_no_cuadrada(S))
     
-        pasos = sistema.elim(26).elim(26).elim(14).pasos
+        pasos = S.elim(26).elim(26).elim(14).pasos
         A = T(pasos[0]) & I(sistema.n)
         A.tex, A.pasos = texYpasos(sistema.concatena(I(sistema.n),1), pasos, rep, sust, repsust)
         if sistema.subs(sust).es_singular():
@@ -5256,10 +5280,11 @@ class InvMatFC(Sistema):
 
         """
 
-        if not sistema.es_cuadrada():
-            raise ValueError(error_no_cuadrada(sistema))
+        S = sistema.subs(sust)
+        if not S.es_cuadrada():
+            raise ValueError(error_no_cuadrada(S))
 
-        pasos = sistema.elim(24).elim(10).pasos
+        pasos = S.elim(24).elim(10).pasos
         A = sistema.copy()
         nan = sympy.symbols(r'\ ')
         dummyMatrix = M1(A.n)*nan

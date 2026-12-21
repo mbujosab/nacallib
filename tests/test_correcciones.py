@@ -1415,3 +1415,46 @@ def test_mensaje_de_un_vector_con_algo_que_no_es_un_numero():
             Vector([y, x])
     finally:
         idioma('es')
+
+
+# 0.5.34: fallos encontrados en la revisión de la documentación
+
+def test_normalizada_por_filas():
+    A = Matrix([[3, 0], [4, 5]])
+    assert A.normalizada('Filas') == ~((~A).normalizada())
+    assert A.normalizada('Filas') != A.normalizada()
+    assert 1|A.normalizada('Filas') == Vector([1, 0])
+
+def test_InvMatF_e_InvMatFC_aplican_sust():
+    a = sympy.Symbol('a')
+    M = Matrix([[a, 1], [0, 1]])
+    inversa = InvMat(M, sust=[(a, 2)])
+    assert inversa == Matrix([[sympy.Rational(1, 2), -sympy.Rational(1, 2)], [0, 1]])
+    assert InvMatF(M, sust=[(a, 2)]) == inversa
+    assert InvMatFC(M, sust=[(a, 2)]) == inversa
+
+def test_fullcopy_no_comparte_la_lista_ni_las_marcas():
+    v = Vector([1, 2, 3])
+    w = v.fullcopy()
+    w.lista[0] = 99
+    w.corteSistema.add(1)
+    assert v == Vector([1, 2, 3]) and v.corteSistema == set()
+
+def test_la_suma_no_cambia_el_primer_sumando():
+    A, B = Vector([1, 2]), Vector([3, 4])
+    B.corteSistema = {1}
+    assert (A + B).corteSistema == {1} and (A - B).corteSistema == {1}
+    assert A.corteSistema == set()
+
+def test_concatena_matrices_de_distinto_numero_de_filas():
+    S = Matrix([[1, 2], [3, 4]]).concatena(Matrix([[1], [2], [3]]))
+    assert type(S) is Sistema
+    assert type(Matrix([[1, 2], [3, 4]]).concatena(Matrix([[5], [6]]))) is Matrix
+    assert type(Vector([1, 2]).concatena(Vector([3]))) is Vector
+
+def test_ayuda_de_la_suma():
+    assert 'sumar dos Sistemas' in Sistema.__add__.__doc__
+
+def test_mensaje_del_producto_con_el_sistema_de_la_izquierda():
+    with pytest.raises(ValueError, match='sistema de la izquierda'):
+        Sistema([1, Vector([1])]) * Vector([1, 1])
