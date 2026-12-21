@@ -1269,33 +1269,33 @@ def test_ecuaciones_parametricas_con_un_parametro_por_vector():
     v1, v2 = (latex(v) for v in S)
     ini = r'\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ '
     fin = r'\right. \right\}'
-    # por defecto, lo de siempre: la matriz por el vector de parámetros
-    assert E.EcParametricas() == E.EcParametricas(parametros=None) == \
+    # por defecto, la matriz por el vector de parámetros (aquí, con el cuantificador)
+    assert E.EcParametricas(palabras=False) == E.EcParametricas(palabras=False, parametros=None) == \
         ini + r'\exists\boldsymbol{p}\in\mathbb{R}^2,\; \boldsymbol{v}= ' + punto + '+' + latex(Matrix(S)) + r'\boldsymbol{p}' + fin
     # nombres en una cadena (con espacios o comas) o en una lista
     con_ab = ini + r'\exists a,b\in\mathbb{R},\; \boldsymbol{v}= ' + punto + '+a' + v1 + '+b' + v2 + fin
-    assert E.EcParametricas(parametros='a b') == E.EcParametricas(parametros='a, b') == con_ab
-    assert E.EcParametricas(parametros=['a', 'b']) == E.EcParametricas(parametros=sympy.symbols('a b')) == con_ab
-    assert E.EcParametricas(parametros=[r'\lambda', sympy.Symbol('mu')]) == \
+    assert E.EcParametricas(palabras=False, parametros='a b') == E.EcParametricas(palabras=False, parametros='a, b') == con_ab
+    assert E.EcParametricas(palabras=False, parametros=['a', 'b']) == E.EcParametricas(palabras=False, parametros=sympy.symbols('a b')) == con_ab
+    assert E.EcParametricas(palabras=False, parametros=[r'\lambda', sympy.Symbol('mu')]) == \
         ini + r'\exists\lambda,\mu\in\mathbb{R},\; \boldsymbol{v}= ' + punto + r'+\lambda' + v1 + r'+\mu' + v2 + fin
     # un solo nombre: con subíndices; True es el nombre p
-    assert E.EcParametricas(parametros='a') == \
+    assert E.EcParametricas(palabras=False, parametros='a') == \
         ini + r'\exists a_{1},a_{2}\in\mathbb{R},\; \boldsymbol{v}= ' + punto + '+a_{1}' + v1 + '+a_{2}' + v2 + fin
-    assert E.EcParametricas(parametros=True) == E.EcParametricas(parametros='p')
-    assert E.EcParametricas(parametros=sympy.Symbol('t')) == E.EcParametricas(parametros='t')
+    assert E.EcParametricas(palabras=False, parametros=True) == E.EcParametricas(palabras=False, parametros='p')
+    assert E.EcParametricas(palabras=False, parametros=sympy.Symbol('t')) == E.EcParametricas(palabras=False, parametros='t')
     # en un subespacio no se suma el vector nulo
-    assert SubEspacio(S).EcParametricas(parametros='a b') == \
+    assert SubEspacio(S).EcParametricas(palabras=False, parametros='a b') == \
         ini + r'\exists a,b\in\mathbb{R},\; \boldsymbol{v}= a' + v1 + '+b' + v2 + fin
     # un solo parámetro no lleva subíndice
     R = EAfin(Sistema([Vector([1, 0, 1])]), Vector([1, 2, 3]), 1)
-    assert R.EcParametricas(parametros=True) == \
+    assert R.EcParametricas(palabras=False, parametros=True) == \
         ini + r'\exists p\in\mathbb{R},\; \boldsymbol{v}= ' + latex(R.v) + '+p' + latex(Vector([1, 0, 1])) + fin
     # número de nombres equivocado
     for malos in ('a b c', ['a'], []):
         with pytest.raises(ValueError, match='Hay que indicar 2 nombres'):
-            E.EcParametricas(parametros=malos)
+            E.EcParametricas(palabras=False, parametros=malos)
     with pytest.raises(ValueError, match='Hay que indicar 1 nombre '):
-        R.EcParametricas(parametros='a b')
+        R.EcParametricas(palabras=False, parametros='a b')
 
 def test_ecuaciones_parametricas_de_dimension_cero_y_de_matrices():
     import pytest
@@ -1303,34 +1303,37 @@ def test_ecuaciones_parametricas_de_dimension_cero_y_de_matrices():
     P = EAfin(Sistema([Vector([0, 0])]), Vector([1, 2]))
     solo = r'\left\{ \boldsymbol{v}\in\mathbb{R}^2\ \left|\ \boldsymbol{v}= ' + latex(Vector([1, 2])) + r'\right. \right\}'
     assert P.EcParametricas(parametros=True) == P.EcParametricas(parametros='a', palabras=True) == solo
-    assert P.EcParametricas(parametros=[]) == solo
-    assert latex(V0(3)) in SubEspacio(Sistema([V0(3)])).EcParametricas(parametros=True)
+    assert P.EcParametricas(palabras=False, parametros=[]) == solo
+    assert latex(V0(3)) in SubEspacio(Sistema([V0(3)])).EcParametricas(palabras=False, parametros=True)
     with pytest.raises(ValueError):
-        P.EcParametricas(parametros=['a'])
-    assert P.EcParametricas() == \
+        P.EcParametricas(palabras=False, parametros=['a'])
+    assert P.EcParametricas(palabras=False) == \
         r'\left\{ \boldsymbol{v}\in\mathbb{R}^2\ \left|\ \exists\boldsymbol{p}\in\mathbb{R}^1,\; \boldsymbol{v}= ' \
         + latex(Vector([1, 2])) + '+' + latex(Matrix([V0(2)])) + r'\boldsymbol{p}\right. \right\}'
     # subespacios de matrices
     A, B = Matrix([[1, 0], [0, 1]]), Matrix([[0, 1], [1, 0]])
     M = SubEspacio(Sistema([A, B]))
-    assert M.EcParametricas(parametros='a b') == \
+    assert M.EcParametricas(palabras=False, parametros='a b') == \
         r'\left\{ \pmb{\mathsf{M}}\in\mathbb{R}^{2\times2}\ \left|\ \exists a,b\in\mathbb{R},\; \mathsf{\pmb{M}}= a' \
         + latex(A) + '+b' + latex(B) + r'\right. \right\}'
     C = Matrix([[0, 0], [0, 1]])
-    assert ('= ' + latex(C) + '+a' + latex(A) + '+b' + latex(B)) in EAfin(Sistema([A, B]), C, 1).EcParametricas(parametros='a b')
+    assert ('= ' + latex(C) + '+a' + latex(A) + '+b' + latex(B)) in EAfin(Sistema([A, B]), C, 1).EcParametricas(palabras=False, parametros='a b')
 
 def test_ecuaciones_parametricas_con_palabras():
     import pytest
     S = Sistema([Vector([0, 1, 0]), Vector([2, 1, 3])])
     E = EAfin(S, Vector([1, 1, 1]))
     R = EAfin(Sistema([Vector([1, 0, 1])]), Vector([1, 2, 3]))
-    con_simbolo = E.EcParametricas(parametros='a b')
+    con_simbolo = E.EcParametricas(parametros='a b', palabras=False)
+    # desde la 0.5.29, palabras=True es el valor por defecto
+    assert E.EcParametricas(parametros='a b') == E.EcParametricas(parametros='a b', palabras=True)
+    assert E.EcParametricas() == E.EcParametricas(palabras=True)
     assert E.EcParametricas(parametros='a b', palabras=True) == \
         con_simbolo.replace(r'\exists a,b\in\mathbb{R},\; ', r'\text{existen}\ a,b\in\mathbb{R}\ \text{tales que}\ ')
     assert r'\text{existe}\ a\in\mathbb{R}\ \text{tal que}\ ' in R.EcParametricas(parametros='a', palabras=True)
     # también con la matriz y el vector p (uno solo: en singular)
     assert E.EcParametricas(palabras=True) == \
-        E.EcParametricas().replace(r'\exists\boldsymbol{p}\in\mathbb{R}^2,\; ', r'\text{existe}\ \boldsymbol{p}\in\mathbb{R}^2\ \text{tal que}\ ')
+        E.EcParametricas(palabras=False).replace(r'\exists\boldsymbol{p}\in\mathbb{R}^2,\; ', r'\text{existe}\ \boldsymbol{p}\in\mathbb{R}^2\ \text{tal que}\ ')
     idioma('en')
     try:
         assert r'\text{there exist}\ a,b\in\mathbb{R}\ \text{such that}\ ' in E.EcParametricas(parametros='a b', palabras=True)
@@ -1339,7 +1342,7 @@ def test_ecuaciones_parametricas_con_palabras():
             E.EcParametricas(parametros='a b c')
     finally:
         idioma('es')
-    # la representación de los objetos no cambia
+    # la representación de los objetos usa el valor por defecto
     assert E.latex() == E.EcParametricas() + '\\; = \\;' + E.EcCartesianas()
 
 # --- letras del vector y del vector de parámetros en las ecuaciones de un conjunto (0.5.27)

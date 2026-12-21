@@ -312,8 +312,8 @@ def idioma(codigo=None):
     elemental, de una matriz no cuadrada o singular, del método
     en_funcion_de, de una suma o una resta imposible, de un índice
     del selector que no existe y de un dato del selector que no es un
-    índice, y a lo que escribe EcParametricas: sus palabras (si se le
-    piden) y su mensaje de error (no al resto del código LaTeX, que no
+    índice, y a lo que escribe EcParametricas: sus palabras (salvo con
+    palabras=False) y su mensaje de error (no al resto del código LaTeX, que no
     contiene palabras, ni a los demás mensajes de error). También a los
     mensajes de error de la clase Cartesianas.
 
@@ -3835,7 +3835,7 @@ class SubEspacio:
         """Construye la representación para el entorno Jupyter Notebook"""
         return html(self.latex())
     
-    def EcParametricas(self, d=0, parametros=None, palabras=False, vector=None, vector_parametros=None):
+    def EcParametricas(self, d=0, parametros=None, palabras=True, vector=None, vector_parametros=None):
         """Representación paramétrica del SubEspacio
     
         Los argumentos son los de EcParametricas de EAfin.
@@ -4051,7 +4051,7 @@ class EAfin:
         """Construye la representación para el entorno Jupyter Notebook"""
         return html(self.latex())
     
-    def EcParametricas(self, d=0, parametros=None, palabras=False, vector=None, vector_parametros=None):
+    def EcParametricas(self, d=0, parametros=None, palabras=True, vector=None, vector_parametros=None):
         r"""Representación paramétrica de EAfin
     
         Parámetros:
@@ -4068,9 +4068,9 @@ class EAfin:
                 - una cadena con varios nombres separados por espacios o
                   comas, como 'a b c', o una lista de nombres (cadenas con
                   código LaTeX o símbolos): tantos como vectores generadores
-            palabras (bool): si es cierto, en lugar del cuantificador se
-                escribe «existe ... tal que» (o «existen ... tales que»)
-                en el idioma en uso
+            palabras (bool): si es cierto (por defecto) se escribe
+                «existe ... tal que» (o «existen ... tales que») en el
+                idioma en uso; si es falso, el cuantificador \exists
             vector: letra del elemento del conjunto, en lugar de v (o de M
                 si son matrices). Un nombre como 'x' se escribe en negrita;
                 si contiene una barra invertida, como r'\Vect{x}', se
@@ -4081,7 +4081,7 @@ class EAfin:
     
         Ejemplo:
         >>> E = EAfin( Sistema([Vector([1, 0]), ]), Vector([0, 2]) )
-        >>> print(E.EcParametricas(parametros='a'))
+        >>> print(E.EcParametricas(parametros='a', palabras=False))
         \left\{ \boldsymbol{v}\in\mathbb{R}^2\ \left|\ \exists a\in\mathbb{R},\; \boldsymbol{v}= \begin{pmatrix}0\\ 2\end{pmatrix}+a\begin{pmatrix}1\\ 0\end{pmatrix}\right. \right\}
         """
         def existe(quienes, plural):

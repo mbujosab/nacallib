@@ -61,7 +61,7 @@
 Módulo nacal: Notación Asociativa para un curso de Álgebra Lineal (NAcAL).
 """
 
-__version__ = "0.5.28"
+__version__ = "0.5.29"
 __author__  = "Marcos Bujosa"
 __name__    = "nacal"
 
@@ -7652,7 +7652,7 @@ print(dmath( A ))
 #+END_SRC
 
 #+RESULTS:
-$$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \exists\boldsymbol{p}\in\mathbb{R}^2,\; \boldsymbol{v}= \left[ \begin{array}{cc}0&2\\1&1\\0&3\\ \end{array} \right]\boldsymbol{p}\right. \right\}\; = \;\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \left[ \begin{array}{ccc}-3&0&2\\ \end{array} \right]\boldsymbol{v}=\begin{pmatrix}0,\end{pmatrix}\right.\right\}$$
+$$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \text{existe}\ \boldsymbol{p}\in\mathbb{R}^2\ \text{tal que}\ \boldsymbol{v}= \left[ \begin{array}{cc}0&2\\1&1\\0&3\\ \end{array} \right]\boldsymbol{p}\right. \right\}\; = \;\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \left[ \begin{array}{ccc}-3&0&2\\ \end{array} \right]\boldsymbol{v}=\begin{pmatrix}0,\end{pmatrix}\right.\right\}$$
 
 El tercer vector de =S= es combinación lineal de los otros dos, así
 que la dimensión es dos y el sistema generador que guarda el objeto
@@ -7730,7 +7730,7 @@ print(dmath( ~A ))
 #+END_SRC
 
 #+RESULTS:
-$$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \exists\boldsymbol{p}\in\mathbb{R}^1,\; \boldsymbol{v}= \left[ \begin{array}{c}-3\\0\\2\\ \end{array} \right]\boldsymbol{p}\right. \right\}\; = \;\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \left[ \begin{array}{ccc}0&1&0\\2&0&3\\ \end{array} \right]\boldsymbol{v}=\begin{pmatrix}0\\ 0\end{pmatrix}\right.\right\}$$
+$$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \text{existe}\ \boldsymbol{p}\in\mathbb{R}^1\ \text{tal que}\ \boldsymbol{v}= \left[ \begin{array}{c}-3\\0\\2\\ \end{array} \right]\boldsymbol{p}\right. \right\}\; = \;\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \left[ \begin{array}{ccc}0&1&0\\2&0&3\\ \end{array} \right]\boldsymbol{v}=\begin{pmatrix}0\\ 0\end{pmatrix}\right.\right\}$$
 
 Con otro subespacio =C= (una recta que no está contenida en =A=)
 
@@ -7790,7 +7790,7 @@ print(displaymath( A.EcParametricas(parametros='a b') ))
 #+END_SRC
 
 #+RESULTS:
-$$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \exists a,b\in\mathbb{R},\; \boldsymbol{v}= a\begin{pmatrix}0\\ 1\\ 0\end{pmatrix}+b\begin{pmatrix}2\\ 1\\ 3\end{pmatrix}\right. \right\}$$
+$$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \text{existen}\ a,b\in\mathbb{R}\ \text{tales que}\ \boldsymbol{v}= a\begin{pmatrix}0\\ 1\\ 0\end{pmatrix}+b\begin{pmatrix}2\\ 1\\ 3\end{pmatrix}\right. \right\}$$
 
 Tiene que haber tantos nombres como vectores generadores (si no, se
 obtiene un error que lo dice). Si se indica un solo nombre, los
@@ -7799,19 +7799,21 @@ parámetros se distinguen con subíndices: =parametros=r'\lambda'= da
 subíndice). Con =parametros=True= se llaman \(p_1,p_2,\ldots\); es
 decir, son las componentes del vector \(\boldsymbol{p}\) de la
 escritura por defecto. Si el subespacio solo contiene el vector nulo
-no hay parámetros ni cuantificador.
+no hay parámetros (ni nada que diga que existen).
 
-Con =palabras=True= se escribe «existe \ldots{} tal que» (o «existen
-\ldots{} tales que») en lugar del cuantificador, en el idioma en uso
-(Sección [[Idioma de los textos de salida]]). Este argumento vale también
-sin indicar =parametros=:
+Por defecto se escribe «existe \ldots{} tal que» (o «existen \ldots{}
+tales que»), en el idioma en uso (Sección [[Idioma de los textos de
+salida]]), como en el libro. Con =palabras=False= se escribe en su
+lugar el cuantificador \(\exists\) (que era el valor por defecto hasta
+la versión 0.5.28). Este argumento vale también sin indicar
+=parametros=:
 
 #+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( A.EcParametricas(parametros=True, palabras=True) ))
+print(displaymath( A.EcParametricas(parametros=True, palabras=False) ))
 #+END_SRC
 
 #+RESULTS:
-$$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \text{existen}\ p_{1},p_{2}\in\mathbb{R}\ \text{tales que}\ \boldsymbol{v}= p_{1}\begin{pmatrix}0\\ 1\\ 0\end{pmatrix}+p_{2}\begin{pmatrix}2\\ 1\\ 3\end{pmatrix}\right. \right\}$$
+$$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \exists p_{1},p_{2}\in\mathbb{R},\; \boldsymbol{v}= p_{1}\begin{pmatrix}0\\ 1\\ 0\end{pmatrix}+p_{2}\begin{pmatrix}2\\ 1\\ 3\end{pmatrix}\right. \right\}$$
 
 Desde la versión 0.5.27 se pueden elegir también las letras de los
 vectores, para que coincidan con las del problema en el que se usan.
@@ -7826,7 +7828,7 @@ print(displaymath( A.EcParametricas(vector='x', vector_parametros='t') ))
 #+END_SRC
 
 #+RESULTS:
-$$\left\{ \boldsymbol{x}\in\mathbb{R}^3\ \left|\ \exists\boldsymbol{t}\in\mathbb{R}^2,\; \boldsymbol{x}= \left[ \begin{array}{cc}0&2\\1&1\\0&3\\ \end{array} \right]\boldsymbol{t}\right. \right\}$$
+$$\left\{ \boldsymbol{x}\in\mathbb{R}^3\ \left|\ \text{existe}\ \boldsymbol{t}\in\mathbb{R}^2\ \text{tal que}\ \boldsymbol{x}= \left[ \begin{array}{cc}0&2\\1&1\\0&3\\ \end{array} \right]\boldsymbol{t}\right. \right\}$$
 
 El argumento =vector= vale con cualquiera de las escrituras anteriores,
 y también en ~EcCartesianas~ y en el método ~EcCombinacion~ de ~SEL~:
@@ -7836,7 +7838,7 @@ print(displaymath( A.EcParametricas(parametros='a b', vector='x') + '=' + A.EcCa
 #+END_SRC
 
 #+RESULTS:
-$$\left\{ \boldsymbol{x}\in\mathbb{R}^3\ \left|\ \exists a,b\in\mathbb{R},\; \boldsymbol{x}= a\begin{pmatrix}0\\ 1\\ 0\end{pmatrix}+b\begin{pmatrix}2\\ 1\\ 3\end{pmatrix}\right. \right\}=\left\{ \boldsymbol{x}\in\mathbb{R}^3\ \left|\ \left[ \begin{array}{ccc}-3&0&2\\ \end{array} \right]\boldsymbol{x}=\begin{pmatrix}0,\end{pmatrix}\right.\right\}$$
+$$\left\{ \boldsymbol{x}\in\mathbb{R}^3\ \left|\ \text{existen}\ a,b\in\mathbb{R}\ \text{tales que}\ \boldsymbol{x}= a\begin{pmatrix}0\\ 1\\ 0\end{pmatrix}+b\begin{pmatrix}2\\ 1\\ 3\end{pmatrix}\right. \right\}=\left\{ \boldsymbol{x}\in\mathbb{R}^3\ \left|\ \left[ \begin{array}{ccc}-3&0&2\\ \end{array} \right]\boldsymbol{x}=\begin{pmatrix}0,\end{pmatrix}\right.\right\}$$
 
 Todos estos argumentos son los mismos en el método ~EcParametricas~ de
 un espacio afín (~EAfin~). La representación de un subespacio, de un
@@ -8088,7 +8090,7 @@ def _repr_html_(self):
     """Construye la representación para el entorno Jupyter Notebook"""
     return html(self.latex())
 
-def EcParametricas(self, d=0, parametros=None, palabras=False, vector=None, vector_parametros=None):
+def EcParametricas(self, d=0, parametros=None, palabras=True, vector=None, vector_parametros=None):
     """Representación paramétrica del SubEspacio
 
     Los argumentos son los de EcParametricas de EAfin.
@@ -8168,12 +8170,15 @@ S = Sistema( [ Vector([0,1,0]), Vector([2,1,3]) ] )
 E = EAfin( S, Vector([1,1,1]) )
 #+END_SRC
 
+#+LATEX: {\small
 #+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
 print(dmath( E ))
 #+END_SRC
 
 #+RESULTS:
-$$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \exists\boldsymbol{p}\in\mathbb{R}^2,\; \boldsymbol{v}= \begin{pmatrix}0\\[0.6ex] 0\\[0.6ex] - \frac{1}{2}\end{pmatrix}+\left[ \begin{array}{cc}0&2\\1&1\\0&3\\ \end{array} \right]\boldsymbol{p}\right. \right\}\; = \;\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \left[ \begin{array}{ccc}-3&0&2\\ \end{array} \right]\boldsymbol{v}=\begin{pmatrix}-1,\end{pmatrix}\right.\right\}$$
+$$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \text{existe}\ \boldsymbol{p}\in\mathbb{R}^2\ \text{tal que}\ \boldsymbol{v}= \begin{pmatrix}0\\[0.6ex] 0\\[0.6ex] - \frac{1}{2}\end{pmatrix}+\left[ \begin{array}{cc}0&2\\1&1\\0&3\\ \end{array} \right]\boldsymbol{p}\right. \right\}\; = \;\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \left[ \begin{array}{ccc}-3&0&2\\ \end{array} \right]\boldsymbol{v}=\begin{pmatrix}-1,\end{pmatrix}\right.\right\}$$
+
+#+LATEX: }
 
 El vector que aparece en las ecuaciones paramétricas no es el que
 hemos indicado, pero ambos pertenecen al espacio afín:
@@ -8255,12 +8260,15 @@ afín, que se guarda en el atributo ~eafin~ del resultado de ~SEL~:
 M = Matrix( [ [-3,0,2], [6,0,-4] ] )
 #+END_SRC
 
+#+LATEX: {\small
 #+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
 print(dmath( SEL( M, Vector([3,-6]) ).eafin ))
 #+END_SRC
 
 #+RESULTS:
-$$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \exists\boldsymbol{p}\in\mathbb{R}^2,\; \boldsymbol{v}= \begin{pmatrix}-1\\ 0\\ 0\end{pmatrix}+\left[ \begin{array}{cc}0&2\\1&0\\0&3\\ \end{array} \right]\boldsymbol{p}\right. \right\}\; = \;\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \left[ \begin{array}{ccc}-3&0&2\\ \end{array} \right]\boldsymbol{v}=\begin{pmatrix}3,\end{pmatrix}\right.\right\}$$
+$$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \text{existe}\ \boldsymbol{p}\in\mathbb{R}^2\ \text{tal que}\ \boldsymbol{v}= \begin{pmatrix}-1\\ 0\\ 0\end{pmatrix}+\left[ \begin{array}{cc}0&2\\1&0\\0&3\\ \end{array} \right]\boldsymbol{p}\right. \right\}\; = \;\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \left[ \begin{array}{ccc}-3&0&2\\ \end{array} \right]\boldsymbol{v}=\begin{pmatrix}3,\end{pmatrix}\right.\right\}$$
+
+#+LATEX: }
 
 
 *** Implementación de ~EAfin~
@@ -8512,8 +8520,10 @@ un vector de parámetros \(\boldsymbol{p}\). Si se indica =parametros=,
 como una suma de múltiplos de los vectores generadores, con un
 parámetro por vector (si la dimensión es cero no hay parámetros, y por
 tanto tampoco cuantificador). En ambos casos se indica que los
-parámetros existen: con el cuantificador \(\exists\) o, si =palabras=
-es cierto, con las palabras correspondientes del idioma en uso.
+parámetros existen: con las palabras correspondientes del idioma en uso
+(«existe \ldots{} tal que») o, si =palabras= es falso, con el cuantificador
+\(\exists\). Hasta la versión 0.5.28 el valor por defecto era el
+cuantificador.
 
 Las letras del elemento del conjunto (\(\boldsymbol{v}\), o
 \(\pmb{\mathsf{M}}\) si es una matriz) y del vector de parámetros
@@ -8587,7 +8597,7 @@ def _repr_html_(self):
     """Construye la representación para el entorno Jupyter Notebook"""
     return html(self.latex())
 
-def EcParametricas(self, d=0, parametros=None, palabras=False, vector=None, vector_parametros=None):
+def EcParametricas(self, d=0, parametros=None, palabras=True, vector=None, vector_parametros=None):
     r"""Representación paramétrica de EAfin
 
     Parámetros:
@@ -8604,9 +8614,9 @@ def EcParametricas(self, d=0, parametros=None, palabras=False, vector=None, vect
             - una cadena con varios nombres separados por espacios o
               comas, como 'a b c', o una lista de nombres (cadenas con
               código LaTeX o símbolos): tantos como vectores generadores
-        palabras (bool): si es cierto, en lugar del cuantificador se
-            escribe «existe ... tal que» (o «existen ... tales que»)
-            en el idioma en uso
+        palabras (bool): si es cierto (por defecto) se escribe
+            «existe ... tal que» (o «existen ... tales que») en el
+            idioma en uso; si es falso, el cuantificador \exists
         vector: letra del elemento del conjunto, en lugar de v (o de M
             si son matrices). Un nombre como 'x' se escribe en negrita;
             si contiene una barra invertida, como r'\Vect{x}', se
@@ -8617,7 +8627,7 @@ def EcParametricas(self, d=0, parametros=None, palabras=False, vector=None, vect
 
     Ejemplo:
     >>> E = EAfin( Sistema([Vector([1, 0]), ]), Vector([0, 2]) )
-    >>> print(E.EcParametricas(parametros='a'))
+    >>> print(E.EcParametricas(parametros='a', palabras=False))
     \left\{ \boldsymbol{v}\in\mathbb{R}^2\ \left|\ \exists a\in\mathbb{R},\; \boldsymbol{v}= \begin{pmatrix}0\\ 2\end{pmatrix}+a\begin{pmatrix}1\\ 0\end{pmatrix}\right. \right\}
     """
     def existe(quienes, plural):
@@ -8901,7 +8911,7 @@ print(dmath( H.enulo ))
 #+END_SRC
 
 #+RESULTS:
-$$\left\{ \boldsymbol{v}\in\mathbb{R}^4\ \left|\ \exists\boldsymbol{p}\in\mathbb{R}^2,\; \boldsymbol{v}= \left[ \begin{array}{cc}2&-1\\-1&0\\1&0\\0&1\\ \end{array} \right]\boldsymbol{p}\right. \right\}\; = \;\left\{ \boldsymbol{v}\in\mathbb{R}^4\ \left|\ \left[ \begin{array}{cccc}0&2&2&0\\1&2&0&1\\ \end{array} \right]\boldsymbol{v}=\begin{pmatrix}0\\ 0\end{pmatrix}\right.\right\}$$
+$$\left\{ \boldsymbol{v}\in\mathbb{R}^4\ \left|\ \text{existe}\ \boldsymbol{p}\in\mathbb{R}^2\ \text{tal que}\ \boldsymbol{v}= \left[ \begin{array}{cc}2&-1\\-1&0\\1&0\\0&1\\ \end{array} \right]\boldsymbol{p}\right. \right\}\; = \;\left\{ \boldsymbol{v}\in\mathbb{R}^4\ \left|\ \left[ \begin{array}{cccc}0&2&2&0\\1&2&0&1\\ \end{array} \right]\boldsymbol{v}=\begin{pmatrix}0\\ 0\end{pmatrix}\right.\right\}$$
 
 Cuando la forma pre-escalonada no tiene columnas nulas el sistema es determinado y la única solución
 es el vector nulo:
@@ -9471,7 +9481,7 @@ print(dmath( S ))
 #+END_SRC
 
 #+RESULTS:
-$$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \exists\boldsymbol{p}\in\mathbb{R}^1,\; \boldsymbol{v}= \begin{pmatrix}1\\[0.6ex] \frac{3}{2}\\[0.6ex] 0\end{pmatrix}+\left[ \begin{array}{c}-2\\-7\\20\\ \end{array} \right]\boldsymbol{p}\right. \right\}$$
+$$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \text{existe}\ \boldsymbol{p}\in\mathbb{R}^1\ \text{tal que}\ \boldsymbol{v}= \begin{pmatrix}1\\[0.6ex] \frac{3}{2}\\[0.6ex] 0\end{pmatrix}+\left[ \begin{array}{c}-2\\-7\\20\\ \end{array} \right]\boldsymbol{p}\right. \right\}$$
 
 El atributo ~eafin~ es dicho conjunto como objeto de la clase ~EAfin~. Podemos comprobar que
 ~solP~ es solución, y que también lo es al sumarle un múltiplo de la solución especial:
@@ -9594,7 +9604,7 @@ print(dmath( S ))
 #+END_SRC
 
 #+RESULTS:
-$$\left\{ \boldsymbol{v}\in\mathbb{R}^4\ \left|\ \exists\boldsymbol{p}\in\mathbb{R}^2,\; \boldsymbol{v}= \begin{pmatrix}4\\ 0\\ 3\\ 0\end{pmatrix}+\left[ \begin{array}{cc}-2&-4\\1&0\\0&-3\\0&1\\ \end{array} \right]\boldsymbol{p}\right. \right\}$$
+$$\left\{ \boldsymbol{v}\in\mathbb{R}^4\ \left|\ \text{existe}\ \boldsymbol{p}\in\mathbb{R}^2\ \text{tal que}\ \boldsymbol{v}= \begin{pmatrix}4\\ 0\\ 3\\ 0\end{pmatrix}+\left[ \begin{array}{cc}-2&-4\\1&0\\0&-3\\0&1\\ \end{array} \right]\boldsymbol{p}\right. \right\}$$
 
 El método ~en_funcion_de~ devuelve el mismo conjunto (un ~EAfin~) descrito con las ecuaciones
 paramétricas en las que los parámetros son las variables de la lista indicada; por ejemplo, la
@@ -9609,7 +9619,7 @@ print(displaymath( E.EcParametricas() ))
 #+END_SRC
 
 #+RESULTS:
-$$\left\{ \boldsymbol{v}\in\mathbb{R}^4\ \left|\ \exists\boldsymbol{p}\in\mathbb{R}^2,\; \boldsymbol{v}= \begin{pmatrix}0\\ 0\\ 0\\ 1\end{pmatrix}+\left[ \begin{array}{cc}1&0\\[0.6ex]0&1\\[0.6ex]\frac{3}{4}&\frac{3}{2}\\[0.6ex]- \frac{1}{4}&- \frac{1}{2}\\ \end{array} \right]\boldsymbol{p}\right. \right\}$$
+$$\left\{ \boldsymbol{v}\in\mathbb{R}^4\ \left|\ \text{existe}\ \boldsymbol{p}\in\mathbb{R}^2\ \text{tal que}\ \boldsymbol{v}= \begin{pmatrix}0\\ 0\\ 0\\ 1\end{pmatrix}+\left[ \begin{array}{cc}1&0\\[0.6ex]0&1\\[0.6ex]\frac{3}{4}&\frac{3}{2}\\[0.6ex]- \frac{1}{4}&- \frac{1}{2}\\ \end{array} \right]\boldsymbol{p}\right. \right\}$$
 
 Con el argumento =parametros= de ~EcParametricas~ (desde la versión 0.5.26) los parámetros se
 pueden llamar como esas variables:
@@ -9619,7 +9629,7 @@ print(displaymath( E.EcParametricas(parametros='x y') ))
 #+END_SRC
 
 #+RESULTS:
-$$\left\{ \boldsymbol{v}\in\mathbb{R}^4\ \left|\ \exists x,y\in\mathbb{R},\; \boldsymbol{v}= \begin{pmatrix}0\\ 0\\ 0\\ 1\end{pmatrix}+x\begin{pmatrix}1\\[0.6ex] 0\\[0.6ex] \frac{3}{4}\\[0.6ex] - \frac{1}{4}\end{pmatrix}+y\begin{pmatrix}0\\[0.6ex] 1\\[0.6ex] \frac{3}{2}\\[0.6ex] - \frac{1}{2}\end{pmatrix}\right. \right\}$$
+$$\left\{ \boldsymbol{v}\in\mathbb{R}^4\ \left|\ \text{existen}\ x,y\in\mathbb{R}\ \text{tales que}\ \boldsymbol{v}= \begin{pmatrix}0\\ 0\\ 0\\ 1\end{pmatrix}+x\begin{pmatrix}1\\[0.6ex] 0\\[0.6ex] \frac{3}{4}\\[0.6ex] - \frac{1}{4}\end{pmatrix}+y\begin{pmatrix}0\\[0.6ex] 1\\[0.6ex] \frac{3}{2}\\[0.6ex] - \frac{1}{2}\end{pmatrix}\right. \right\}$$
 
 Es decir, \(z=\frac{3}{4}x+\frac{3}{2}y\) y \(w=1-\frac{1}{4}x-\frac{1}{2}y\). El atributo ~tex~
 del resultado muestra los pasos dados. Las dos primeras columnas de la matriz son las soluciones
@@ -9650,7 +9660,7 @@ print(displaymath( S.en_funcion_de( (4,1) ).EcParametricas() ))
 #+END_SRC
 
 #+RESULTS:
-$$\left\{ \boldsymbol{v}\in\mathbb{R}^4\ \left|\ \exists\boldsymbol{p}\in\mathbb{R}^2,\; \boldsymbol{v}= \begin{pmatrix}0\\ 2\\ 3\\ 0\end{pmatrix}+\left[ \begin{array}{cc}0&1\\[0.6ex]-2&- \frac{1}{2}\\[0.6ex]-3&0\\[0.6ex]1&0\\ \end{array} \right]\boldsymbol{p}\right. \right\}$$
+$$\left\{ \boldsymbol{v}\in\mathbb{R}^4\ \left|\ \text{existe}\ \boldsymbol{p}\in\mathbb{R}^2\ \text{tal que}\ \boldsymbol{v}= \begin{pmatrix}0\\ 2\\ 3\\ 0\end{pmatrix}+\left[ \begin{array}{cc}0&1\\[0.6ex]-2&- \frac{1}{2}\\[0.6ex]-3&0\\[0.6ex]1&0\\ \end{array} \right]\boldsymbol{p}\right. \right\}$$
 
 No siempre es posible. Este conjunto de soluciones no se puede expresar en función de \(z\) y
 \(w\) (en todas las soluciones \(z+3w=3\), así que no se pueden elegir libremente los valores de
@@ -9716,7 +9726,7 @@ print(dmath( solucion ))
 #+END_SRC
 
 #+RESULTS:
-$$\left\{ \boldsymbol{v}\in\mathbb{R}^4\ \left|\ \left[ \begin{array}{cccc}\left[ \begin{array}{cc}1&0\\0&0\\ \end{array} \right];& \left[ \begin{array}{cc}0&1\\1&0\\ \end{array} \right];& \left[ \begin{array}{cc}1&1\\1&0\\ \end{array} \right];& \left[ \begin{array}{cc}0&0\\0&1\\ \end{array} \right];\end{array} \right]\boldsymbol{v}=\left[ \begin{array}{cc}2&3\\3&5\\ \end{array} \right]\right.\right\}\; = \;\left\{ \boldsymbol{v}\in\mathbb{R}^4\ \left|\ \exists\boldsymbol{p}\in\mathbb{R}^1,\; \boldsymbol{v}= \begin{pmatrix}2\\ 3\\ 0\\ 5\end{pmatrix}+\left[ \begin{array}{c}-1\\-1\\1\\0\\ \end{array} \right]\boldsymbol{p}\right. \right\}$$
+$$\left\{ \boldsymbol{v}\in\mathbb{R}^4\ \left|\ \left[ \begin{array}{cccc}\left[ \begin{array}{cc}1&0\\0&0\\ \end{array} \right];& \left[ \begin{array}{cc}0&1\\1&0\\ \end{array} \right];& \left[ \begin{array}{cc}1&1\\1&0\\ \end{array} \right];& \left[ \begin{array}{cc}0&0\\0&1\\ \end{array} \right];\end{array} \right]\boldsymbol{v}=\left[ \begin{array}{cc}2&3\\3&5\\ \end{array} \right]\right.\right\}\; = \;\left\{ \boldsymbol{v}\in\mathbb{R}^4\ \left|\ \text{existe}\ \boldsymbol{p}\in\mathbb{R}^1\ \text{tal que}\ \boldsymbol{v}= \begin{pmatrix}2\\ 3\\ 0\\ 5\end{pmatrix}+\left[ \begin{array}{c}-1\\-1\\1\\0\\ \end{array} \right]\boldsymbol{p}\right. \right\}$$
 
 #+LATEX: }
 
@@ -10990,8 +11000,8 @@ print( Vector([sympy.sqrt(2), 0, fracc(3, 4) ]) )
 *** Idioma de los textos de salida
 
 El código \LaTeX{} que genera el módulo no contiene palabras (salvo el
-de ~EcParametricas~ cuando se le pide con =palabras=True=, que las
-escribe en el idioma en uso), pero sí
+de ~EcParametricas~, que por defecto escribe «existe \ldots{} tal que»
+en el idioma en uso), pero sí
 las contienen algunas representaciones de texto (las que se ven en un
 terminal) y un aviso de los métodos de diagonalización. La función
 =idioma= permite elegir el idioma de esos textos: español (=es=, por
@@ -11216,8 +11226,8 @@ def idioma(codigo=None):
     elemental, de una matriz no cuadrada o singular, del método
     en_funcion_de, de una suma o una resta imposible, de un índice
     del selector que no existe y de un dato del selector que no es un
-    índice, y a lo que escribe EcParametricas: sus palabras (si se le
-    piden) y su mensaje de error (no al resto del código LaTeX, que no
+    índice, y a lo que escribe EcParametricas: sus palabras (salvo con
+    palabras=False) y su mensaje de error (no al resto del código LaTeX, que no
     contiene palabras, ni a los demás mensajes de error). También a los
     mensajes de error de la clase Cartesianas.
 
