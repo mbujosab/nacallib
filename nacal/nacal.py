@@ -224,6 +224,8 @@ TEXTOS_DE_SALIDA = {
             'solo_se_restan': 'Solo se restan Sistemas del mismo tipo y misma longitud',
             'indice_inexistente': '{} tiene {}: no existe {} {}',
             'la_componente':  'la componente',
+            'componente_no_numero': 'La componente {} del vector no es un número ni un parámetro: es de tipo {}',
+            'vector_no_ristra': 'Un Vector se crea con una lista, una tupla o un Sistema de números o parámetros, no con algo de tipo {}',
             'la_columna':     'la columna',
             'la_fila':        'la fila',
             'el_elemento':    'el elemento',
@@ -286,6 +288,8 @@ TEXTOS_DE_SALIDA = {
             'solo_se_restan': 'Only systems of the same type and the same length can be subtracted',
             'indice_inexistente': '{} has {}: there is no {} {}',
             'la_componente':  'component',
+            'componente_no_numero': 'Component {} of the vector is not a number or a parameter: it is of type {}',
+            'vector_no_ristra': 'A Vector is created from a list, a tuple or a Sistema of numbers or parameters, not from something of type {}',
             'la_columna':     'column',
             'la_fila':        'row',
             'el_elemento':    'element',
@@ -323,8 +327,9 @@ def idioma(codigo=None):
     índice, y a lo que escribe EcParametricas: sus palabras (salvo con
     palabras=False) y su mensaje de error (no al resto del código LaTeX, que no
     contiene palabras, ni a los demás mensajes de error). También a los
-    mensajes de error de la clase Cartesianas, de la función ecuaciones
-    y de la opción desarrolladas de EcCartesianas.
+    mensajes de error de la clase Cartesianas, de la función ecuaciones,
+    de la opción desarrolladas de EcCartesianas y de un Vector con algo
+    que no es un número.
 
     >>> idioma()
     'es'
@@ -2260,8 +2265,11 @@ class Vector(BlockV):
     
     def __init__(self, arg, rpr='columna'):
         """Inicializa Vector con una lista, tupla o Sistema de números"""                       
-        if not es_ristra_de_numeros(arg):
-            raise ValueError('no todos los elementos son números o parámetros!')
+        if not es_ristra(arg):
+            raise ValueError(texto_de_salida('vector_no_ristra').format(type(arg).__name__))
+        for i, elemento in enumerate(arg, 1):
+            if not es_numero(elemento):
+                raise ValueError(texto_de_salida('componente_no_numero').format(i, type(elemento).__name__))
     
         super().__init__(arg, rpr)
     

@@ -1395,3 +1395,23 @@ def test_letra_de_la_matriz_y_del_vector_de_SEL():
     assert s.EcCombinacion(vector='x') == s.EcCombinacion().replace(r'\boldsymbol{v}', r'\boldsymbol{x}')
     assert s.EcCombinacion().count(r'\boldsymbol{v}') == 2
     assert s.eafin.EcParametricas(vector='x', vector_parametros='t').count(r'\boldsymbol{x}') == 2
+
+# --- mensaje de un Vector con algo que no es un número (0.5.32)
+
+def test_mensaje_de_un_vector_con_algo_que_no_es_un_numero():
+    import pytest, sympy
+    y, z = sympy.symbols('y z')
+    x = Vector([1, 2, 3])                     # un nombre de letra reutilizado
+    with pytest.raises(ValueError, match='La componente 1 del vector no es un número ni un parámetro: es de tipo Vector'):
+        Matrix([[1, 2, 3], [4, 5, 6]]) * Vector([x, y, z])
+    with pytest.raises(ValueError, match='componente 2 .* tipo str'):
+        Vector([1, 'a'])
+    with pytest.raises(ValueError, match='no con algo de tipo int'):
+        Vector(5)
+    assert Vector([y, z, sympy.Rational(1, 2)]).n == 3
+    idioma('en')
+    try:
+        with pytest.raises(ValueError, match='Component 2 of the vector .* type Vector'):
+            Vector([y, x])
+    finally:
+        idioma('es')
