@@ -38,3 +38,13 @@ def test_import_estrella():
     assert set(entorno) - {'__builtins__'} == set(modulo.__all__)
     assert isinstance(entorno['sympy'], types.ModuleType)
     assert 'io' not in entorno and 'trozos_del_desarrollo' not in entorno
+
+
+def test_la_lista_de_la_documentacion_coincide_con_INTERNOS():
+    """La lista de nombres internos de nacal_src.org es la de INTERNOS"""
+    import pathlib, re
+    org = (pathlib.Path(__file__).parent.parent / 'nacal_src.org').read_text(encoding='utf-8')
+    parrafo = org.split('No se exportan (aunque siguen disponibles', 1)[1].split('Una prueba (=tests/', 1)[0]
+    en_la_documentacion = set(re.findall(r'=([A-Za-z_][A-Za-z_0-9]*)=', parrafo))
+    assert en_la_documentacion == INTERNOS, (sorted(INTERNOS - en_la_documentacion),
+                                             sorted(en_la_documentacion - INTERNOS))

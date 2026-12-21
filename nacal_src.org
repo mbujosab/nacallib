@@ -61,7 +61,7 @@
 Módulo nacal: Notación Asociativa para un curso de Álgebra Lineal (NAcAL).
 """
 
-__version__ = "0.5.35"
+__version__ = "0.5.36"
 __author__  = "Marcos Bujosa"
 __name__    = "nacal"
 
@@ -266,8 +266,8 @@ los ordenadores).
 
 Consecuentemente este ejercicio impone una disciplina a la que en general el alumno no está
 acostumbrado: /el ordenador hará lo que queremos solo si las expresiones tienen sentido e indican
-correctamente lo que queremos./ Si el ordenador no hace lo que queremos, será porque que no hemos
-escrito las ordenes de manera correcta (lo que supone que también hemos escrito incorrectamente las
+correctamente lo que queremos./ Si el ordenador no hace lo que queremos, será porque no hemos
+escrito las órdenes de manera correcta (lo que supone que también hemos escrito incorrectamente las
 expresiones matemáticas).
 #+END_QUOTE
 
@@ -277,7 +277,7 @@ Con esta idea en mente:
     directamente traducible a operaciones a realizar por un ordenador. Para lograr una mayor
     simplificación, la notación explota de manera intensiva la asociatividad.
 
- 2. Muchas de las demostraciones del [[https://mbujosab.github.io/CursoDeAlgebraLineal/libro.pdf][libro]] son algorítmicas. En particular aquellas las relacionadas
+ 2. Muchas de las demostraciones del [[https://mbujosab.github.io/CursoDeAlgebraLineal/libro.pdf][libro]] son algorítmicas. En particular las relacionadas
     con la eliminación. De esta manera las demostraciones describen literalmente la programación de
     los correspondientes algoritmos.
 
@@ -337,14 +337,14 @@ Los capítulos siguientes definen ciertas subclases (y subclases de subclases) d
 
 - =Vector= es un =BlockV= formado exclusivamente por números (implementa los vectores de $\R[n]$).
 
-  + =V0= y =V1= son =Vectores= que de ceros y de unos respectivamente.
+  + =V0= y =V1= son =Vectores= de ceros y de unos respectivamente.
 
 - =BlockM= es una subclase de =Sistema= cuyos elementos son =BlockVs= con el mismo número de
   elementos. Permite trabajar con arreglos rectangulares de objetos. Por ser arreglos rectangulares
   podremos definir su transposición y con ello generar =BlockM= cuyas componentes están formadas por
   los =BlockVs= que contienen las primeras componentes, luego las segundas, etc.
 
-- =Matrix= es un =BlockM= formado exclusivamente por =Vectores= (matrices de $\R[n\times m]$) .
+- =Matrix= es un =BlockM= formado exclusivamente por =Vectores= (matrices de $\R[m\times n]$).
 
   + =M0= y =M1= son =Matrices= de ceros y de unos respectivamente. La subclase =I= permite definir
     fácilmente matrices identidad.
@@ -404,7 +404,7 @@ lo muestra al teclear ~help(Sistema)~:
 
 #+name: Texto de ayuda de la clase Sistema
 #+BEGIN_SRC python
-"""Clase para listas ordenadas con reprentación latex
+"""Clase para listas ordenadas con representación LaTeX
 
 Un Sistema es una lista ordenada de objetos. Los Sistemas se instancian
 con una lista, tupla u otro Sistema. 
@@ -431,12 +431,12 @@ Sistema([10; 'hola'; T([{1, 2}]);])
 
 **** Método de inicialización
 
-La clase se inicia con el método: =def__init__(self,...)=.
+La clase se inicia con el método: =def __init__(self,...)=.
 
 - Un =Sistema= se instancia con el argumento =arg= (que es una [[Ristras][/ristra/]] de objetos ---Sección
   [[Ristras]]).
 
-- Añadimos un breve texto de ayuda que Python mostrará con: ~help Sistema.__init__~
+- Añadimos un breve texto de ayuda que Python mostrará con: ~help(Sistema.__init__)~
 
 - Cuando =arg= es una lista, tupla o =Sistema=, el atributo ~self.lista~ guarda una lista en forma
   de =list= (lista de Python) con los elementos contenidos en =arg=.
@@ -519,10 +519,10 @@ def copy(self):
 #+END_SRC
 
 Así, si ~A = Vector([1,2,3])~ entonces ~B = A.copy()~ es un nuevo =Vector= con idéntica =lista= de
-elementos que ~A~. Sin embargo, ~B = Sistema(A)~ devuelve un el sistema genérico ~Sistema([1,2,3])~.
+elementos que ~A~. Sin embargo, ~B = Sistema(A)~ devuelve el sistema genérico ~Sistema([1,2,3])~.
 
 Además, al disponer del método =__getitem__=, también podemos generar un sistema con la misma
-=lista= de elementos que otro del sistema haciendo /``slicing''/: ~B = Sistema(A[:])~, pues ~A[:]~
+=lista= de elementos que otro sistema haciendo /``slicing''/: ~B = Sistema(A[:])~, pues ~A[:]~
 nos devuelve la =lista= de ~A~.
 
 Más adelante se implementa otro [[Método para copiar un Sistema con todos sus atributos][Método para copiar un Sistema y sus atributos]] (~fullcopy()~) que no
@@ -568,7 +568,7 @@ def __reversed__(self):
 
 Concatenamos dos =Sistemas= con el método ~concatena()~.
 
-(/Primero definimos un método auxiliar que se usa cuando/ ~divisionesVisuales~ /es/ ~True~).
+(/Primero definimos un método auxiliar que se usa cuando/ ~marcasVisuales~ /es/ ~True~).
 
 Cuando intentamos concatenar un =Sistema= con algo que no lo es obtenemos un mensaje de error.
 
@@ -719,7 +719,7 @@ $$\left[ \begin{array}{ccc}222;& \sqrt{5};& a;\end{array} \right]$$
 Cuando hay una única regla de sustitución, basta escribir como
 argumento el correspondiente par. Por ejemplo: ~A.subs( (a,0) )~.
 
-***** Métodos para [[https://docs.sympy.org/latest/tutorials/intro-tutorial/simplification.html][simpificar]] expresiones simbólicas 
+***** Métodos para [[https://docs.sympy.org/latest/tutorials/intro-tutorial/simplification.html][simplificar]] expresiones simbólicas 
 
 Simplificación de las expresiones simbólicas contenidas en la ~lista~ de un ~Sistema~
 
@@ -919,13 +919,13 @@ elementoAntiPivote = lambda self: self.extractor(self.ultimo_no_nulo()) if self.
 
 #+END_SRC
 
-***** Extractor de un elemento dada una lista de indices (coordenadas)
+***** Extractor de un elemento dada una lista de índices (coordenadas)
 
 #+BEGIN_SRC python
 
 def extractor(self, listaDeIndices=[]):
     """Selección consecutiva por la derecha del sistema A empleando la
-    lista de enteros de c. Ej.: si c = [5,1,2] devuelve A|5|1|2
+    lista de índices listaDeIndices. Ej.: con [5,1,2] devuelve A|5|1|2
 
     """
     objeto = self
@@ -954,7 +954,7 @@ def reshape(self, orden=[]):
 #+BEGIN_SRC python
 
 def estructura(self):
-    """Devuelve la estructura de loscomponentes de un Sistema"""
+    """Devuelve la estructura de los componentes de un Sistema"""
     if isinstance(self, Vector):
         return [(type(self), (self.n,))]
     elif isinstance(self, Matrix):
@@ -968,7 +968,7 @@ def estructura(self):
        :PROPERTIES:
        :header-args+: :noweb-ref Métodos que devuelven SubEspacios
        :END:
-***** Espacio generado los los elementos del ~Sistema~
+***** Espacio generado por los elementos del ~Sistema~
 
       #+BEGIN_SRC python
 
@@ -1056,8 +1056,8 @@ lista, tupla o slice se obtiene un TypeError (es lo que ocurre al
 escribir a|1*b|2 sin paréntesis, que Python calcula como a|(1*b)|2).
 
 Parámetros:
-    j (int, list, tuple, slice): Índice (o lista de índices) del 
-          elementos (o elementos) a seleccionar
+    j (int, list, tuple, slice): Índice (o lista de índices) del
+          elemento (o de los elementos) a seleccionar
 
 Resultado:
           ?: Si j es int, devuelve el elemento j-ésimo del Sistema.
@@ -1217,8 +1217,8 @@ posición no cambia el resultado. Casi todas esas expresiones se
 pueden teclear tal como están escritas, porque Python calcula los
 productos (=*=) antes que las selecciones (=|=): así, =2*A|1= es la
 primera columna de =2*A= y =2|A*b= es el segundo componente de =A*b=.
-Pero Python también calcula las sumas y las restas antes que las
-selecciones, y eso obliga a escribir paréntesis en dos casos:
+Por eso, y porque Python también calcula las sumas y las restas antes
+que las selecciones, hay que escribir paréntesis en tres casos:
 
 - /Un número a la derecha de un componente./ Python lee =A|1*2= como
   =A|(1*2)=, es decir, como =A|2=: devuelve la segunda columna y *no
@@ -1310,7 +1310,7 @@ dos vectores de \R[n] como el vector tal que
 y la {{{libro(target:SumaMatricesYProductoPorEscalares,suma de matrices)}}} como la matriz tal que
 \begin{displaymath}
   \fbox{\begin{math} \elemRP{\Mat{A}+\Mat{B}}{j}=\VectC{A}{j}+\VectC{B}{j} \vphantom{\Big(} \end{math}}
-  \quad\text{para}\quad i=1:n.
+  \quad\text{para}\quad j=1:n.
 \end{displaymath}
 Ambas son casos particulares de sumas elemento a elemento entre dos sistemas de $n$ elementos:
 \begin{displaymath}
@@ -1318,7 +1318,7 @@ Ambas son casos particulares de sumas elemento a elemento entre dos sistemas de 
   \quad\text{para}\quad i=1:n.
 \end{displaymath}
 Usando el operador selector podemos ``literalmente'' transcribir esta definición
-#+BEGIN_SRC python :export none
+#+BEGIN_SRC python
 Sistema ([ (self|i) + (other|i) for i in range(1,len(self)+1) ])
 #+END_SRC
 donde ~self~ es el sistema \SV{A}, ~other~ es \SV{B}, y
@@ -1329,13 +1329,13 @@ resultado es un =Vector= y cuando el =Sistema= es una =Matrix= el
 resultado es una =Matrix=. Es decir, el código debe devolver un objeto
 del mismo tipo que ~self~. Esto lo logramos sustituyendo ~Sistema~ por
 ~type(self)~ en el código anterior. Así, la implementación final es:
-#+BEGIN_SRC python :export none
+#+BEGIN_SRC python
 type(self) ([ (self|i) + (other|i) for i in range(1,len(self)+1) ])
 #+END_SRC
 Por último, nótese que para que la implementación funcione es
 necesario que los elementos $\elemR{\SV{a}}{i}$ y $\elemR{\SV{b}}{i}$
 sean sumables, es decir, es necesario que la operación
-#+BEGIN_SRC python :export none
+#+BEGIN_SRC python
 (self|i) + (other|i)
 #+END_SRC
 esté definida para cada ~i~. (De manera análoga definimos diferencia
@@ -1439,7 +1439,7 @@ izquierda, que es la /matriz/:
 \begin{displaymath}
   \fbox{\begin{math} 
       \elemRP{x\Mat{A}}{j}=x\VectCPE{A}{j}
-    \end{math}}\quad\text{para}\quad i=1:n.
+    \end{math}}\quad\text{para}\quad j=1:n.
 \end{displaymath}
 Como en los casos particulares se obtienen /sistemas/ de tipos
 particulares (/vectores/ en el primer caso y /matrices/ en el
@@ -1482,7 +1482,7 @@ def __rmul__(self, x):
 
 #+END_SRC
 
-También nos viene viene bien manejar el opuesto de un =Sistema=:
+También nos viene bien manejar el opuesto de un =Sistema=:
 \begin{math}
  -\SV{A}=-1\cdot\SV{A}.
 \end{math}
@@ -1516,9 +1516,8 @@ donde ~self~ es el =Sistema= y =x= es un número (~int~, ~float~,
 El producto de \SV{A}, de $n$ componentes, por un vector \Vect{x} de
 \R[n] a su derecha se define como
 \begin{displaymath}  
-    \fbox{$\SV{A}\Vect{x}\;=\;\elemRPE{\SV{A}}{1}x_1+\cdots+\elemRPE{\SV{A}}{n}x_n\;=\;\sum_{j=1}^n\elemRPE{\SV{A}}{j}x_j$}
+    \fbox{$\SV{A}\Vect{x}\;=\;\elemRPE{\SV{A}}{1}x_1+\cdots+\elemRPE{\SV{A}}{n}x_n\;=\;\sum_{j=1}^n\elemRPE{\SV{A}}{j}x_j$}.
     %\fbox{$\SV{A}\Vect{x}\;=\;\elemRPE{\SV{A}}{1}\elemRPE{\Vect{x}}{1}+\cdots+\elemRPE{\SV{A}}{n}\elemRPE{\Vect{x}}{n}\;=\;\sum_{j=1}^n\elemRPE{\SV{A}}{j}\elemRPE{\Vect{x}}{j}$}
-    \qquad\text{para}\; j=1:n.
 \end{displaymath}
 cuya transcripción será
 \begin{center}
@@ -1531,7 +1530,7 @@ dos vectores \Vect{a} y \Vect{x} en $\R[n]$ es un caso particular en
 el que el sistema $\SV{A}$ es un vector $\Vect{a}$.
 
 El producto del sistema \SV{A} de $p$ componentes por una matriz
-\Matdim{x}{p}{n} de \R[n] a su derecha se define como el sistema tal
+\Matdim{x}{p}{n} de \R[p\times n] a su derecha se define como el sistema tal
 que
 \begin{displaymath}
   \fbox{$\elemR{(\SV{A}\Mat{X})}{j}=\SV{A}(\VectC{X}{j})$}
@@ -1611,7 +1610,7 @@ por =Vector= para generar cada uno de los elementos del sistema
 resultante. Cuando el =Sistema= es un =Vector=, la operación =Sistema=
 por =Matrix= calcula el producto de un =Vector= por una =Matrix=. Para
 recordar que el sistema resultante es una combinación lineal de las
-filas de la matriz, la representación del resultado sera en forma
+filas de la matriz, la representación del resultado será en forma
 horizontal (~rpr='h'~) si se emplea la representación =latex=.
 
 #+name: Producto de un Sistema por un escalar un Vector o una Matrix a su derecha
@@ -1659,7 +1658,7 @@ elementales de las columnas de una =Matrix=. Puesto que cada =Matrix=
 es un =Sistema= de =Vectores=, implementamos de manera general las
 transformaciones elementales sobre =Sistemas= genéricos.
 
-Como el método no verifica si las operaciones son licitas, podría
+Como el método no verifica si las operaciones son lícitas, podría
 obtener un error si el sistema contiene objetos incompatibles con
 dichas operaciones; por ejemplo, si el =Sistema= contiene una cadena
 de caracteres y un número, al intentar sumar un múltiplo de uno de los
@@ -1986,7 +1985,7 @@ def metodos_auxiliares_de_la(variante):
 
     'variante' es la suma de los siguientes números:
         
-       +1 reduccion rápida (solo transformaciones tipo I)
+       +1 reducción rápida (solo transformaciones tipo I)
        +2 doble reducción
        +4 por filas
       +10 normalización de los pivotes
@@ -2050,7 +2049,7 @@ def Reduccion(sistema):
     if 1 in analisis_opcion_elegida(variante):   # reducción rápida (solo transformaciones tipo I)
         operaciones = [ (-cociente(ValorAEliminar(indiceVAE), pivote), indiceXP, indiceVAE)  \
                                                     for indiceVAE in componentesAmodificar(sistema)]
-    else:                                        # reducción lenta (evitando fracciones)
+    else:                                        # reducción sin fracciones
         operaciones = [[( denominador(ValorAEliminar(indiceVAE), pivote),           indiceVAE), \
                         (-numerador(ValorAEliminar(indiceVAE), pivote), indiceXP, indiceVAE)] \
                                                     for indiceVAE in componentesAmodificar(sistema)]
@@ -2400,7 +2399,7 @@ eliminación. El modo de saberlo es comprobar si =data= posee el
 atributo =pasos=.  El atributo =tex= guarda el código \LaTeX{} que
 muestra el proceso completo, y se construye aplicando el método
 =rprElim=.  El atributo =pasos= guarda las listas de
-abreviaturas de las transformaciones elementales empleadas. Por
+transformaciones elementales empleadas (objetos =T=). Por
 comodidad añadimos dos atributos más: =TrF= es la
 transformación (de la clase =T=) aplicada a las filas y =TrC= es la
 aplicada a las columnas.
@@ -2437,7 +2436,7 @@ la variable (=TexPasosPrev=), y a dicha cadena hay que añadir la
 correspondiente cadena de \LaTeX{} que permita representar los nuevos =pasos= dados como argumento de este método. Si =TexPasosPrev= es
 vacío, la escritura comienza con la representación de =data=. A la
 hora de representar los pasos hay que tener en cuenta si se dan sobre
-las filas (~l==0~) o sobre las columnas (~l==1~). 
+las filas (=pasos[0]=) o sobre las columnas (=pasos[1]=).
 
 Las funciones que escriben un desarrollo no devuelven una cadena
 corriente, sino un =TexDesarrollo=: una cadena (se usa exactamente
@@ -2525,7 +2524,12 @@ def rprElim(data, pasos, TexPasosPrev=[], sust=[], metodo=factor):
 #+BEGIN_SRC python
 
 def rprElimCF(data, pasos, TexPasosPrev=[], sust=[], metodo=factor):
-    """Escribe en LaTeX los pasos efectivos y los sucesivos arreglos rectangulares"""
+    """Escribe en LaTeX los pasos efectivos y los sucesivos arreglos rectangulares
+
+    Dibuja dos flechas por paso: primero la de las columnas y después
+    la de las filas. Exige el mismo número de pasos en las filas y en
+    las columnas.
+    """
     if not data.es_arreglo_rectangular():
         raise ValueError('El sistema tiene que ser un arreglo rectangular')
     if len(pasos[0])!=len(pasos[1]):
@@ -2550,7 +2554,12 @@ def rprElimCF(data, pasos, TexPasosPrev=[], sust=[], metodo=factor):
 #+BEGIN_SRC python
 
 def rprElimFyC(data, pasos, TexPasosPrev=[], sust=[], metodo=factor):
-    """Escribe en LaTeX los pasos efectivos y los sucesivos arreglos rectangulares"""
+    """Escribe en LaTeX los pasos efectivos y los sucesivos arreglos rectangulares
+
+    Dibuja una flecha por paso, con la transformación de las filas
+    debajo y la de las columnas encima. Exige el mismo número de pasos
+    en las filas y en las columnas.
+    """
     if not data.es_arreglo_rectangular():
         raise ValueError('El sistema tiene que ser un arreglo rectangular.')
     if len(pasos[0])!=len(pasos[1]):
@@ -2938,12 +2947,13 @@ def desarrollo(objeto, por_linea=None, compacto=False, pasos=None, omitidos='tra
                    puntos suspensivos
         ceros:     si es False, en las matrices se dejan en blanco las
                    componentes nulas; si es un bloque o una lista de
-                   bloques, solo en ellos (véase retoca_tex). Si es un
+                   bloques, solo en ellos. Si es un
                    diccionario {k: valor}, cada valor se aplica solo al
                    sistema número k (los demás se escriben con sus ceros)
         resalta:   diccionario {macro o color: posiciones} con las
-                   componentes que se resaltan en todos los sistemas
-                   (véase retoca_tex). Si una clave es un número k, su
+                   componentes que se resaltan en todos los sistemas;
+                   cada posición es (fila, columna), (fila, None),
+                   (None, columna) o, en un vector, un índice. Si una clave es un número k, su
                    valor es el diccionario del sistema número k (el
                    inicial es el 0; los negativos cuentan desde el final)
         antes:     código LaTeX que se escribe delante del sistema inicial
@@ -3325,7 +3335,7 @@ def retoca_tex(tex, ceros=True, resalta=None, ceros_en_vectores=True):
 # Véase [[https://www.digitalocean.com/community/tutorials/python-str-repr-functions]]
 
 Necesitamos indicar a Python cómo representar los objetos de tipo
-=Sistema=. Los sistemas, son secuencias finitas de objetos que
+=Sistema=. Los sistemas son secuencias finitas de objetos que
 representaremos con corchetes, separando los elementos por ``;''
 \begin{displaymath}
   \Vect{v}=[v_1;\ \ldots;\ v_n;]
@@ -3389,7 +3399,7 @@ def __repr__(self):
    Llamamos a la representación =latex= con los métodos =display()= y
    =pinta()=.
 
-   # Véase la Sección [[Otros métodos auxilares]])
+   # Véase la Sección [[Otros métodos auxiliares]])
 
 #+BEGIN_SRC python
 
@@ -3408,8 +3418,8 @@ def latex(self):
 #+END_SRC
 
 
-- Jupyter llama al método =__repr_html__= (que a su vez llama al
-  método general =html= (véase [[Métodos de representación para el
+- Jupyter llama al método =_repr_html_= (que a su vez llama al
+  método general =html=; véase [[Métodos de representación para el
   entorno Jupyter]]) para mostrar la representación =latex= de los
   objetos en el navegador.
 
@@ -3453,7 +3463,7 @@ ejemplo para separar visualmente las columnas de una matriz).
 #+BEGIN_SRC python
 
 def csis(self, conjuntoIndices={}):
-    """Modifica el atributo corteSistema para insertar lineas entre
+    """Modifica el atributo corteSistema para insertar líneas entre
     determinados elementos del sistema
 
     """
@@ -3627,7 +3637,7 @@ Por defecto, los =BlockV= tienen representación =latex= vertical
 (opcionalmente podremos representarlos horizontalmente). Para
 distinguirlos de los =Sistemas= genéricos, su lista de componentes
 está encerrada entre paréntesis (en lugar de corchetes); y si se
-representan horizontalmente, tras de cada elemento aparece una /coma/
+representan horizontalmente, tras cada elemento aparece una /coma/
 (=,=) en lugar de un /punto y coma/ (=;=). Así que para instanciar un
 =BlockV=, además del argumento con la lista de elementos del sistema,
 disponemos de un segundo argumento opcional (=rpr=) que indica si
@@ -3682,7 +3692,7 @@ Vector([1, 2, 3])
 
 **** Método de inicialización:
 
-=BlockV= es una subclase =Sistema=. Se inicia con el método: ~def
+=BlockV= es una subclase de =Sistema=. Se inicia con el método: ~def
 __init__(self, arg, rpr='columna')~.
 
 - La clase =BlockV= se instancia con dos argumentos. 
@@ -3692,7 +3702,7 @@ __init__(self, arg, rpr='columna')~.
   2. =rpr= es opcional e indica si queremos que la representación
      =latex= sea en forma horizontal o en vertical. Por defecto la
      representación es vertical. Para una disposición horizontal ~rpr~
-     de ser la cadena de caracteres =h=, es decir, ~rpr='h'~.
+     debe ser la cadena de caracteres =h=, es decir, ~rpr='h'~.
 
 - Con =super().__init__(arg)= la subclase =BlockV= hereda los métodos
   y atributos de la clase =Sistema=. En consecuencia =BlockV= tendrá
@@ -3818,9 +3828,9 @@ dos por tres y tres números.
 BV = BlockV([Matrix([[1,2,3],[4,5,6]]), 1,0,0])
 #+END_SRC
 
-La representación =str= es no es práctica en este caso, pues su
-elemento =Matrix= necesita de un salto de línea, por lo que la
-visualización algo deficiente:
+La representación =str= no es práctica en este caso, pues su
+elemento =Matrix= necesita de un salto de línea, por lo que la visualización
+resulta algo deficiente:
 #+BEGIN_SRC jupyter-python :exports results :display text/plain
 # :results raw :results output replace
 dprint(BV) 
@@ -3909,7 +3919,7 @@ Parámetros:
     rpr (str): Para su representación latex (en vertical por defecto).
         Si rpr='h' el vector se representa en horizontal. 
 
-Atributos heredados de la subclase BlockV::
+Atributos heredados de la subclase BlockV:
     rpr   (str)    : modo de representación en Jupyter.
 
 Atributos heredados de la clase Sistema:
@@ -3943,7 +3953,7 @@ La clase se inicia con el método: ~def __init__(self, arg, rpr='columna')~.
   la subclase =BlockV=).
 
 - Python mostrará el texto de ayuda sobre el método =__init__= con:
-  ~help Vector.__init__~
+  ~help(Vector.__init__)~
 
 - Se verifica que =arg= es una secuencia de números (Sección
   [[Ristras]]). Si no lo es obtenemos un error que dice qué componente
@@ -3976,11 +3986,10 @@ def __init__(self, arg, rpr='columna'):
 
 Aquí se definen algunos métodos específicos de la subclase
 =Vector=. El primero calcula la norma euclídea de un =Vector= de
-\R[n], es decir, la raíz cuadrada del producto punto del vector por si
+\R[n], es decir, la raíz cuadrada del producto punto del vector por sí
 mismo.
 
-El segundo usa dicha norma para devolver un múltiplo con norma uno de
-cualquier un vector no nulo.
+El segundo usa dicha norma para devolver un múltiplo con norma uno de cualquier vector no nulo.
 
 #+name: Normalización de un Vector
 #+BEGIN_SRC python
@@ -4013,7 +4022,7 @@ def diag(self):
 Necesitamos indicar a Python cómo representar los objetos de tipo
 ~Vector~.
 
-Los vectores, son secuencias finitas de números que escribimos entre
+Los vectores son secuencias finitas de números que escribimos entre
 paréntesis en horizontal
 \begin{displaymath}
   \Vect{v}=(v_1,\ldots,v_n)
@@ -4427,8 +4436,8 @@ una copia).
 
 Parámetros:
     arg (list, tuple, Sistema): Lista, tupla o Sistema de BlockVs
-        (con identica longitud); o de listas, tuplas o Sistemas (con
-        identica longitud).
+        (con idéntica longitud); o de listas, tuplas o Sistemas (con
+        idéntica longitud).
 
 Atributos:
     m              (int) : número de filas
@@ -4525,14 +4534,14 @@ def __invert__(self):
 
 #+END_SRC
 
-**** Comprobación de que las filas o columnas son de composición homogenea
+**** Comprobación de que las filas o columnas son de composición homogénea
 
 Si queremos aplicar transformaciones elementales a las columnas o a
 las filas de un =BlockM= es necesario que las operaciones entre
 componentes tengan sentido. Los siguientes dos métodos nos indican si
 es posible realizar dichas operaciones por columnas (si éstas son
 homogéneas) o por filas.
-#+name: Comprobación de que las filas o columnas son de composición homogenea
+#+name: Comprobación de que las filas o columnas son de composición homogénea
 #+BEGIN_SRC python
 
 def columnas_homogeneas(self):
@@ -4580,8 +4589,8 @@ obtiene un IndexError cuyo mensaje dice cuántas filas hay. Si j no es
 un número entero ni una lista, tupla o slice se obtiene un TypeError.
 
 Parámetros:
-    j (int, list, tuple, slice): Índice (o lista de índices) del 
-          elementos (o elementos) a seleccionar
+    j (int, list, tuple, slice): Índice (o lista de índices) del
+          elemento (o de los elementos) a seleccionar
 
 Resultado:
           ?: Si j es int, devuelve la j-ésima fila del BlockM.
@@ -4675,7 +4684,7 @@ def extDiag(self, lista, c=False):
 #+BEGIN_SRC python
 """Transforma las filas de un BlockM
 
-Atributos:
+Parámetros:
     operaciones (T): transformaciones a aplicar sobre las filas
                      de un BlockM A
 Ejemplos:
@@ -4779,21 +4788,22 @@ def latex(self):
         
 #+END_SRC
 
-***** Método para definir por puntos de corte en los elementos un BlockM (sus ``filas'')
+***** Método para definir puntos de corte en los elementos de un BlockM (sus ``filas'')
 
 Para separar visualmente los elementos de los componentes (de los
 ~BlockV~ o columnas) de un ~BlockM~ es necesario indicar los índices
 de los puntos de corte de sus elementos (tras los que se mostrará una
 línea horizontal). Para especificar dichos índices se llama al método
-=cele()= (pues lo usaremos para visualmente separar algunos elementos
-en todos los componentes (es decir, en todos los ~BlockV~ o columnas)
-del ~BlockM~ (por ejemplo para /cortar por filas/ una matriz).
+=cele()= (pues lo usaremos para separar visualmente algunos elementos
+en todos los componentes ---es decir, en todos los ~BlockV~ o
+columnas--- del ~BlockM~; por ejemplo, para /cortar por filas/ una
+matriz).
 
-#+name: Método para definir por puntos de corte en los elementos un BlockM
+#+name: Método para definir puntos de corte en los elementos de un BlockM
 #+BEGIN_SRC python
 
 def cele(self, conjuntoIndices={}):
-    """Modifica el atributo .corteElementos para insertar lineas
+    """Modifica el atributo .corteElementos para insertar líneas
     horizontales entre las filas del BlockM
 
     """
@@ -4814,11 +4824,11 @@ class BlockM(Sistema):
     <<Texto de ayuda de la clase BlockM>>
     <<Inicialización de la subclase BlockM>>
     <<Operador transposición>>
-    <<Comprobación de que las filas o columnas son de composición homogenea>>
+    <<Comprobación de que las filas o columnas son de composición homogénea>>
     <<Apila una lista de Sistemas con el mismo número de elementos un BlockM>>
     <<Operador selector por la izquierda para la clase BlockM>>
     <<Transformaciones elementales de las filas de un BlockM>>
-    <<Método para definir por puntos de corte en los elementos un BlockM>>
+    <<Método para definir puntos de corte en los elementos de un BlockM>>
     <<Extiende una BlockM a lo largo de la diagonal con una lista de BlockMs>>
     <<Método de representación repr de la subclase BlockM>>
     <<Métodos de representación str y LaTeX de las subclases Matrix y BlockM>>
@@ -4841,7 +4851,7 @@ Una Matrix se puede instanciar con:
 
  1. una lista, tupla o Sistema de Vectores con el mismo número de
     componentes o longitud (serán las columnas).
- 2. una lista, tupla o Sistema de listas, tuplas o Sistemas de núemros
+ 2. una lista, tupla o Sistema de listas, tuplas o Sistemas de números
     con la misma longitud (serán las filas de la matriz).
 
 Parámetros:
@@ -4999,11 +5009,11 @@ def normalizada(self, opcion='Columnas'):
 
 **** Potencias de una ~Matrix~ cuadrada
 Ahora podemos calcular la \texttt{n}-ésima potencia de una =Matrix=.
-Cuando =n= es un entero positivo; basta multiplicar la =Matrix=
-por si misma =n= veces.
+Cuando =n= es un entero positivo, basta multiplicar la =Matrix=
+por sí misma =n= veces.
 
 Si =n= es un entero negativo, entonces necesitamos calcular la inversa
-de la \texttt{n}-ésima potencia; para ello usará el método de
+de la \texttt{n}-ésima potencia; para ello se usará el método de
 eliminación Gaussiano que se describe en el
 Capítulo\nbsp{}[[*~Sistemas~ obtenidos tras algunos procedimientos específicos de eliminación]].
 
@@ -5029,7 +5039,7 @@ def __pow__(self,n):
 #+BEGIN_SRC python
 
 def det(self, sust=[]):
-    """Calculo del determinate mediante la expansión de Laplace"""
+    """Cálculo del determinante mediante la expansión de Laplace"""
     if not self.es_cuadrada(): raise ValueError(error_no_cuadrada(self))
                                                                
     def cof(self,f,c):
@@ -5255,9 +5265,6 @@ print(displaymath( InvMatFC(A).texProducto ))
 #+RESULTS:
 $$\left[ \begin{array}{cc}\frac{1}{5}&0\\[0.6ex]0&- \frac{1}{10}\\ \end{array} \right]\left[ \begin{array}{cc}1&0\\-2&5\\ \end{array} \right]=\left[ \begin{array}{cc}\frac{1}{5}&0\\[0.6ex]\frac{1}{5}&- \frac{1}{2}\\ \end{array} \right]$$
 
-#+RESULTS:
-=True=
-
 Cuando la matriz es singular su rango es menor que su orden, y al intentar invertirla se produce un
 error:
 
@@ -5286,7 +5293,7 @@ except ValueError as error:
 #+BEGIN_SRC python
 
 def determinante(self, rep = False, sust = []):
-    """Calculo del determinate mediante eliminación"""
+    """Cálculo del determinante mediante eliminación"""
     if not self.es_cuadrada(): raise ValueError(error_no_cuadrada(self))
     
     return Determinante(self.subs(sust),rep).valor
@@ -5340,7 +5347,7 @@ sus columnas y las correspondientes transformaciones inversas espejo
 de las filas. Requiere una lista de autovalores (espectro), que deben
 aparecer en dicha lista tantas veces como sus respectivas
 multiplicidades algebraicas. Los autovalores aparecen en la diagonal
-principal de la matriz diagonal. El atributo S de dicha matriz
+principal de la matriz diagonal, en el orden inverso al de la lista. El atributo S de dicha matriz
 diagonal es una matriz cuyas columnas son autovectores de los
 correspondientes autovalores.  """
 #+END_SRC
@@ -5375,7 +5382,7 @@ if no_son_autovalores(D, espectro):
     raise ValueError('quite de la lista los valores que no son autovalores')
     
 if not len(espectro)==D.n:
-    raise ValueError('el espectro propocionado tiene un número inadecuado de autovalores')
+    raise ValueError('el espectro proporcionado tiene un número inadecuado de autovalores')
 
 if not espectro_correcto(D, espectro):
     raise ValueError('introduzca una lista correcta de autovalores')
@@ -5423,13 +5430,13 @@ if T(TrCol):
 #+BEGIN_SRC python
 """Diagonaliza por congruencia una Matrix simétrica (evitando dividir)
 
-Encuentra una matriz diagonal por conruencia empleando una matriz B
+Encuentra una matriz diagonal por congruencia empleando una matriz B
 invertible (evitando fracciones por defecto, si variante=1 entonces no
 evita las fracciones) por la derecha y su transpuesta por la
 izquierda. No emplea los autovalores. En general los elementos en la
 diagonal principal no son autovalores, pero hay tantos elementos
 positivos en la diagonal como autovalores positivos, tantos negativos
-como autovalores negativos, y tantos ceros como auntovalores nulos.
+como autovalores negativos, y tantos ceros como autovalores nulos.
 
 """
 #+END_SRC
@@ -5441,7 +5448,7 @@ def diagonalizaC(self, rep=False, sust=[], variante=0):
     <<Texto de ayuda para la clase DiagonalizaC>>
     <<Definición del método auxiliar BuscaPrimerNoNuloEnLaDiagonal>>
     if not variante in {0,1}:
-        raise ValueError('La variante debe ser 0 ó 1')
+        raise ValueError('La variante debe ser 0 o 1')
     
     D            = Matrix(self).copy().subs(sust)
     
@@ -5485,8 +5492,8 @@ def diagonalizaC(self, rep=False, sust=[], variante=0):
 #+BEGIN_SRC python
 
 def BuscaPrimerNoNuloEnLaDiagonal(self, i=1):
-    """Indica el índice de la primera componente no nula de a diagonal
-    desde de la posición i en adelante. Si son todas nulas devuelve 0
+    """Indica el índice de la primera componente no nula de la diagonal
+    desde la posición i en adelante. Si son todas nulas devuelve 0
 
     """
     
@@ -6133,13 +6140,14 @@ Por comodidad y compatibilidad con la versión anterior de NAcAL
 creamos las siguientes subclases de Sistema que resultan tras aplicar
 ciertos pasos de eliminación.
 
-*** Subclases de ~Sistema~: ~Elim~, ~ElimG~, ~ElimGJ~,  ~ElimGF~ y  ~ElimGJF~
+*** Subclases de ~Sistema~: ~Elim~, ~ElimG~, ~ElimGJ~, ~ElimF~, ~ElimGF~ y ~ElimGJF~
        :PROPERTIES:
        :header-args+: :noweb-ref Definición de las subclases ElimX
        :END:
 
 Son una forma alternativa de llamar a los métodos ~.K()~, ~.L()~,
-~.R()~, ~.U()~ y ~.UR()~. Los dos últimos, ~.U()~ y ~.UR()~ (es decir,
+~.R()~, ~.U()~ y ~.UR()~ (~ElimF~ no tiene método equivalente: es
+~elim(4)~). Los dos últimos, ~.U()~ y ~.UR()~ (es decir,
 ~ElimGF~ y ~ElimGJF~) solo tienen sentido si el Sistema es un arreglo
 rectangular y cada uno de sus componentes es de composición uniforme,
 es decir, es necesario que las operaciones de eliminación estén
@@ -6712,7 +6720,7 @@ Vamos a definir la siguiente traducción de esta notación a Python:
 El código Python de la columna izquierda, donde la transformación se
 aplica por la izquierda, solo será aplicable a los =BlockM= (solo
 ellos tienen ``filas''). El código Python de la columna derecha será
-aplicable a los =Sistemas=, pues opera con son elementos.
+aplicable a los =Sistemas=, pues opera con sus elementos.
 
 
 Vemos que:
@@ -6792,14 +6800,14 @@ las operaciones están bien definidas. La dificultad aparece con
 \begin{displaymath}
   \text{\tt{ T(}}\ t_1 \text{\tt{) \& T(}}\ t_2\ \text{\tt{) \&}} \cdots \text{\tt{\& T(}}\ t_k \text{\tt{) \& }} \Mat{A}
 \end{displaymath}
-Lo primero que Python tratara de ejecutar es
+Lo primero que Python tratará de ejecutar es
 \begin{math}
     \text{\tt{T(}}\ t_1\ \text{\tt{) \& T(}} \ t_2 \text{\tt{)}},
 \end{math}
 pero ni $\text{\tt{T(}}\ t_1 \text{\tt{)}}$ ni $\text{\tt{T(}}\ t_2
 \text{\tt{)}}$ son matrices, por lo que esto no puede ser programado
 como un método de la subclase =BlockM= (recuerde que al actuar por la
-izquierda se opera con las filas, y solo los =BlockMs= tiene definidas
+izquierda se opera con las filas, y solo los =BlockMs= tienen definidas
 las filas).
 
 Así pues, definiremos una nueva clase que almacene las /abreviaturas/
@@ -6815,7 +6823,7 @@ un =Sistema=).
 
 El nuevo objeto, ~T~ (``transformación elemental''), nos permitirá
 encadenar transformaciones elementales (es decir, almacenar una lista
-de abreviaturas). El siguiente código inicializa la clase. El atributo =t= almacenará la abreviatura (o lista de abreviaturas) dada al
+de abreviaturas). El siguiente código inicializa la clase. El atributo =abreviaturas= almacenará la lista de abreviaturas dada al
 instanciar ~T~ o bien creará la lista de abreviaturas a partir de
 otra  ~T~ (o lista de objetos ~T~) empleada para instanciar.
 
@@ -6829,7 +6837,7 @@ secuencia de transformaciones con la lista de sus abreviaturas:
 | =T( (a,i,j) )=          | Tipo I: suma =a= veces el elemento =i= al elemento =j=            |
 | =T( (a,i) )=            | Tipo II: multiplica el elemento =i= por =a= (no nulo)             |
 | =T( {i,j} )=            | intercambio de los elementos =i= y =j=                            |
-| =T( [t1, t2, ..., tk] )= | secuencia: primero =t1=, luego =t2=, etc.                         |
+| =T( [t1, t2, ..., tk] )= | secuencia: por la derecha actúa primero =t1=; por la izquierda, =tk= |
 
 Se aplican con el operador =&=: a la derecha del sistema actúan sobre
 sus elementos (las columnas, si es una matriz) y a la izquierda de una
@@ -7023,14 +7031,14 @@ except ValueError as error:
 T ("Transformación elemental") guarda en su atributo 'abreviaturas'
 una abreviatura (o una secuencia de abreviaturas) de transformaciones
 elementales. El método __and__ actúa sobre otra T para crear una T que
-es composición de transformaciones elementales (una la lista de
+es composición de transformaciones elementales (une las listas de
 abreviaturas), o bien actúa sobre una BlockM (para transformar sus
 filas).
 
 Una T (transformación elemental) se puede instanciar indicando las
 operaciones mediante un número arbitrario de
 
- 1. abreviaturas(set): {índice, índice}. Abrev. de un intercambio de
+ 1. abreviaturas(set): {índice, índice}. Abrev. de un intercambio
                        entre los elementos correspondientes a dichos
                        índices
 
@@ -7057,15 +7065,15 @@ operaciones mediante un número arbitrario de
 
 Atributos:
 
-   abreviaturas (set): lista con las abreviaturas de todas las
+   abreviaturas (list): lista con las abreviaturas de todas las
                        transformaciones
 
             rpr (str): Si rpr='v' (valor por defecto) se muestra la
-                       lista de breviaturas en vertical. Con cualquier
+                       lista de abreviaturas en vertical. Con cualquier
                        otro valor se muestran en horizontal.
 
 Ejemplos:
->>> # Intercambio entre elementoes
+>>> # Intercambio entre elementos
 >>> T( {1,2} )
 T([{1, 2}])
 
@@ -7100,7 +7108,7 @@ T([(-8, 2), (2, 1, 2), (-8, 3), (3, 1, 3)])
 def __init__(self, *args, rpr='v'):
     """Inicializa una transformación elemental"""
     <<Verificación de que las .abreviaturas corresponden a transformaciones elementales o intercambios>>
-    <<Simplificacion de expresiones simbólicas en las abreviaturas>>
+    <<Simplificación de expresiones simbólicas en las abreviaturas>>
     def CreaListaAbreviaturas(arg):
         if isinstance(arg, (tuple, set)):
             verificacion(arg)
@@ -7121,8 +7129,8 @@ def __init__(self, *args, rpr='v'):
 
 ***** Verificación de que las abreviaturas corresponden a transformaciones elementales o intercambios
 
-Un transformación elemental no puede multiplicar ningún elemento por
-cero, ni sumar a un elemento un múltiplo de si mismo. Además, un
+Una transformación elemental no puede multiplicar ningún elemento por
+cero, ni sumar a un elemento un múltiplo de sí mismo. Además, un
 intercambio solo tiene sentido a lo sumo entre dos elementos.
 #+name: Verificación de que las .abreviaturas corresponden a transformaciones elementales o intercambios
 #+BEGIN_SRC python
@@ -7137,9 +7145,9 @@ def verificacion(abrv):
     
 #+END_SRC
 
-***** Simplificacion de expresiones simbólicas en las abreviaturas
+***** Simplificación de expresiones simbólicas en las abreviaturas
 
-#+name: Simplificacion de expresiones simbólicas en las abreviaturas
+#+name: Simplificación de expresiones simbólicas en las abreviaturas
 #+BEGIN_SRC python
 
 def simplificacionSimbolica(arg):
@@ -7158,7 +7166,7 @@ def simplificacionSimbolica(arg):
 
 #+name: Texto de ayuda para la composición de Transformaciones Elementales
 #+BEGIN_SRC python
-"""Composición de transformaciones elementales (o transformación filas)
+"""Composición de transformaciones elementales (o transformación de las filas)
 
 Crea una T con una lista de abreviaturas de transformaciones elementales
 (o llama al método que modifica las filas de una Matrix)
@@ -7248,7 +7256,7 @@ así
   \TrF[\SOEg[k][1]]{\MatTpE*{A}}
 \end{displaymath}
 
-*Fíjese que efectivamente hemos logrado que la notación con abreviaturas se comporte como la notación matricial!*
+*¡Fíjese que efectivamente hemos logrado que la notación con abreviaturas se comporte como la notación matricial!*
 
 El siguiente procedimiento invierte el orden de la lista cuando =t= es
 una lista de abreviaturas. Cuando =t= es una única abreviatura, no
@@ -7355,7 +7363,9 @@ def espejo ( self ):
 
 *** Sustitución de variables simbólicas
 
-Sustituye la variable =c= por =v=, donde =v= puede ser un valor, u otra variable simbólica.
+Con ~t.subs(reglas)~ se sustituyen símbolos en los coeficientes de las
+transformaciones; ~reglas~ es un par ~(símbolo, valor)~ o una lista de
+pares, como en ~Sistema.subs~. El resultado conserva el atributo =rpr=.
 
 #+name: Sustitución de variables simbólicas en una Transformación elemental
 #+BEGIN_SRC python
@@ -7373,8 +7383,7 @@ def subs(self, regla_de_sustitucion=[]):
         elif isinstance(operacion, T):
             return operacion.subs(CreaLista(regla_de_sustitucion)) 
         
-    self = T([sustitucion(operacion, regla_de_sustitucion) for operacion in self.abreviaturas])
-    return self
+    return T([sustitucion(operacion, regla_de_sustitucion) for operacion in self.abreviaturas], rpr=self.rpr)
 
 def con_coeficientes(self, funcion):
     """Aplica la función al coeficiente de cada transformación elemental
@@ -7514,7 +7523,7 @@ a las operaciones sobre las columnas:
 Considere las siguientes transformaciones
 \begin{itemize}
 \item multiplicar por 2 el primer vector, cuya abreviatura es:\qquad\quad \Verb/ (2, 1) /
-\item intercambiar el tercer vector por cuarto, cuya abreviatura es:\quad \Verb/ {3, 4} /
+\item intercambiar el tercer vector por el cuarto, cuya abreviatura es:\quad \Verb/ {3, 4} /
 \end{itemize}
 Para indicar una secuencia que contiene ambas transformaciones,
 usaremos una lista de abreviaturas: =[(2,1), {3,4}]=.
@@ -7525,7 +7534,7 @@ operaciones *en el orden en el que han sido escritas*:
 \begin{center}
   al escribir \mbox{\Verb/ T( (2, 1) ) & T( {3, 4} )/}
   \quad Python nos devuelve \quad
-  \mbox{\Verb/T( [ (1, 2), {3, 4} ] )/}
+  \mbox{\Verb/T( [ (2, 1), {3, 4} ] )/}
 \end{center}
 Por tanto, si queremos realizar dichas operaciones sobre las columnas
 de la matriz \Mat{A}, podemos hacerlo de dos formas: 
@@ -7533,7 +7542,7 @@ de la matriz \Mat{A}, podemos hacerlo de dos formas:
 \item \Verb/ A & T( (2, 1) ) & T( {3, 4} ) / \quad (indicando las transformaciones de una en una)
 \item \Verb/ A & T( [(2, 1), {3, 4}] ) /    \quad (usando la transformación composición de ambas)
 \end{itemize}
-y si queremos operar sobre la filas hacemos exactamente igual, pero a
+y si queremos operar sobre las filas hacemos exactamente igual, pero a
 la izquierda de la matriz
 \begin{itemize}
 \item \Verb/ T( (2, 1) ) & T( {3, 4} ) & A/
@@ -7559,14 +7568,14 @@ la izquierda de la matriz
 
 ***** Representación de transformaciones identidad
 
-Si las transfomaciones multiplican un vector por 1, y suman un vector
-nulo a otro vector, dichas transformaciones no cabian el sistema de
-vectores. Lo habitual es que si un paso no modifica nada, que no se
-represente, por ello se filtran los pasos con el procedimiento [[*Cribado de secuencias de transformaciones][Cribado
+Si las transformaciones multiplican un vector por 1, y suman un vector
+nulo a otro vector, dichas transformaciones no cambian el sistema de
+vectores. Lo habitual es que un paso que no modifica nada no se
+represente; por ello se filtran los pasos con el procedimiento [[*Cribado de secuencias de transformaciones][Cribado
 de secuencias de transformaciones]]; si, a resultas del filtrado, la
 lista de abreviaturas es vacía entonces la representación en \LaTeX{}
 es una cadena vacía (no se pinta ningún símbolo en Jupyter). Si el
-atributo =rpr= es distinto de ='v'= la representación en Jupiter se
+atributo =rpr= es distinto de ='v'= la representación en Jupyter se
 realiza en horizontal.
 
 #+name: Representación de la clase ~T~
@@ -7634,7 +7643,7 @@ class T:
 
 * Las clases ~SubEspacio~ y  ~EAfin~
 
-** La clase ~SubEspacio~ (de \R[m])
+** La clase ~SubEspacio~ (de \R[n])
 
 El conjunto de vectores \Vect{x} que resuelven el sistema
 \SEL{A}{x}{0} es un subespacio de \R[n]; y el conjunto de vectores
@@ -7676,7 +7685,8 @@ a la izquierda y las cartesianas a la derecha. Los métodos ~span~ y
 | =A & B=               | intersección                                                 |
 | =~A=                  | complemento ortogonal (el mayor subespacio perpendicular)    |
 | =A.EcParametricas()=  | código \LaTeX{} de las ecuaciones paramétricas ([[Ecuaciones paramétricas con un parámetro por vector][argumentos]]) |
-| =A.EcCartesianas()=   | código \LaTeX{} de las ecuaciones cartesianas ([[Ecuaciones paramétricas con un parámetro por vector][argumento]]) |
+| =A.EcCartesianas()=   | código \LaTeX{} de las ecuaciones cartesianas ([[Argumentos de las ecuaciones cartesianas][argumentos]]) |
+| =A.EcDespejadas()=   | código \LaTeX{} de las dependientes en función de las libres ([[Variables dependientes despejadas][argumentos]]) |
 
 *** Ejemplos de subespacios
 
@@ -7870,6 +7880,7 @@ print(displaymath( A.EcParametricas(vector='x', vector_parametros='t') ))
 #+RESULTS:
 $$\left\{ \boldsymbol{x}\in\mathbb{R}^3\ \left|\ \text{existe}\ \boldsymbol{t}\in\mathbb{R}^2\ \text{tal que}\ \boldsymbol{x}= \left[ \begin{array}{cc}0&2\\1&1\\0&3\\ \end{array} \right]\boldsymbol{t}\right. \right\}$$
 
+<<Argumentos de las ecuaciones cartesianas>>
 El argumento =vector= vale con cualquiera de las escrituras anteriores,
 y también en ~EcCartesianas~ y en el método ~EcCombinacion~ de ~SEL~:
 
@@ -7913,8 +7924,8 @@ La implementación requiere encontrar un ~Sistema~ base del
 ~SubEspacio~ columna de una ~Matrix~ ~A~. Lo haremos pre-escalonando
 una ~Matrix~ ~A~ con ~elim(0)~ (así evitamos las fracciones en la medida
 de lo posible). También necesitaremos encontrar un sistema generador
-del un espacio nulo de ~A~. Lo haremos con el método auxiliar
-~SGenENulo~.
+del espacio nulo de ~A~. Lo haremos con la función auxiliar
+~sistema_generador_del_espacio_nulo_de~.
 
 #+name: Inicialización de la clase ~SubEspacio~
 #+BEGIN_SRC python :noweb no-export
@@ -7926,7 +7937,7 @@ def __init__(self, data, sust=[], Rn=[]):
     
     if not data:
         if not Rn:
-            raise ValueError(' Si el sistema es vacio, es necesario indicar el espacio Rn ')
+            raise ValueError(' Si el sistema es vacío, es necesario indicar el espacio Rn ')
         else:
             self.Rn = Rn
             self.__dict__ = SubEspacio(Sistema([self.vector_nulo()])).__dict__.copy()
@@ -8020,7 +8031,7 @@ def contenido_en(self, other):
 #+END_SRC
 
 También definimos dos métodos (mágicos) que nos indican
-- si dos ~SubEspacios~ son iguales (~__eq__~), es decir, que ~A~ esta
+- si dos ~SubEspacios~ son iguales (~__eq__~), es decir, que ~A~ está
   contenido en ~B~ y viceversa; o
 - si son distintos (~__ne__~), es decir, que no son iguales.
 
@@ -8055,12 +8066,12 @@ método tampoco es mágico, se invoca con ~self.verificacion()~).
 def verificacion(self,other):
     if not isinstance(other, (SubEspacio, EAfin)) or  not self.Rn == other.Rn: 
         raise \
-         ValueError('Ambos argumentos deben ser subconjuntos de en un mismo espacio')
+         ValueError('Ambos argumentos deben ser subconjuntos de un mismo espacio')
 
 #+END_SRC
 
 El método suma ~A + B~ arroja la suma de dos ~SubEspacios~ de \R[m]
-(el es subespacio generado por la concatenación de los respectivos
+(es el subespacio generado por la concatenación de los respectivos
 sistemas generadores).
 
 #+BEGIN_SRC python
@@ -8194,7 +8205,7 @@ class SubEspacio:
 #+END_SRC
 
 
-** La clase ~EAfin~ (de \R[m])
+** La clase ~EAfin~ (de \R[n])
 
 El conjunto de soluciones de un sistema de ecuaciones homogéneo
 \SEL{A}{x}{0} forma un subespacio (que llamamos espacio nulo
@@ -8232,7 +8243,8 @@ un tercer argumento no nulo: =EAfin(S, v, 1)=.
 | =E & F=               | intersección (con otro espacio afín o con un subespacio)           |
 | =~E=                  | complemento ortogonal del subespacio =E.S=                         |
 | =E.EcParametricas()=  | código \LaTeX{} de las ecuaciones paramétricas ([[Ecuaciones paramétricas con un parámetro por vector][argumentos]]) |
-| =E.EcCartesianas()=   | código \LaTeX{} de las ecuaciones cartesianas ([[Ecuaciones paramétricas con un parámetro por vector][argumento]]) |
+| =E.EcCartesianas()=   | código \LaTeX{} de las ecuaciones cartesianas ([[Argumentos de las ecuaciones cartesianas][argumentos]]) |
+| =E.EcDespejadas()=   | código \LaTeX{} de las dependientes en función de las libres ([[Variables dependientes despejadas][argumentos]]) |
 | =E.en_funcion_de(l)=  | el mismo espacio afín, en función de las variables de la lista =l=  |
 
 *** Ejemplos de espacios afines
@@ -8352,7 +8364,7 @@ $(\EV{S},\Vect{v})$ cuyo primer elemento, \EV{S}, sea un ~SubEspacio~
 (el conjunto de soluciones a \SEL{A}{x}{0}) y cuyo segundo elemento,
 \Vect{v}, sea un vector del espacio afín (una solución particular de
 \SEL{A}{x}{b}). En el atributo ~S~ guardaremos el ~SubEspacio~ y en el
-atributo ~v~ un ~Vector~. Así, pues, para instanciar un ~EAfin~
+atributo ~v~ un ~Vector~. Así pues, para instanciar un ~EAfin~
 usaremos dos argumentos: el primero será un ~Sistema~ formado por
 ~Vectores~ (típicamente una ~Matrix~) con la que formar el
 ~SubEspacio~, y el segundo será un ~Vector~.
@@ -8362,12 +8374,12 @@ Cuando $\Vect{v}\in\EV{S}$, el espacio afín es un subespacio (que por
 tanto contiene al vector nulo). Así que si $\Vect{v}\in\EV{S}$ en el
 atributo ~v~ guardaremos el vector nulo. Así, si consideramos el
 sistema ``ampliado'' que contiene los vectores del sistema generador
-de ~S~ primero, y ~v~ como último vector ~v~, y aplicamos el método de
+de ~S~ primero, y ~v~ como último vector, y aplicamos el método de
 eliminación de izquierda a derecha; el último vector tras la
 eliminación pertenece al espacio afín, y será cero si
 $\Vect{v}\in\EV{S}$. Si ~vi~ es cero (su valor por defecto), en
 ~self.v~ se guardará el vector resultante tras la eliminación, en caso
-contrario se guardará el vector indicado (~vi~) como argumento.
+contrario se guardará el vector ~v~ indicado como argumento.
 
 #+name: Inicialización de la clase ~EAfin~
 #+BEGIN_SRC python
@@ -8427,7 +8439,7 @@ def __contains__(self, other):
     elif isinstance(self.S.sgen|1, Matrix):
         if not isinstance(other, Matrix) or (other.m,other.n) != self.Rn:
             raise ValueError\
-                ('La matrix no tiene el orden adecuado')        
+                ('La matriz no tiene el orden adecuado')        
         return self.S.cart*other.vec() == self.S.cart*self.v.vec()
 
 #+END_SRC
@@ -8456,7 +8468,7 @@ def __eq__(self, other):
     return self.contenido_en(other) and other.contenido_en(self)
 
 def __ne__(self, other):
-    """Indica si un subespacio de Rn es distinto de other"""
+    """Indica si un EAfin de Rn es distinto de other"""
     return not (self == other)
 
 #+END_SRC
@@ -8466,7 +8478,7 @@ def __ne__(self, other):
 
 def verificacion(self,other):
     if not isinstance(other, (SubEspacio, EAfin)) or  not self.Rn == other.Rn: 
-        raise ValueError('Ambos argumentos deben ser subconjuntos de en un mismo espacio')
+        raise ValueError('Ambos argumentos deben ser subconjuntos de un mismo espacio')
 
 #+END_SRC
 
@@ -8892,6 +8904,7 @@ def latex(self):
 
 #+END_SRC
 
+<<Variables dependientes despejadas>>
 El método ~EcDespejadas~ (desde la versión 0.5.33) escribe las ecuaciones paramétricas en las que
 unas variables indicadas son las libres ({{{libro(target:DespejandoVariables,Sección 12.3 del libro)}}})
 componente a componente: cada variable dependiente, despejada como el término independiente más una
@@ -9461,8 +9474,10 @@ class SEL:
 #+END_SRC
 
 Aplicamos los pasos sobre toda la matriz ampliada (más bien ``super
-ampliada'', pues tiene una matriz identidad por debajo). Si el último
-elemento de la última columna es nulo debajo vemos la solución.
+ampliada'', pues tiene una matriz identidad por debajo). Si la última
+columna de la parte de arriba (la del lado derecho) queda nula, el
+sistema tiene solución, y debajo de ella se lee una solución
+particular.
 
 #+name: Aplicamos los ~pasos~ de eliminación sobre la matriz ampliada y obtenemos la solución
 #+BEGIN_SRC python
@@ -10069,7 +10084,7 @@ print(dprint( S*solucion.solP ))
 =3 - 2*x + 5*x**2=
 
 La clase ~Homogenea~ encuentra las relaciones de dependencia lineal entre polinomios. Por ejemplo,
-los polinomios $1+x$, $1-x$ y $x$ son linealmente dependientes:
+entre los polinomios $1+x$, $1-x$, $x$ y $x^2$, los tres primeros son linealmente dependientes:
 
 #+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
 H = Homogenea( Sistema([ Polinomio(1+x), Polinomio(1-x), Polinomio(x), Polinomio(x**2) ]) )
@@ -11070,9 +11085,9 @@ def kernel(self):
 #+END_SRC
 
 
-*** Métodos la clase ~FuncionLineal~
+*** Métodos de la clase ~FuncionLineal~
 :PROPERTIES:
-:header-args+: :noweb-ref Métodos la clase ~FuncionLineal~
+:header-args+: :noweb-ref Métodos de la clase ~FuncionLineal~
 :END:
 
 #+BEGIN_SRC python
@@ -11176,7 +11191,7 @@ def _repr_html_(self):
 class FuncionLineal:
     """Función lineal dada por unos vectores del dominio y sus imágenes: FuncionLineal(dominio, imagenes)"""
     <<Inicialización de la clase FuncionLineal>>
-    <<Métodos la clase ~FuncionLineal~>>
+    <<Métodos de la clase ~FuncionLineal~>>
     <<Métodos de representación de la clase ~FuncionLineal~>>
     
 #+END_SRC
@@ -11198,7 +11213,7 @@ Así podremos usar números racionales e irracionales (incluso el cuerpo
 de polinomios). 
 
 Como queremos que la librería emplee números racionales siempre que
-sea posible, definimos tres métodos generales: ~fracc(a/b)~ es la
+sea posible, definimos tres métodos generales: ~fracc(a,b)~ es la
 fracción $\frac{a}{b}$; ~numer(a,b)~; y ~denom(a,b)~ (véase la página
 siguiente). Para usar el número racional $\frac{1}{3}$ escribiremos
 ~fracc(1,3)~, y para usar un número irracional como $\sqrt{2}$
@@ -11207,7 +11222,7 @@ escribimos ~sympy.sqrt(2)~.
 El módulo [[https://www.sympy.org/en/index.html][Sympy]] se ocupa de que Jupyter represente adecuadamente estos
 objetos (incluso simplificando expresiones, de manera que si
 escribimos el número irracional ~fracc(2,sympy.sqrt(2))~, es decir
-$\frac{2}{\sqrt{2}}$, Jupyter lo simplificara representándolo como
+$\frac{2}{\sqrt{2}}$, Jupyter lo simplificará representándolo como
 $\sqrt{2}$).
 
 Para poder trabajar con los Notebooks en Emacs importamos los métodos
@@ -11215,7 +11230,6 @@ Para poder trabajar con los Notebooks en Emacs importamos los métodos
 
 Para generar en memoria las imágenes =png= con las expresiones en
 \LaTeX{} importamos =io=
-#+name: Librería completa
 
 También importamos el método =join= del módulo =os.path=.
 #+BEGIN_SRC python :noweb tangle :tangle nacal/nacal.py
@@ -11235,7 +11249,7 @@ from os.path import join
 <<Método auxiliar CreaLista que devuelve listas>>
 <<Método auxiliar CreaSistema que devuelve sistemas>>
 <<Métodos primer_no_nulo y ultimo_no_nulo de un Sistema>>
-<<Otros métodos auxilares>>
+<<Otros métodos auxiliares>>
 <<Idioma de los textos de salida>>
 <<Presentación de las fracciones>>
 <<Cribado de secuencias de transformaciones>>
@@ -11303,10 +11317,11 @@ los módulos =io= y =warnings= ni los siguientes nombres de uso interno: =Number
 =CreaLista=, =es_ristra=, =es_ristra_de_numeros=, =es_funcion_racional=, =elementoPivote=,
 =elementoAntiPivote=, =fin_del_argumento=, =trozos_del_desarrollo=, =flecha_resumen=, =componentes_del_tex=, =posiciones_resaltadas=, =bloques_sin_ceros=, =ceros_por_sistema=, =resalta_por_sistema=, =retoca_tex=, =TexDesarrollo=, =texYpasos=,
 =no_conmuta=, =SimboloMatriz=, =SimboloMatrizInvertible=, =SimboloVector=, =bloques_invertibles=, =tiene_inversa=, =TEX_DE_BLOQUES=, =es_bloque_vector=, =escritura_de_los_bloques=,
-=TEXTOS_DE_SALIDA=, =idioma_en_uso=, =texto_de_salida=, =error_de_producto=, =error_de_indice=, =fracciones_en_uso=, =salto_de_fila=, =letra_en_negrita=, =nombres_indicados=, =nombres_de_incognitas=, =combinacion_tex=, =ecuaciones_alineadas=, =celdas_de_sumandos= y =CodigoLatex=.
+=TEXTOS_DE_SALIDA=, =idioma_en_uso=, =texto_de_salida=, =error_de_producto=, =error_de_indice=, =error_de_dato_del_selector=, =error_no_cuadrada=, =error_singular=, =cuantos=, =fracciones_en_uso=, =salto_de_fila=, =letra_en_negrita=, =nombres_indicados=, =nombres_de_incognitas=, =combinacion_tex=, =ecuaciones_alineadas=, =celdas_de_sumandos= y =CodigoLatex=.
 
 Una prueba (=tests/test_exportaciones.py=) comprueba que todo nombre nuevo del módulo está en una
-de las dos listas, de modo que al añadir una función hay que decidir si se exporta.
+de las dos listas, de modo que al añadir una función hay que decidir si se exporta; otra comprueba
+que la lista de nombres internos de este párrafo es la misma que la de la prueba.
 
 #+name: Nombres que exporta el módulo
 #+BEGIN_SRC python
@@ -11405,8 +11420,8 @@ def denom(a,b):
 
 *** Métodos de representación para el entorno Jupyter
 
-El método =html=, escribe el inicio y el final de un párrafo en html y
-en medio del párrafo escribirá la cadena =TeX=; que contendrá el
+El método =html= escribe el inicio y el final de un párrafo en html y
+en medio del párrafo escribirá la cadena =TeX=, que contendrá el
 código \LaTeX{} de las expresiones matemáticas que queremos que se
 muestren en pantalla cuando usamos [[https://jupyter.org/][Jupyter Notebook]]. En el navegador,
 la librería [[https://jupyter-notebook.readthedocs.io/en/stable/examples/Notebook/Typesetting%20Equations.html][MathJax]] de Javascript se encargará de convertir la
@@ -11453,7 +11468,9 @@ def latex(a, ceros=True, resalta=None):
         ceros:   si es False, las componentes nulas se dejan en blanco;
                  si es un bloque o una lista de bloques, solo en ellos
         resalta: diccionario {macro o color: posiciones} con las
-                 componentes que se resaltan (véase retoca_tex)
+                 componentes que se resaltan; cada posición es
+                 (fila, columna), (fila, None), (None, columna) o,
+                 en un vector, un índice
 
     Ejemplos:
     >>> latex(Matrix([[0,1],[1,0]]), ceros=False).count('0')
@@ -12118,9 +12135,9 @@ def elementoAntiPivote(s):
 
     #+END_SRC
 
-*** Otros métodos auxilares
+*** Otros métodos auxiliares
        :PROPERTIES:
-       :header-args+: :noweb-ref Otros métodos auxilares
+       :header-args+: :noweb-ref Otros métodos auxiliares
        :END:
 
 #+BEGIN_SRC python

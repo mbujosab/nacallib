@@ -1466,3 +1466,8 @@ def test_SEL_sin_solucion_no_es_determinado():
     A = Matrix([[1, 0], [0, 1], [1, 1]])
     assert SEL(A, Sistema([Vector([1, 1, 2]), Vector([1, 1, 0])])).determinado is False
     assert SEL(A, Sistema([Vector([1, 1, 2]), Vector([1, 0, 1])])).determinado is True
+
+
+def test_subs_de_T_conserva_rpr():
+    assert T((2, 1), rpr='h').subs([]).rpr == 'h'
+    assert T((2, 1)).subs([]).rpr == 'v'

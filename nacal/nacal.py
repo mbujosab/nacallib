@@ -95,7 +95,9 @@ def latex(a, ceros=True, resalta=None):
         ceros:   si es False, las componentes nulas se dejan en blanco;
                  si es un bloque o una lista de bloques, solo en ellos
         resalta: diccionario {macro o color: posiciones} con las
-                 componentes que se resaltan (véase retoca_tex)
+                 componentes que se resaltan; cada posición es
+                 (fila, columna), (fila, None), (None, columna) o,
+                 en un vector, un índice
 
     Ejemplos:
     >>> latex(Matrix([[0,1],[1,0]]), ceros=False).count('0')
@@ -586,7 +588,12 @@ def rprElim(data, pasos, TexPasosPrev=[], sust=[], metodo=factor):
 
 
 def rprElimFyC(data, pasos, TexPasosPrev=[], sust=[], metodo=factor):
-    """Escribe en LaTeX los pasos efectivos y los sucesivos arreglos rectangulares"""
+    """Escribe en LaTeX los pasos efectivos y los sucesivos arreglos rectangulares
+
+    Dibuja una flecha por paso, con la transformación de las filas
+    debajo y la de las columnas encima. Exige el mismo número de pasos
+    en las filas y en las columnas.
+    """
     if not data.es_arreglo_rectangular():
         raise ValueError('El sistema tiene que ser un arreglo rectangular.')
     if len(pasos[0])!=len(pasos[1]):
@@ -607,7 +614,12 @@ def rprElimFyC(data, pasos, TexPasosPrev=[], sust=[], metodo=factor):
 
 
 def rprElimCF(data, pasos, TexPasosPrev=[], sust=[], metodo=factor):
-    """Escribe en LaTeX los pasos efectivos y los sucesivos arreglos rectangulares"""
+    """Escribe en LaTeX los pasos efectivos y los sucesivos arreglos rectangulares
+
+    Dibuja dos flechas por paso: primero la de las columnas y después
+    la de las filas. Exige el mismo número de pasos en las filas y en
+    las columnas.
+    """
     if not data.es_arreglo_rectangular():
         raise ValueError('El sistema tiene que ser un arreglo rectangular')
     if len(pasos[0])!=len(pasos[1]):
@@ -1191,12 +1203,13 @@ def desarrollo(objeto, por_linea=None, compacto=False, pasos=None, omitidos='tra
                    puntos suspensivos
         ceros:     si es False, en las matrices se dejan en blanco las
                    componentes nulas; si es un bloque o una lista de
-                   bloques, solo en ellos (véase retoca_tex). Si es un
+                   bloques, solo en ellos. Si es un
                    diccionario {k: valor}, cada valor se aplica solo al
                    sistema número k (los demás se escriben con sus ceros)
         resalta:   diccionario {macro o color: posiciones} con las
-                   componentes que se resaltan en todos los sistemas
-                   (véase retoca_tex). Si una clave es un número k, su
+                   componentes que se resaltan en todos los sistemas;
+                   cada posición es (fila, columna), (fila, None),
+                   (None, columna) o, en un vector, un índice. Si una clave es un número k, su
                    valor es el diccionario del sistema número k (el
                    inicial es el 0; los negativos cuentan desde el final)
         antes:     código LaTeX que se escribe delante del sistema inicial
@@ -1269,7 +1282,7 @@ def desarrollo(objeto, por_linea=None, compacto=False, pasos=None, omitidos='tra
 
 
 class Sistema:
-    """Clase para listas ordenadas con reprentación latex
+    """Clase para listas ordenadas con representación LaTeX
     
     Un Sistema es una lista ordenada de objetos. Los Sistemas se instancian
     con una lista, tupla u otro Sistema. 
@@ -1545,7 +1558,7 @@ class Sistema:
     
     def extractor(self, listaDeIndices=[]):
         """Selección consecutiva por la derecha del sistema A empleando la
-        lista de enteros de c. Ej.: si c = [5,1,2] devuelve A|5|1|2
+        lista de índices listaDeIndices. Ej.: con [5,1,2] devuelve A|5|1|2
     
         """
         objeto = self
@@ -1566,7 +1579,7 @@ class Sistema:
     
     
     def estructura(self):
-        """Devuelve la estructura de loscomponentes de un Sistema"""
+        """Devuelve la estructura de los componentes de un Sistema"""
         if isinstance(self, Vector):
             return [(type(self), (self.n,))]
         elif isinstance(self, Matrix):
@@ -1632,8 +1645,8 @@ class Sistema:
         escribir a|1*b|2 sin paréntesis, que Python calcula como a|(1*b)|2).
         
         Parámetros:
-            j (int, list, tuple, slice): Índice (o lista de índices) del 
-                  elementos (o elementos) a seleccionar
+            j (int, list, tuple, slice): Índice (o lista de índices) del
+                  elemento (o de los elementos) a seleccionar
         
         Resultado:
                   ?: Si j es int, devuelve el elemento j-ésimo del Sistema.
@@ -1930,7 +1943,7 @@ class Sistema:
         
             'variante' es la suma de los siguientes números:
                 
-               +1 reduccion rápida (solo transformaciones tipo I)
+               +1 reducción rápida (solo transformaciones tipo I)
                +2 doble reducción
                +4 por filas
               +10 normalización de los pivotes
@@ -1982,7 +1995,7 @@ class Sistema:
             if 1 in analisis_opcion_elegida(variante):   # reducción rápida (solo transformaciones tipo I)
                 operaciones = [ (-cociente(ValorAEliminar(indiceVAE), pivote), indiceXP, indiceVAE)  \
                                                             for indiceVAE in componentesAmodificar(sistema)]
-            else:                                        # reducción lenta (evitando fracciones)
+            else:                                        # reducción sin fracciones
                 operaciones = [[( denominador(ValorAEliminar(indiceVAE), pivote),           indiceVAE), \
                                 (-numerador(ValorAEliminar(indiceVAE), pivote), indiceXP, indiceVAE)] \
                                                             for indiceVAE in componentesAmodificar(sistema)]
@@ -2148,7 +2161,7 @@ class Sistema:
                                                                    
     
     def csis(self, conjuntoIndices={}):
-        """Modifica el atributo corteSistema para insertar lineas entre
+        """Modifica el atributo corteSistema para insertar líneas entre
         determinados elementos del sistema
     
         """
@@ -2278,7 +2291,7 @@ class Vector(BlockV):
         rpr (str): Para su representación latex (en vertical por defecto).
             Si rpr='h' el vector se representa en horizontal. 
     
-    Atributos heredados de la subclase BlockV::
+    Atributos heredados de la subclase BlockV:
         rpr   (str)    : modo de representación en Jupyter.
     
     Atributos heredados de la clase Sistema:
@@ -2575,8 +2588,8 @@ class BlockM(Sistema):
     
     Parámetros:
         arg (list, tuple, Sistema): Lista, tupla o Sistema de BlockVs
-            (con identica longitud); o de listas, tuplas o Sistemas (con
-            identica longitud).
+            (con idéntica longitud); o de listas, tuplas o Sistemas (con
+            idéntica longitud).
     
     Atributos:
         m              (int) : número de filas
@@ -2692,8 +2705,8 @@ class BlockM(Sistema):
         un número entero ni una lista, tupla o slice se obtiene un TypeError.
         
         Parámetros:
-            j (int, list, tuple, slice): Índice (o lista de índices) del 
-                  elementos (o elementos) a seleccionar
+            j (int, list, tuple, slice): Índice (o lista de índices) del
+                  elemento (o de los elementos) a seleccionar
         
         Resultado:
                   ?: Si j es int, devuelve la j-ésima fila del BlockM.
@@ -2740,7 +2753,7 @@ class BlockM(Sistema):
     def __rand__(self, operaciones):
         """Transforma las filas de un BlockM
         
-        Atributos:
+        Parámetros:
             operaciones (T): transformaciones a aplicar sobre las filas
                              de un BlockM A
         Ejemplos:
@@ -2773,7 +2786,7 @@ class BlockM(Sistema):
     
     
     def cele(self, conjuntoIndices={}):
-        """Modifica el atributo .corteElementos para insertar lineas
+        """Modifica el atributo .corteElementos para insertar líneas
         horizontales entre las filas del BlockM
     
         """
@@ -2834,7 +2847,7 @@ class Matrix(BlockM):
     
      1. una lista, tupla o Sistema de Vectores con el mismo número de
         componentes o longitud (serán las columnas).
-     2. una lista, tupla o Sistema de listas, tuplas o Sistemas de núemros
+     2. una lista, tupla o Sistema de listas, tuplas o Sistemas de números
         con la misma longitud (serán las filas de la matriz).
     
     Parámetros:
@@ -2971,7 +2984,7 @@ class Matrix(BlockM):
     
     
     def det(self, sust=[]):
-        """Calculo del determinate mediante la expansión de Laplace"""
+        """Cálculo del determinante mediante la expansión de Laplace"""
         if not self.es_cuadrada(): raise ValueError(error_no_cuadrada(self))
                                                                    
         def cof(self,f,c):
@@ -3044,7 +3057,7 @@ class Matrix(BlockM):
     
     
     def determinante(self, rep = False, sust = []):
-        """Calculo del determinate mediante eliminación"""
+        """Cálculo del determinante mediante eliminación"""
         if not self.es_cuadrada(): raise ValueError(error_no_cuadrada(self))
         
         return Determinante(self.subs(sust),rep).valor
@@ -3057,7 +3070,7 @@ class Matrix(BlockM):
         de las filas. Requiere una lista de autovalores (espectro), que deben
         aparecer en dicha lista tantas veces como sus respectivas
         multiplicidades algebraicas. Los autovalores aparecen en la diagonal
-        principal de la matriz diagonal. El atributo S de dicha matriz
+        principal de la matriz diagonal, en el orden inverso al de la lista. El atributo S de dicha matriz
         diagonal es una matriz cuyas columnas son autovectores de los
         correspondientes autovalores.  """
         D            = Matrix(self).copy().subs(sust)
@@ -3088,7 +3101,7 @@ class Matrix(BlockM):
             raise ValueError('quite de la lista los valores que no son autovalores')
             
         if not len(espectro)==D.n:
-            raise ValueError('el espectro propocionado tiene un número inadecuado de autovalores')
+            raise ValueError('el espectro proporcionado tiene un número inadecuado de autovalores')
         
         if not espectro_correcto(D, espectro):
             raise ValueError('introduzca una lista correcta de autovalores')
@@ -3154,19 +3167,19 @@ class Matrix(BlockM):
     def diagonalizaC(self, rep=False, sust=[], variante=0):
         """Diagonaliza por congruencia una Matrix simétrica (evitando dividir)
         
-        Encuentra una matriz diagonal por conruencia empleando una matriz B
+        Encuentra una matriz diagonal por congruencia empleando una matriz B
         invertible (evitando fracciones por defecto, si variante=1 entonces no
         evita las fracciones) por la derecha y su transpuesta por la
         izquierda. No emplea los autovalores. En general los elementos en la
         diagonal principal no son autovalores, pero hay tantos elementos
         positivos en la diagonal como autovalores positivos, tantos negativos
-        como autovalores negativos, y tantos ceros como auntovalores nulos.
+        como autovalores negativos, y tantos ceros como autovalores nulos.
         
         """
         
         def BuscaPrimerNoNuloEnLaDiagonal(self, i=1):
-            """Indica el índice de la primera componente no nula de a diagonal
-            desde de la posición i en adelante. Si son todas nulas devuelve 0
+            """Indica el índice de la primera componente no nula de la diagonal
+            desde la posición i en adelante. Si son todas nulas devuelve 0
         
             """
             
@@ -3174,7 +3187,7 @@ class Matrix(BlockM):
             return next((pos for pos, x in enumerate(d) if x), -i) + i
         
         if not variante in {0,1}:
-            raise ValueError('La variante debe ser 0 ó 1')
+            raise ValueError('La variante debe ser 0 o 1')
         
         D            = Matrix(self).copy().subs(sust)
         
@@ -3271,7 +3284,7 @@ class Matrix(BlockM):
             raise ValueError('quite de la lista los valores que no son autovalores')
             
         if not len(espectro)==D.n:
-            raise ValueError('el espectro propocionado tiene un número inadecuado de autovalores')
+            raise ValueError('el espectro proporcionado tiene un número inadecuado de autovalores')
         
         if not espectro_correcto(D, espectro):
             raise ValueError('introduzca una lista correcta de autovalores')
@@ -3459,14 +3472,14 @@ class T:
     T ("Transformación elemental") guarda en su atributo 'abreviaturas'
     una abreviatura (o una secuencia de abreviaturas) de transformaciones
     elementales. El método __and__ actúa sobre otra T para crear una T que
-    es composición de transformaciones elementales (una la lista de
+    es composición de transformaciones elementales (une las listas de
     abreviaturas), o bien actúa sobre una BlockM (para transformar sus
     filas).
     
     Una T (transformación elemental) se puede instanciar indicando las
     operaciones mediante un número arbitrario de
     
-     1. abreviaturas(set): {índice, índice}. Abrev. de un intercambio de
+     1. abreviaturas(set): {índice, índice}. Abrev. de un intercambio
                            entre los elementos correspondientes a dichos
                            índices
     
@@ -3493,15 +3506,15 @@ class T:
     
     Atributos:
     
-       abreviaturas (set): lista con las abreviaturas de todas las
+       abreviaturas (list): lista con las abreviaturas de todas las
                            transformaciones
     
                 rpr (str): Si rpr='v' (valor por defecto) se muestra la
-                           lista de breviaturas en vertical. Con cualquier
+                           lista de abreviaturas en vertical. Con cualquier
                            otro valor se muestran en horizontal.
     
     Ejemplos:
-    >>> # Intercambio entre elementoes
+    >>> # Intercambio entre elementos
     >>> T( {1,2} )
     T([{1, 2}])
     
@@ -3565,7 +3578,7 @@ class T:
     
     
     def __and__(self, other):
-        """Composición de transformaciones elementales (o transformación filas)
+        """Composición de transformaciones elementales (o transformación de las filas)
         
         Crea una T con una lista de abreviaturas de transformaciones elementales
         (o llama al método que modifica las filas de una Matrix)
@@ -3649,8 +3662,7 @@ class T:
             elif isinstance(operacion, T):
                 return operacion.subs(CreaLista(regla_de_sustitucion)) 
             
-        self = T([sustitucion(operacion, regla_de_sustitucion) for operacion in self.abreviaturas])
-        return self
+        return T([sustitucion(operacion, regla_de_sustitucion) for operacion in self.abreviaturas], rpr=self.rpr)
     
     def con_coeficientes(self, funcion):
         """Aplica la función al coeficiente de cada transformación elemental
@@ -3776,7 +3788,7 @@ class SubEspacio:
         
         if not data:
             if not Rn:
-                raise ValueError(' Si el sistema es vacio, es necesario indicar el espacio Rn ')
+                raise ValueError(' Si el sistema es vacío, es necesario indicar el espacio Rn ')
             else:
                 self.Rn = Rn
                 self.__dict__ = SubEspacio(Sistema([self.vector_nulo()])).__dict__.copy()
@@ -3841,7 +3853,7 @@ class SubEspacio:
     def verificacion(self,other):
         if not isinstance(other, (SubEspacio, EAfin)) or  not self.Rn == other.Rn: 
             raise \
-             ValueError('Ambos argumentos deben ser subconjuntos de en un mismo espacio')
+             ValueError('Ambos argumentos deben ser subconjuntos de un mismo espacio')
     
     
     def __add__(self, other):
@@ -4010,7 +4022,7 @@ class EAfin:
         elif isinstance(self.S.sgen|1, Matrix):
             if not isinstance(other, Matrix) or (other.m,other.n) != self.Rn:
                 raise ValueError\
-                    ('La matrix no tiene el orden adecuado')        
+                    ('La matriz no tiene el orden adecuado')        
             return self.S.cart*other.vec() == self.S.cart*self.v.vec()
     
     
@@ -4031,13 +4043,13 @@ class EAfin:
         return self.contenido_en(other) and other.contenido_en(self)
     
     def __ne__(self, other):
-        """Indica si un subespacio de Rn es distinto de other"""
+        """Indica si un EAfin de Rn es distinto de other"""
         return not (self == other)
     
     
     def verificacion(self,other):
         if not isinstance(other, (SubEspacio, EAfin)) or  not self.Rn == other.Rn: 
-            raise ValueError('Ambos argumentos deben ser subconjuntos de en un mismo espacio')
+            raise ValueError('Ambos argumentos deben ser subconjuntos de un mismo espacio')
     
     
     def __and__(self, other):
@@ -5361,7 +5373,7 @@ class DiagonalizaS(Matrix):
         de las filas. Requiere una lista de autovalores (espectro), que deben
         aparecer en dicha lista tantas veces como sus respectivas
         multiplicidades algebraicas. Los autovalores aparecen en la diagonal
-        principal de la matriz diagonal. El atributo S de dicha matriz
+        principal de la matriz diagonal, en el orden inverso al de la lista. El atributo S de dicha matriz
         diagonal es una matriz cuyas columnas son autovectores de los
         correspondientes autovalores.  """
         A = Matrix(sistema)
@@ -5419,13 +5431,13 @@ class DiagonalizaC(Matrix):
     def __init__(self, sistema, rep=False, sust=[], variante=0):
         """Diagonaliza por congruencia una Matrix simétrica (evitando dividir)
         
-        Encuentra una matriz diagonal por conruencia empleando una matriz B
+        Encuentra una matriz diagonal por congruencia empleando una matriz B
         invertible (evitando fracciones por defecto, si variante=1 entonces no
         evita las fracciones) por la derecha y su transpuesta por la
         izquierda. No emplea los autovalores. En general los elementos en la
         diagonal principal no son autovalores, pero hay tantos elementos
         positivos en la diagonal como autovalores positivos, tantos negativos
-        como autovalores negativos, y tantos ceros como auntovalores nulos.
+        como autovalores negativos, y tantos ceros como autovalores nulos.
         
         """
         A = Matrix(sistema)
