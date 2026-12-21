@@ -1,5 +1,6 @@
 # coding=utf8
 import sympy
+import warnings
 from IPython.display import display, Math, display_png
 import io
 from os.path import join           
@@ -187,7 +188,7 @@ def estructura(S):
 TEXTOS_DE_SALIDA = {
     'es': { 'combinaciones':  'Combinaciones lineales de',
             'determinante':   'Valor del determinante:',
-            'pares':          'Sistema inicial de pares (Dominio, Imagen):',
+            'pares':          'Pares (dominio, imagen) tras la eliminación:',
             'no_autovalores': 'los valores de la siguiente lista no son autovalores de la matriz:',
             'producto_imposible': 'No se pueden multiplicar: {} de la izquierda tiene {} y {} de la derecha tiene {}',
             'no_es_transformacion': 'T( {} ) no es una transformación elemental',
@@ -198,6 +199,7 @@ TEXTOS_DE_SALIDA = {
             'pivote_sin_inversa': 'La eliminación necesita que el bloque {0} tenga inversa, y no se sabe si la tiene. Si la tiene, indíquelo con invertibles({0}), o cree el símbolo con simbolosMatriz(..., invertible=True)',
             'bloque_no_valido': 'invertibles espera expresiones con símbolos que no conmutan (bloques), o None para olvidar los declarados',
             'sistema_izquierda_no_uniforme': 'Los elementos del sistema de la izquierda deben ser del mismo tipo y de la misma longitud',
+            'concatena_irregular': 'Las matrices tienen distinto número de filas ({} y {}): el resultado no es una Matrix, sino un Sistema de columnas de distinta longitud',
             'determinante_por_bloques': 'No se calcula el determinante de una matriz por bloques (con símbolos que no conmutan): el producto de los pivotes no es su determinante',
             'ceros_no_valido': 'ceros tiene que ser True, False, un bloque o una lista de bloques; cada bloque es (franja de filas, franja de columnas), (franja de filas, None) o (None, franja de columnas). En desarrollo puede ser además un diccionario {número de sistema: valor}',
             'posicion_de_vector': 'En una matriz cada posición tiene que ser (fila, columna): un índice suelto solo vale en un vector',
@@ -254,7 +256,7 @@ TEXTOS_DE_SALIDA = {
             'elementos':      ('elemento', 'elementos') },
     'en': { 'combinaciones':  'Linear combinations of',
             'determinante':   'Value of the determinant:',
-            'pares':          'Initial system of pairs (Domain, Image):',
+            'pares':          'Pairs (domain, image) after elimination:',
             'no_autovalores': 'the values in the following list are not eigenvalues of the matrix:',
             'producto_imposible': 'Cannot multiply: {} on the left has {} and {} on the right has {}',
             'no_es_transformacion': 'T( {} ) is not an elementary operation',
@@ -265,6 +267,7 @@ TEXTOS_DE_SALIDA = {
             'pivote_sin_inversa': 'Elimination needs the block {0} to be invertible, and it is not known whether it is. If it is, say so with invertibles({0}), or create the symbol with simbolosMatriz(..., invertible=True)',
             'bloque_no_valido': 'invertibles expects expressions with non-commutative symbols (blocks), or None to forget the declared ones',
             'sistema_izquierda_no_uniforme': 'The elements of the system on the left must be of the same type and the same length',
+            'concatena_irregular': 'The matrices have different numbers of rows ({} and {}): the result is not a Matrix but a Sistema of columns of different lengths',
             'determinante_por_bloques': 'The determinant of a block matrix (with non-commutative symbols) is not computed: the product of the pivots is not its determinant',
             'ceros_no_valido': 'ceros must be True, False, a block or a list of blocks; each block is (band of rows, band of columns), (band of rows, None) or (None, band of columns). In desarrollo it can also be a dictionary {number of the system: value}',
             'posicion_de_vector': 'In a matrix each position must be (row, column): a single index is only valid in a vector',
@@ -479,7 +482,7 @@ def filtradopasos(pasos):
 
 
 def simplify(self):
-    """Devuelve las expresiones simplificadas"""
+    """Devuelve las expresiones simplificadas (si recibe un Sistema, lo modifica y lo devuelve)"""
     if isinstance(self, (list, tuple)):
         return type(self)([ simplify(e) for e in self ])
     elif isinstance(self, Sistema):
@@ -491,7 +494,7 @@ def simplify(self):
         return (sympy.sympify(self)).simplify()
     
 def factor(self):
-    """Devuelve las expresiones factorizadas"""
+    """Devuelve las expresiones factorizadas (si recibe un Sistema, lo modifica y lo devuelve)"""
     if isinstance(self, (list, tuple)):
         return type(self)([ factor(e) for e in self ])
     elif isinstance(self, Sistema):
@@ -506,7 +509,7 @@ def factor(self):
         return sympy.S.Zero if es_cero(factorizada) else factorizada
 
 def expand(self):
-    """Devuelve las expresiones factorizadas"""
+    """Devuelve las expresiones desarrolladas (si recibe un Sistema, lo modifica y lo devuelve)"""
     if isinstance(self, (list, tuple)):
         return type(self)([ expand(e) for e in self ])
     elif isinstance(self, Sistema):
@@ -1368,6 +1371,9 @@ class Sistema:
     
         if sistemaAmpliado.es_arreglo_rectangular():
             return sistemaAmpliado
+        elif isinstance(self, Matrix) and isinstance(other, Matrix):
+            warnings.warn(texto_de_salida('concatena_irregular').format(self.m, other.m), stacklevel=2)
+            return Sistema(sistemaAmpliado)
         elif isinstance(self, Vector) and es_ristra_de_numeros(sistemaAmpliado.lista):
             return sistemaAmpliado     # al concatenar números a un Vector se obtiene otro Vector
         else:
@@ -1829,6 +1835,10 @@ class Sistema:
         """Transforma los elementos de un Sistema 
         
             T(abreviaturas): transformaciones a aplicar sobre un Sistema S
+        
+        Atención: transforma el propio Sistema (no crea uno nuevo) y lo
+        devuelve. Para conservar el original, escriba S.copy() & T(...).
+        
         Ejemplos:
         >>> # Intercambia los elementos 1º y 3º
         >>> Sistema([Vector([1,0]), Vector([0,2]), Vector([3,0])]) & T({1,3})
@@ -3311,6 +3321,7 @@ class Matrix(BlockM):
                                
 
 class M0(Matrix):
+    """Matriz nula de orden m por n (cuadrada de orden m si no se da n): M0(2, 3)"""
     def __init__(self, m, n=None):
         """ Inicializa una matriz nula de orden m por n """
         n = m if n is None else n
@@ -3319,20 +3330,23 @@ class M0(Matrix):
         self.__class__ = Matrix
 
 class M1(Matrix):
+    """Matriz de unos de orden m por n (cuadrada de orden m si no se da n): M1(2, 3)"""
     def __init__(self, m, n=None):
-        """ Inicializa una matriz nula de orden m por n """
+        """ Inicializa una matriz de unos de orden m por n """
         n = m if n is None else n
 
         super().__init__( [V1(m)]*n )
         self.__class__ = Matrix
 
 class I(Matrix):
+    """Matriz identidad de orden n: I(3)"""
     def __init__(self, n):
         """ Inicializa la matriz identidad de tamaño n """
         super().__init__([[(i==j)*1 for i in range(n)] for j in range(n)])
         self.__class__ = Matrix
 
 class SistemaSimbol(BlockV):
+    """Sistema que se escribe con un símbolo (uso interno de VectorSimbol y MatrixSimbol)"""
     def __init__(self, arg, char=' ', rpr='columna'):
         """Inicializa un Sistema Simbólico con una lista, tupla o Sistema"""
         self.sistema = arg if isinstance(arg, Sistema) else Sistema(CreaLista(arg))
@@ -3383,6 +3397,7 @@ class SistemaSimbol(BlockV):
         return self.sistema.elim(variante, rep, sust, repsust)
     
 class MatrixSimbol(SistemaSimbol):
+    """Matrix que se escribe con un símbolo, como una letra en negrita"""
     def __init__(self, arg, char=' ', rpr='columna'):
         self.sistema = arg if isinstance(arg, Matrix) else BlockM(CreaLista(arg))
         letra, simbolo = self.simbolos(char)        
@@ -3406,6 +3421,7 @@ class MatrixSimbol(SistemaSimbol):
         return latex(self.lista[1])
     
 class VectorSimbol(SistemaSimbol):
+    """Vector que se escribe con un símbolo, como una letra en negrita"""
     def __init__(self, arg, char=' ', rpr='columna'):
         self.sistema = arg if isinstance(arg, Vector) else BlockV(CreaLista(arg))
         letra, simbolo = self.simbolos(char)
@@ -3744,6 +3760,7 @@ class T:
 
 
 class SubEspacio:
+    """Subespacio de Rn: el generado por un Sistema de vectores, o el espacio nulo de una Matrix"""
     def __init__(self, data, sust=[], Rn=[]):
         """Inicializa un SubEspacio de Rn"""
         
@@ -3949,9 +3966,25 @@ def nombres_indicados(nombres):
     return lista, (len(lista) == 1 and not isinstance(nombres, (list, tuple)))
 
 class EAfin:
+    """Espacio afín: un vector más los vectores de un subespacio, EAfin(S, v)"""
     
     def __init__(self, data, v, vi=0):
-        """Inicializa un Espacio Afín de Rn"""
+        """Inicializa un Espacio Afín de Rn: el vector v más los del subespacio data
+    
+        Parámetros:
+            data (Sistema, SubEspacio o Matrix): con un Sistema, el subespacio
+                que generan sus elementos; con una Matrix M, el de
+                SubEspacio(M), que es el espacio nulo de M (no el generado
+                por sus columnas: para este, use M.sis())
+            v (Vector o Matrix): un elemento del espacio afín
+            vi (bool): si es cierto, v se guarda tal cual; si no, se
+                sustituye por el elemento del espacio afín que deja la
+                eliminación (el que se ve en las ecuaciones paramétricas)
+    
+        Ejemplo:
+        >>> EAfin( Sistema([Vector([1, 0])]), Vector([3, 2]), 1 )
+        EAfin(Sistema([Vector([1, 0])]), Vector([3, 2]), 1)
+        """
         self.S  = data if isinstance(data, SubEspacio) else SubEspacio(data)
         self.Rn = self.S.Rn
         
@@ -4311,6 +4344,7 @@ class EAfin:
 
 
 class Homogenea:
+    """Conjunto de soluciones de un sistema homogéneo A x = 0 (rep=1 muestra la eliminación)"""
     def __init__(self, sistema, rep=0, sust=[], repsust=0):
         """Resuelve un Sistema de Ecuaciones Lineales Homogéneo
 
@@ -4416,6 +4450,7 @@ class Homogenea:
     
 
 class Interseccion:
+    """Intersección de los subespacios generados por dos sistemas A y B (rep=1 muestra la eliminación)"""
     def __init__(self, A, B, rep=0, sust=[], repsust=0):
         """Sistema generador de la intersección de los subespacios
         generados por los sistemas (o las columnas de las matrices) A y B
@@ -4483,6 +4518,7 @@ class Interseccion:
     
 
 class SEL:
+    """Conjunto de soluciones de un sistema de ecuaciones lineales A x = b (rep=1 muestra la eliminación)"""
     def __init__(self, sistema, b, rep=0, sust=[], repsust=0):
         """Resuelve un Sistema de Ecuaciones Lineales
         
@@ -4574,7 +4610,7 @@ class SEL:
             self.b           = b.subs(sust)
             self.base        = casos[0].base
             self.sgen        = casos[0].sgen
-            self.determinado = casos[0].determinado
+            self.determinado = all(caso.determinado for caso in casos)
             self.pasos       = pasos
             self.TrF         = T(self.pasos[0])
             self.TrC         = T(self.pasos[1])
@@ -4628,6 +4664,7 @@ class SEL:
         if (K|0).no_es_nulo():
             self.solP  = set()
             self.eafin = set()
+            self.determinado = False     # sin solución no es determinado
         else:
             self.solP  = (I(sistema.n).amplia(V0(sistema.n)) & T(pasos[1]))|0 
             self.eafin = EAfin(self.sgen, self.solP, 1)
@@ -4784,6 +4821,7 @@ def combinacion_tex(coeficientes, nombres):
     return tex if tex else '0'
 
 class Cartesianas:
+    """Ecuaciones cartesianas de un subespacio o espacio afín dado por generadores (rep=1 muestra el proceso)"""
     def __init__(self, data, v=None, rep=0, sust=[], repsust=0, variables=None, resalta=True):
         r"""Encuentra unas ecuaciones cartesianas de un conjunto dado por
         unas ecuaciones paramétricas, y muestra los pasos dados
@@ -5147,6 +5185,7 @@ class Determinante:
 
 
 class Elim(Sistema):
+    """Forma pre-escalonada por columnas de una Matrix, con los pasos dados (rep=1 los muestra)"""
     def __init__(self, sistema, rep=0, sust=[], repsust=0):
         """Devuelve una forma pre-escalonada de un sistema
 
@@ -5160,6 +5199,7 @@ class Elim(Sistema):
 
 
 class ElimG(Sistema):
+    """Forma escalonada por columnas de una Matrix, con los pasos dados (rep=1 los muestra)"""
     def __init__(self, sistema, rep=0, sust=[], repsust=0):
         """Devuelve una forma escalonada de un sistema
 
@@ -5173,6 +5213,7 @@ class ElimG(Sistema):
 
 
 class ElimGJ(Sistema):
+    """Forma escalonada reducida por columnas de una Matrix, con los pasos dados (rep=1 los muestra)"""
     def __init__(self, sistema, rep=0, sust=[], repsust=0):
         """Devuelve la forma escalonada reducida de un sistema
 
@@ -5186,8 +5227,9 @@ class ElimGJ(Sistema):
 
 
 class ElimF(Sistema):
+    """Forma pre-escalonada por filas de una Matrix, con los pasos dados (rep=1 los muestra)"""
     def __init__(self, sistema, rep=0, sust=[], repsust=0):
-        """Devuelve la forma escalonada por filas (si es posible)
+        """Devuelve una forma pre-escalonada por filas (si es posible)
 
            y evitando operar con fracciones.  Si rep es no nulo, se
            muestran en Jupyter los pasos dados
@@ -5198,6 +5240,7 @@ class ElimF(Sistema):
 
 
 class ElimGF(Sistema):
+    """Forma escalonada por filas de una Matrix, con los pasos dados (rep=1 los muestra)"""
     def __init__(self, sistema, rep=0, sust=[], repsust=0):
         """Devuelve la forma escalonada por filas (si es posible)
 
@@ -5210,6 +5253,7 @@ class ElimGF(Sistema):
 
 
 class ElimGJF(Sistema):
+    """Forma escalonada reducida por filas de una Matrix, con los pasos dados (rep=1 los muestra)"""
     def __init__(self, sistema, rep=0, sust=[], repsust=0):
         """Devuelve la forma escalonada reducida por filas (si es posible)
 
@@ -5222,6 +5266,7 @@ class ElimGJF(Sistema):
 
 
 class InvMat(Sistema):
+    """Inversa de una Matrix cuadrada, calculada por eliminación por columnas (rep=1 muestra los pasos)"""
     def __init__(self, sistema, rep=0, sust=[], repsust=0):
         """Devuelve la matriz inversa y los pasos dados sobre las columnas
 
@@ -5245,6 +5290,7 @@ class InvMat(Sistema):
 
 
 class InvMatF(Sistema):
+    """Inversa de una Matrix cuadrada, calculada por eliminación por filas (rep=1 muestra los pasos)"""
     def __init__(self, sistema, rep=0, sust=[], repsust=0):
         """Devuelve la matriz inversa y los pasos dados sobre las filas
 
@@ -5269,6 +5315,7 @@ class InvMatF(Sistema):
 
 
 class InvMatFC(Sistema):
+    """Inversa de una Matrix cuadrada, calculada por eliminación por filas y columnas (rep=1 muestra los pasos)"""
     def __init__(self, sistema, rep=0, sust=[], repsust=0):
         """Devuelve la matriz inversa y los pasos dados sobre las filas y columnas
 
@@ -5305,6 +5352,7 @@ class InvMatFC(Sistema):
 
 
 class DiagonalizaS(Matrix):
+    """Diagonalización por semejanza de una Matrix cuadrada, dado su espectro (rep=1 muestra los pasos)"""
     def __init__(self, sistema, espectro, rep=0, repType=0, sust=[]):
         """Diagonaliza por bloques triangulares una Matrix cuadrada
         
@@ -5346,6 +5394,7 @@ class DiagonalizaS(Matrix):
 
 
 class DiagonalizaO(Matrix):
+    """Diagonalización ortogonal de una Matrix simétrica, dado su espectro"""
     def __init__(self, sistema, espectro):
         """Diagonaliza ortogonalmente una Matrix simétrica
         
@@ -5366,6 +5415,7 @@ class DiagonalizaO(Matrix):
 
 
 class DiagonalizaC(Matrix):
+    """Diagonalización por congruencia de una Matrix simétrica (rep=1 muestra los pasos)"""
     def __init__(self, sistema, rep=False, sust=[], variante=0):
         """Diagonaliza por congruencia una Matrix simétrica (evitando dividir)
         
@@ -5387,8 +5437,42 @@ class DiagonalizaC(Matrix):
 
 
 class FuncionLineal:
+    """Función lineal dada por unos vectores del dominio y sus imágenes: FuncionLineal(dominio, imagenes)"""
     def __init__(self, elementos_del_Dominio, elementos_de_la_Imagen):
-        """Inicializa un Sistema con dos listas, tuplas o Sistemas de la misma longitud"""
+        """Función lineal dada por las imágenes de unos vectores
+    
+        Parámetros:
+            elementos_del_Dominio: lista, tupla o Sistema de vectores (o de
+                números, para funciones de R en R)
+            elementos_de_la_Imagen: sus imágenes, en el mismo orden (y tantas
+                como vectores)
+        Si los pares no corresponden a una función lineal (por ejemplo, dos
+        imágenes distintas para vectores proporcionales), se muestra la
+        eliminación que lo prueba y se produce un error.
+    
+        Atributos:
+            pares (BlockM): los pares (vector, imagen) tras la eliminación
+                (no los indicados)
+            dominio, imagen, nucleo (SubEspacio): el subespacio que generan
+                los vectores dados, el que generan sus imágenes y el núcleo
+    
+        Métodos:
+            imagen_de(v, rep=False): la imagen del vector v (un Vector), que
+                tiene que estar en el dominio
+            preimagen_de(w, rep=False): los vectores cuya imagen es w (un
+                EAfin); w tiene que estar en la imagen
+            es_invertible(): si la función es inyectiva (entonces es
+                invertible sobre su imagen)
+            inversa(): la función inversa, definida sobre la imagen
+    
+        Ejemplos:
+        >>> F = FuncionLineal(Sistema([Vector([1,0]), Vector([0,1])]),
+        ...                   Sistema([Vector([1,1]), Vector([0,2])]))
+        >>> F.imagen_de(Vector([1,1]))
+        Vector([1, 3])
+        >>> F.preimagen_de(Vector([1,3]))
+        EAfin(Sistema([Vector([0, 0])]), Vector([1, 1]), 1)
+        """
         def conversion_de_R_a_R1(sis):
             return Sistema([Vector([e]) for e in sis])
         
@@ -5488,7 +5572,7 @@ class FuncionLineal:
        
     
     def __repr__(self):
-        """Muestra el Espacio Nulo de una matriz en su representación Python"""
+        """Muestra los pares (dominio, imagen) que quedan tras la eliminación"""
         return texto_de_salida('pares') + ' ' + repr(self.pares)
     
     def latex(self):

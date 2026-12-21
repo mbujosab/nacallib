@@ -6,7 +6,7 @@ import nacal.nacal as modulo
 
 # nombres públicos del módulo que deliberadamente NO se exportan
 INTERNOS = {
-    'io', 'NumberTypes', 'RistraTypes', 'CreaLista', 'es_ristra',
+    'io', 'warnings', 'NumberTypes', 'RistraTypes', 'CreaLista', 'es_ristra',
     'es_ristra_de_numeros', 'es_funcion_racional', 'elementoPivote',
     'elementoAntiPivote', 'fin_del_argumento', 'trozos_del_desarrollo',
     'flecha_resumen', 'TEXTOS_DE_SALIDA', 'idioma_en_uso', 'texto_de_salida', 'error_de_producto', 'error_de_indice', 'error_de_dato_del_selector', 'error_no_cuadrada', 'error_singular', 'cuantos',

@@ -140,7 +140,7 @@
   "tex": "\\left\\{\\ \\begin{pmatrix}0\\\\ 0\\end{pmatrix}\\ \\right\\}"
  },
  "FuncionLineal": {
-  "repr": "Sistema inicial de pares (Dominio, Imagen): BlockM([BlockV([Vector([1, 0]), Vector([0, 1])]), BlockV([Vector([1, 1, 0]), Vector([0, 1, 1])])])",
+  "repr": "Pares (dominio, imagen) tras la eliminación: BlockM([BlockV([Vector([1, 0]), Vector([0, 1])]), BlockV([Vector([1, 1, 0]), Vector([0, 1, 1])])])",
   "tex": "\\left[ \\begin{array}{cc}\\begin{pmatrix}\\begin{pmatrix}1\\\\ 0\\end{pmatrix}\\\\ \\begin{pmatrix}1\\\\ 1\\\\ 0\\end{pmatrix}\\end{pmatrix};& \\begin{pmatrix}\\begin{pmatrix}0\\\\ 1\\end{pmatrix}\\\\ \\begin{pmatrix}0\\\\ 1\\\\ 1\\end{pmatrix}\\end{pmatrix};\\end{array} \\right]"
  },
  "GS": {

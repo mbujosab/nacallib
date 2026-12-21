@@ -1447,7 +1447,8 @@ def test_la_suma_no_cambia_el_primer_sumando():
     assert A.corteSistema == set()
 
 def test_concatena_matrices_de_distinto_numero_de_filas():
-    S = Matrix([[1, 2], [3, 4]]).concatena(Matrix([[1], [2], [3]]))
+    with pytest.warns(UserWarning, match='distinto número de filas'):
+        S = Matrix([[1, 2], [3, 4]]).concatena(Matrix([[1], [2], [3]]))
     assert type(S) is Sistema
     assert type(Matrix([[1, 2], [3, 4]]).concatena(Matrix([[5], [6]]))) is Matrix
     assert type(Vector([1, 2]).concatena(Vector([3]))) is Vector
@@ -1458,3 +1459,10 @@ def test_ayuda_de_la_suma():
 def test_mensaje_del_producto_con_el_sistema_de_la_izquierda():
     with pytest.raises(ValueError, match='sistema de la izquierda'):
         Sistema([1, Vector([1])]) * Vector([1, 1])
+
+def test_SEL_sin_solucion_no_es_determinado():
+    assert SEL(Matrix([[1, 0], [0, 1], [1, 1]]), Vector([1, 1, 0])).determinado is False
+    assert SEL(Matrix([[1, 2], [3, 4]]), Vector([5, 6])).determinado is True
+    A = Matrix([[1, 0], [0, 1], [1, 1]])
+    assert SEL(A, Sistema([Vector([1, 1, 2]), Vector([1, 1, 0])])).determinado is False
+    assert SEL(A, Sistema([Vector([1, 1, 2]), Vector([1, 0, 1])])).determinado is True
