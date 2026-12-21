@@ -61,7 +61,7 @@
 Módulo nacal: Notación Asociativa para un curso de Álgebra Lineal (NAcAL).
 """
 
-__version__ = "0.5.30"
+__version__ = "0.5.31"
 __author__  = "Marcos Bujosa"
 __name__    = "nacal"
 
@@ -8831,8 +8831,54 @@ mismo tipo y tamaño (no solo una ~Matrix~), o un ~Sistema~ de polinomios (clase
 class Homogenea:
     def __init__(self, sistema, rep=0, sust=[], repsust=0):
         """Resuelve un Sistema de Ecuaciones Lineales Homogéneo
-        
-        y muestra los pasos para encontrarlo"""
+
+        mediante eliminación por columnas (pre-escalonando la matriz de
+        coeficientes) y muestra los pasos dados. Las soluciones son las
+        combinaciones lineales de las soluciones especiales.
+
+        Parámetros:
+            sistema (Matrix): matriz de coeficientes A (se resuelve Ax=0);
+                o, en general, Sistema de objetos del mismo tipo y tamaño
+                (por ejemplo de matrices)
+            rep (bool): si es cierto se muestran en Jupyter los pasos dados.
+                Homogenea(A, 1) muestra los pasos; Homogenea(A) no
+            sust (list): reglas de sustitución de variables simbólicas
+            repsust (bool): si es cierto los pasos se muestran tras la
+                sustitución
+
+        Atributos:
+            sgen (Sistema): las soluciones especiales (sistema generador
+                del espacio nulo). Si no hay soluciones especiales
+                contiene solo el vector nulo
+            base (Sistema): las soluciones especiales; vacío si no las hay
+            enulo (SubEspacio): el espacio nulo (conjunto de soluciones)
+            determinado (bool): indica si la única solución es la nula
+            TrC (T): secuencia de transformaciones aplicadas a las
+                columnas; I & TrC da las soluciones especiales en las
+                columnas que corresponden a columnas nulas de A & TrC
+            TrF (T): transformaciones de las filas (ninguna)
+            pasos (list): transformaciones elementales aplicadas
+                (pasos[0], por filas; pasos[1], por columnas)
+            tex (str): código LaTeX con los pasos dados
+
+        El resultado conviene guardarlo con un nombre (H = Homogenea(A, 1)):
+        si no, Jupyter muestra además el conjunto de soluciones.
+
+        Ejemplos:
+        >>> A = Matrix([[1,2,0],[2,4,1]])
+        >>> H = Homogenea(A)
+        >>> H.sgen
+        Sistema([Vector([-2, 1, 0]);])
+        >>> H.determinado, Vector([-2,1,0]) in H.enulo
+        (False, True)
+        >>> H
+        Combinaciones lineales de (Sistema([Vector([-2, 1, 0]);]))
+
+        >>> # Sin soluciones especiales: la única solución es la nula
+        >>> H = Homogenea(I(2))
+        >>> H.sgen, H.base, H.determinado
+        (Sistema([Vector([0, 0]);]), Sistema([]), True)
+        """
         try:
             if any(isinstance(e, Polinomio) for e in sistema):
                 raise TypeError('los polinomios no se sustituyen por sus coeficientes')
