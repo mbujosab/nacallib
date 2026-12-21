@@ -210,6 +210,10 @@ TEXTOS_DE_SALIDA = {
             'generadores_no_validos': 'El primer argumento debe ser un Sistema no vacío de vectores con el mismo número de componentes, de matrices del mismo orden o de polinomios (o un EAfin o un SubEspacio), y el punto debe ser del mismo tipo',
             'punto_de_mas': 'Un EAfin o un SubEspacio ya indican el conjunto: no hay que añadir un punto',
             'resalta_de_cartesianas': 'resalta tiene que ser True, False o un par (columnas nulas, ecuaciones) con la macro o el color de cada cosa (o None)',
+            'incognitas_del_sistema': 'Hay que indicar {} (uno por incógnita) y se han indicado {}',
+            'coeficientes_del_sistema': 'Las ecuaciones solo se escriben si los coeficientes son números o símbolos (no vectores, matrices ni polinomios)',
+            'lado_derecho_del_sistema': 'El lado derecho tiene que tener tantas componentes como filas la matriz de coeficientes: la matriz tiene {} y el lado derecho {}',
+            'desarrolladas_no_valido': "desarrolladas tiene que ser False, True o 'apiladas'",
             'existe':         ('existe', 'existen'),
             'tal_que':        ('tal que', 'tales que'),
             'indices_de_variables': 'Los índices de las variables deben ser números enteros distintos entre 1 y {}',
@@ -268,6 +272,10 @@ TEXTOS_DE_SALIDA = {
             'generadores_no_validos': 'The first argument must be a non-empty Sistema of vectors with the same number of components, of matrices of the same order or of polynomials (or an EAfin or a SubEspacio), and the point must be of the same type',
             'punto_de_mas': 'An EAfin or a SubEspacio already gives the set: do not add a point',
             'resalta_de_cartesianas': 'resalta must be True, False or a pair (null columns, equations) with the macro or the colour of each (or None)',
+            'incognitas_del_sistema': 'You must give {} (one per unknown) and {} were given',
+            'coeficientes_del_sistema': 'Equations are only written if the coefficients are numbers or symbols (not vectors, matrices or polynomials)',
+            'lado_derecho_del_sistema': 'The right-hand side must have as many components as the coefficient matrix has rows: the matrix has {} and the right-hand side {}',
+            'desarrolladas_no_valido': "desarrolladas must be False, True or 'apiladas'",
             'existe':         ('there exists', 'there exist'),
             'tal_que':        ('such that', 'such that'),
             'indices_de_variables': 'The indices of the variables must be distinct integers between 1 and {}',
@@ -315,7 +323,8 @@ def idioma(codigo=None):
     índice, y a lo que escribe EcParametricas: sus palabras (salvo con
     palabras=False) y su mensaje de error (no al resto del código LaTeX, que no
     contiene palabras, ni a los demás mensajes de error). También a los
-    mensajes de error de la clase Cartesianas.
+    mensajes de error de la clase Cartesianas, de la función ecuaciones
+    y de la opción desarrolladas de EcCartesianas.
 
     >>> idioma()
     'es'
@@ -3842,12 +3851,12 @@ class SubEspacio:
         """
         return EAfin(self.sgen, self.vector_nulo()).EcParametricas(d, parametros, palabras, vector, vector_parametros)
     
-    def EcCartesianas(self, d=0, vector=None):
+    def EcCartesianas(self, d=0, vector=None, desarrolladas=False, incognitas=None):
         """Representación cartesiana del SubEspacio
     
         Los argumentos son los de EcCartesianas de EAfin.
         """
-        return EAfin(self.sgen, self.vector_nulo()).EcCartesianas(d, vector)
+        return EAfin(self.sgen, self.vector_nulo()).EcCartesianas(d, vector, desarrolladas, incognitas)
         
     def latex(self):
         """ Construye el comando LaTeX para un SubEspacio de Rn"""
@@ -4127,32 +4136,64 @@ class EAfin:
         if d: display(Math(tex))
         return tex
     
-    def EcCartesianas(self, d=0, vector=None):
-        """Representación cartesiana de EAfin
+    def EcCartesianas(self, d=0, vector=None, desarrolladas=False, incognitas=None):
+        r"""Representación cartesiana de EAfin
     
         Parámetros:
             d (bool): si es cierto se muestra además en Jupyter
             vector: letra del elemento del conjunto, en lugar de v (o de M
                 si son matrices), como en EcParametricas
+            desarrolladas: False (por defecto) para escribir las ecuaciones
+                en forma matricial (A v = b); True para escribirlas
+                desarrolladas, con las incógnitas, en una línea y separadas
+                por comas; 'apiladas' para escribirlas desarrolladas, una
+                debajo de otra y alineadas por incógnitas
+            incognitas: nombres de las incógnitas en las ecuaciones
+                desarrolladas, como en la función ecuaciones. Por defecto son
+                las componentes del elemento del conjunto: v_1, v_2,... (con
+                la letra de vector si es un nombre como 'x'); si son
+                matrices, m_{11}, m_{21},... (en el orden de vec) y, si se
+                dan varios nombres, se dan por filas
+    
+        Ejemplo:
+        >>> E = EAfin( Sistema([Vector([1, 0, 1])]), Vector([0, 2, 0]) )
+        >>> print(E.EcCartesianas(desarrolladas=True))
+        \left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ v_{2}=2,\quad - v_{1} + v_{3}=0\right.\right\}
         """
+        if desarrolladas not in (False, True, 'apiladas'):
+            raise ValueError(texto_de_salida('desarrolladas_no_valido'))
         if isinstance(self.S.Rn,int):
-            x   = letra_en_negrita(vector, r'\boldsymbol{v}')
-            tex = r'\left\{ ' + x + r'\in\mathbb{R}^' \
-                + latex(self.S.Rn) \
-                + r'\ \left|\ ' \
-                + latex(self.S.cart) \
-                + x + '=' \
-                + latex(self.S.cart*self.v) \
-                + r'\right.\right\}'
+            x       = letra_en_negrita(vector, r'\boldsymbol{v}')
+            espacio = r'\mathbb{R}^' + latex(self.S.Rn)
+            izda    = latex(self.S.cart) + x
+            lado    = self.S.cart*self.v
         else:
-            x   = letra_en_negrita(vector, r'\mathsf{\pmb{M}}', True)
-            tex = r'\left\{ ' + x + r'\in\mathbb{R}^{' \
-                + latex(self.S.Rn[0]) + r'\times' + latex(self.S.Rn[1]) + '}' \
-                + r'\ \left|\ ' \
-                + latex(self.S.cart) \
-                + 'vec(' + x + ')=' \
-                + latex(self.S.cart*self.v.vec()) \
-                + r'\right.\right\}'
+            x       = letra_en_negrita(vector, r'\mathsf{\pmb{M}}', True)
+            espacio = r'\mathbb{R}^{' + latex(self.S.Rn[0]) + r'\times' + latex(self.S.Rn[1]) + '}'
+            izda    = latex(self.S.cart) + 'vec(' + x + ')'
+            lado    = self.S.cart*self.v.vec()
+        if not desarrolladas:
+            condicion = izda + '=' + latex(lado)
+        else:
+            # nombres de las incógnitas: las componentes del elemento del conjunto
+            letra = vector if isinstance(vector, str) and '\\' not in vector else \
+                    (latex(vector) if vector is not None and not isinstance(vector, str) else None)
+            if isinstance(self.S.Rn, int):
+                nombres = nombres_de_incognitas(incognitas if incognitas is not None else (letra or 'v'), self.S.Rn)
+            else:
+                p, q    = self.S.Rn
+                coma    = ',' if max(p, q) > 9 else ''
+                indices = [str(i) + coma + str(j) for j in range(1, q+1) for i in range(1, p+1)]
+                nombres = nombres_de_incognitas(incognitas if incognitas is not None else (letra or 'M').lower(),
+                                                p*q, indices)
+                if incognitas is not None and not nombres_indicados(incognitas)[1]:
+                    nombres = [nombres[(i-1)*q + (j-1)] for j in range(1, q+1) for i in range(1, p+1)]
+            filas = [ list((i|self.S.cart).lista) for i in range(1, self.S.cart.m+1) ]
+            if desarrolladas == 'apiladas' and len(filas) > 1:
+                condicion = ecuaciones_alineadas(filas, lado.lista, nombres)
+            else:
+                condicion = r',\quad '.join(combinacion_tex(f, nombres) + '=' + latex(c) for f, c in zip(filas, lado.lista))
+        tex = r'\left\{ ' + x + r'\in' + espacio + r'\ \left|\ ' + condicion + r'\right.\right\}'
         if d: display(Math(tex))
         return tex
     
@@ -4511,6 +4552,20 @@ class SEL:
             + r'\ \left|\ ' + latex(self.sistema) + x + '=' + latex(self.b) \
             + r'\right.\right\}'
     
+    def ecuaciones(self, incognitas=None):
+        """Código LaTeX del sistema, escrito con las incógnitas
+    
+        Es lo que escribe la función ecuaciones con la matriz de
+        coeficientes y el lado derecho del sistema (incognitas es el mismo
+        argumento). Con varios lados derechos es una tupla con el código de
+        cada sistema.
+        """
+        if hasattr(self, '_casos'):
+            return tuple(caso.ecuaciones(incognitas) for caso in self._casos)
+        if not all(isinstance(e, Vector) and not isinstance(e, Polinomio) for e in self.sistema):
+            raise ValueError(texto_de_salida('coeficientes_del_sistema'))
+        return ecuaciones(Matrix(self.sistema), self.b, incognitas)
+    
     def latex(self):
         """ Construye el comando LaTeX para la solución de un Sistema de Ecuaciones"""
         if hasattr(self, '_casos'):  # varios lados derechos: las soluciones de cada sistema
@@ -4741,12 +4796,12 @@ class Cartesianas:
             display(Math(self.tex))
             display(Math(self.ecuaciones))
 
-    def EcCartesianas(self, d=0, vector=None):
+    def EcCartesianas(self, d=0, vector=None, desarrolladas=False, incognitas=None):
         """Representación cartesiana del conjunto, con las ecuaciones encontradas
 
         Los argumentos son los de EcCartesianas de EAfin.
         """
-        return self.eafin.EcCartesianas(d, vector)
+        return self.eafin.EcCartesianas(d, vector, desarrolladas, incognitas)
 
     def __repr__(self):
         """Muestra las ecuaciones en su representación Python: la matriz de
@@ -4761,6 +4816,93 @@ class Cartesianas:
         """ Construye el comando LaTeX de las ecuaciones cartesianas"""
         return self.EcCartesianas()
 
+def nombres_de_incognitas(incognitas, n, indices=None):
+    r"""Lista con el código LaTeX de los nombres de n incógnitas
+
+    incognitas se indica como en nombres_indicados. Un solo nombre que no
+    está en una lista lleva los subíndices indicados (por defecto 1,...,n),
+    salvo que haya una sola incógnita.
+
+    >>> nombres_de_incognitas('x', 3), nombres_de_incognitas('a b', 2)
+    (['x_{1}', 'x_{2}', 'x_{3}'], ['a', 'b'])
+    """
+    if indices is None:
+        indices = [str(i) for i in range(1, n+1)]
+    nombres, con_subindices = nombres_indicados(incognitas)
+    if con_subindices and n != 1:
+        nombres = [nombres[0] + '_{' + i + '}' for i in indices]
+    if len(nombres) != n:
+        raise ValueError(texto_de_salida('incognitas_del_sistema').format(cuantos(n, 'nombres'), len(nombres)))
+    return nombres
+
+def ecuaciones_alineadas(filas, lados, nombres):
+    r"""Código LaTeX de unas ecuaciones alineadas por incógnitas (sin llave)
+
+    filas son los coeficientes de cada ecuación, lados los lados
+    derechos y nombres el código de las incógnitas. Cada incógnita
+    queda en su columna, y donde falta un sumando queda un hueco (como
+    en el paquete systeme). Se usa el entorno alignedat, que admiten
+    LaTeX (amsmath) y MathJax.
+    """
+    n      = len(nombres)
+    lineas = []
+    for coeficientes, lado in zip(filas, lados):
+        celdas   = []
+        empezada = False
+        for j, (c, nombre) in enumerate(zip(coeficientes, nombres)):
+            sumando = combinacion_tex([c], [nombre])
+            if sumando == '0':
+                sumando, signo = '', ''
+            elif not empezada:
+                signo, empezada = '', True
+            elif sumando.startswith('- '):
+                sumando, signo = sumando[2:], '{}-{}'
+            else:
+                signo = '{}+{}'
+            if j > 0:
+                celdas.append(signo)
+            celdas.append(sumando)
+        if not empezada:
+            celdas[-1] = '0'
+        lineas.append('&'.join(celdas) + '&=' + latex(lado))
+    return r'\begin{alignedat}{' + str(n) + '}' + r'\\'.join(lineas) + r'\end{alignedat}'
+
+def ecuaciones(A, b=None, incognitas=None):
+    r"""Código LaTeX del sistema de ecuaciones A x = b, escrito con las incógnitas
+
+    Las ecuaciones se alinean por incógnitas, como con el paquete
+    systeme (sin necesitarlo): se omiten los sumandos nulos, dejando su
+    hueco, y los coeficientes 1 y -1. Si hay más de una ecuación van
+    dentro de una llave.
+
+    Parámetros:
+        A (Matrix): matriz de coeficientes (o algo con lo que se pueda
+            crear una Matrix); sus elementos son números o símbolos
+        b (Vector): lado derecho (o una lista); por defecto, nulo
+        incognitas: nombres de las incógnitas. Con None son x, y, z, w
+            si hay cuatro incógnitas o menos, y x_1, x_2,... si hay más.
+            Con otro valor:
+            - una cadena con un nombre, como 'x' o r'\alpha': son
+              x_1, x_2,... (solo x si hay una)
+            - una cadena con varios nombres separados por espacios o
+              comas, como 'a b c', o una lista de nombres (cadenas con
+              código LaTeX o símbolos): tantos como columnas tiene A
+
+    Ejemplo:
+    >>> print(ecuaciones(Matrix([[1, 0, -1], [2, 1, 0]]), Vector([0, 3])))
+    \left\{\begin{alignedat}{3}x&&&{}-{}&z&=0\\2 x&{}+{}&y&&&=3\end{alignedat}\right.
+    """
+    A = A if isinstance(A, Matrix) else Matrix(A)
+    b = V0(A.m) if b is None else (b if isinstance(b, Vector) else Vector(b))
+    if b.n != A.m:
+        raise ValueError(texto_de_salida('lado_derecho_del_sistema').format(cuantos(A.m, 'filas'), cuantos(b.n, 'componentes')))
+    if incognitas is None or incognitas is True:
+        incognitas = 'x y z w'.split()[:A.n] if A.n <= 4 else 'x'
+    nombres = nombres_de_incognitas(incognitas, A.n)
+    filas   = [ list((i|A).lista) for i in range(1, A.m+1) ]
+    if A.m == 1:
+        return combinacion_tex(filas[0], nombres) + '=' + latex(b|1)
+    return r'\left\{' + ecuaciones_alineadas(filas, b.lista, nombres) + r'\right.'
 
 class Determinante:
    """Determinante de una Matrix mediante eliminación Gaussiana por columnas
@@ -5185,7 +5327,7 @@ __all__ = [
     'InvMat', 'InvMatF', 'InvMatFC',
     'DiagonalizaS', 'DiagonalizaO', 'DiagonalizaC',
     # subespacios, sistemas de ecuaciones, determinantes y funciones lineales
-    'SubEspacio', 'EAfin', 'Homogenea', 'Interseccion', 'SEL', 'Cartesianas', 'Determinante', 'FuncionLineal',
+    'SubEspacio', 'EAfin', 'Homogenea', 'Interseccion', 'SEL', 'Cartesianas', 'ecuaciones', 'Determinante', 'FuncionLineal',
     # representación
     'latex', 'html', 'pinta', 'desarrollo', 'idioma', 'fracciones',
     'rprElim', 'rprElimFyC', 'rprElimCF', 'dispElim', 'dispElimFyC', 'dispElimCF', 'aplicaPasos', 'agrupaPasos',
