@@ -119,6 +119,26 @@ def pinta(data):
     """Muestra en Jupyter la representación latex de data"""
     display(Math(latex(data)))
 
+def en_un_notebook():
+    """Indica si el módulo se usa en un Notebook (con un núcleo de Jupyter)"""
+    try:
+        from IPython import get_ipython
+    except ImportError:
+        return False
+    ip = get_ipython()
+    return ip is not None and getattr(ip, 'kernel', None) is not None
+
+def muestra_tex(tex):
+    """Muestra el código LaTeX en Jupyter (lo que hace rep=1)
+
+    Fuera de un Notebook (en un programa de Python, en la terminal o
+    con PythonTeX) no escribe nada: allí display solo escribiría
+    <IPython.core.display.Math object>. Los pasos siguen en el
+    atributo tex del resultado.
+    """
+    if en_un_notebook():
+        display(Math(tex))
+
 
 def CreaLista(t):
     """Devuelve t si t es una lista; si no devuelve la lista [t]"""
@@ -656,7 +676,7 @@ def texYpasos(data, pasos, rep=0, sust=[], repsust=0):
     pasos[1] = pasosPrevios[1] + pasos[1]
     
     if rep:
-        display(Math(tex))
+        muestra_tex(tex)
     
     return tex, pasos
 
@@ -3060,7 +3080,7 @@ class Matrix(BlockM):
         tex   = rprElim(self.apila(I(self.n),1),pasos)
         
         if rep:
-            display(Math(tex))
+            muestra_tex(tex)
     
         if self.es_singular():
             raise ValueError(error_singular(self))
@@ -3168,7 +3188,7 @@ class Matrix(BlockM):
             Tex += r'\xrightarrow[\boxed{' + latex(landa) + r'\mathbf{I}}]{(+)}' + latex((D.apila(S,1)).subs(sust))
             
                         
-        if rep: display(Math(Tex))
+        if rep: muestra_tex(Tex)
         D.espectro = espectro[::-1]
         D.tex = Tex
         D.S   = S
@@ -3248,7 +3268,7 @@ class Matrix(BlockM):
         D.B         = I(self.n) & D.TrC
         
         if rep: 
-            display(Math(D.tex))
+            muestra_tex(D.tex)
     
         return D   
         
@@ -4106,6 +4126,10 @@ class EAfin:
             libres (tuple): índices de las variables libres (los de la
                           lista), que usa EcDespejadas
     
+        Si no es posible expresarlo en función de esas variables, da un
+        ValueError que lleva los atributos tex y pasos de la eliminación
+        hasta donde se pudo llegar (con ella se ve por qué no es posible).
+    
         Ejemplo:
         >>> E = EAfin( Sistema([Vector([-4, 3, -1, 1])]), Vector([320, 0, 80, 0]), 1 )
         >>> E.en_funcion_de( (1,) )
@@ -4140,9 +4164,11 @@ class EAfin:
         pasos = [[], pasos]
         tex   = rprElim(M, pasos)
         if rep:
-            display(Math(tex))
+            muestra_tex(tex)
         if imposible:
-            raise ValueError(texto_de_salida('no_en_funcion_de').format(tuple(lista)))
+            error = ValueError(texto_de_salida('no_en_funcion_de').format(tuple(lista)))
+            error.tex, error.pasos = tex, pasos   # la eliminación hasta donde se pudo llegar
+            raise error
     
         n = self.Rn
         E = EAfin( Sistema([ tuple(range(1, n+1))|W|c for c in range(1, k+1) ]) if k else self.S,
@@ -4233,7 +4259,7 @@ class EAfin:
     
         tex = r'\left\{ ' + elemento + r'\in' + espacio + r'\ \left|\ ' + cuantificador \
             + igualado + '= ' + '+'.join(sumandos) + r'\right. \right\}'
-        if d: display(Math(tex))
+        if d: muestra_tex(tex)
         return tex
     
     def EcCartesianas(self, d=0, vector=None, desarrolladas=False, incognitas=None):
@@ -4294,7 +4320,7 @@ class EAfin:
             else:
                 condicion = r',\quad '.join(combinacion_tex(f, nombres) + '=' + latex(c) for f, c in zip(filas, lado.lista))
         tex = r'\left\{ ' + x + r'\in' + espacio + r'\ \left|\ ' + condicion + r'\right.\right\}'
-        if d: display(Math(tex))
+        if d: muestra_tex(tex)
         return tex
     
     def EcDespejadas(self, d=0, libres=None, incognitas=None, con_libres=False):
@@ -4351,7 +4377,7 @@ class EAfin:
                 filas_tex.append(nombre + '&={}&' + '&'.join(celdas))
             tex = r'\left\{\begin{alignedat}{' + str(len(libres_) + 2) + '}' \
                 + r'\\'.join(filas_tex) + r'\end{alignedat}\right.'
-        if d: display(Math(tex))
+        if d: muestra_tex(tex)
         return tex
     
     def latex(self):
@@ -4450,7 +4476,7 @@ class Homogenea:
             self.tex         = rprElim( MA, self.pasos)
             
         if rep:
-            display(Math(self.tex))
+            muestra_tex(self.tex)
             
     
     def __repr__(self):
@@ -4519,7 +4545,7 @@ class Interseccion:
         self.tex         = self.homogenea.tex
 
         if rep:
-            display(Math(self.tex))
+            muestra_tex(self.tex)
 
     
     def __repr__(self):
@@ -4650,7 +4676,7 @@ class SEL:
                 self.tex     = rprElim( MA, self.pasos)
             
             if rep:
-                display(Math(self.tex))
+                muestra_tex(self.tex)
             return
             
         try:
@@ -4698,7 +4724,7 @@ class SEL:
             self.tex     = rprElim( MA, self.pasos)
         
         if rep:
-            display(Math(self.tex))           
+            muestra_tex(self.tex)           
         
 
     @staticmethod
@@ -4814,23 +4840,39 @@ class CodigoLatex(sympy.Symbol):
     def _latex(self, printer):
         return self.name
 
-def combinacion_tex(coeficientes, nombres):
-    r"""Código LaTeX de la combinación lineal de unas incógnitas
+def combinacion_tex(coeficientes, nombres, ceros=False):
+    r"""Código LaTeX de la combinación lineal de unos vectores o incógnitas
 
-    Los sumandos se escriben en el orden de las incógnitas (los nombres
-    son código LaTeX) y se omiten los de coeficiente nulo. El nombre
-    None indica un término independiente (sin incógnita).
+    Los sumandos se escriben en el orden dado, con los signos ya
+    resueltos, sin el coeficiente 1 y con paréntesis cuando el
+    coeficiente es una suma.
+
+    Parámetros:
+        coeficientes (list, Vector): los coeficientes (números o
+            expresiones simbólicas)
+        nombres (list): lo que multiplica cada coeficiente; un nombre
+            puede ser código LaTeX (una cadena) o cualquier objeto que
+            escriba la función latex. El nombre None indica un término
+            independiente (un número sin vector ni incógnita)
+        ceros (bool): si es True se escriben también los sumandos de
+            coeficiente nulo (0 x); por defecto se omiten
+
+    Si todos los sumandos se omiten, devuelve '0'.
 
     >>> combinacion_tex([2, 0, -3, 1], ['x', 'y', 'z', 'w'])
     '2 x - 3 z + w'
     >>> combinacion_tex([-1, fracc(1,2)], ['x_{1}', 'x_{2}'])
     '- x_{1} + \\frac{1}{2} x_{2}'
+    >>> combinacion_tex([3, -2, 0], [r'\Vect{a}', r'\Vect{b}', r'\Vect{c}'], ceros=True)
+    '3 \\Vect{a} - 2 \\Vect{b} + 0 \\Vect{c}'
     """
     tex = ''
     for c, nombre in zip(coeficientes, nombres):
         c = sympy.sympify(c)
-        if es_cero(c):
+        if es_cero(c) and not (ceros and nombre is not None):
             continue
+        if nombre is not None and not isinstance(nombre, str):
+            nombre = latex(nombre)
         negativo = (not c.is_Add) and c.could_extract_minus_sign()
         c        = -c if negativo else c
         if nombre is None:       # término independiente
@@ -5018,8 +5060,8 @@ class Cartesianas:
             self.ecuaciones = '='.join(pares[0]) if pares else '0=0'
 
         if rep:
-            display(Math(self.tex))
-            display(Math(self.ecuaciones))
+            muestra_tex(self.tex)
+            muestra_tex(self.ecuaciones)
 
     def EcCartesianas(self, d=0, vector=None, desarrolladas=False, incognitas=None):
         """Representación cartesiana del conjunto, con las ecuaciones encontradas
@@ -5187,7 +5229,7 @@ class Determinante:
       self.tex, self.valor, self.pasos = calculoDet( A.subs(sust) )
       
       if disp:
-         display(Math(self.tex))
+         muestra_tex(self.tex)
 
    
    def __repr__(self):
@@ -5367,7 +5409,7 @@ class InvMatFC(Sistema):
         vista = (lambda M: M.subs(sust)) if repsust else (lambda M: M)
         A.texProducto = latex(vista(A.C)) + latex(vista(A.F)) + '=' + latex(vista(A.C*A.F))
         if rep:
-            display(Math(A.texProducto))
+            muestra_tex(A.texProducto)
         self.__dict__.update(A.__dict__)
         self.__class__ = type(sistema)
 
@@ -5408,7 +5450,7 @@ class DiagonalizaS(Matrix):
                 nan   = sympy.symbols(r'\ ')
                 D.tex = rprElimFyC(A.apila(I(A.n),1).concatena(I(A.m).apila(dummyMatrix,1),1), D.pasos)
                 
-            display(Math(D.tex))
+            muestra_tex(D.tex)
             
         self.__dict__.update(D.__dict__)
         self.__class__ = type(sistema)
@@ -5616,7 +5658,7 @@ __all__ = [
     'InvMat', 'InvMatF', 'InvMatFC',
     'DiagonalizaS', 'DiagonalizaO', 'DiagonalizaC',
     # subespacios, sistemas de ecuaciones, determinantes y funciones lineales
-    'SubEspacio', 'EAfin', 'Homogenea', 'Interseccion', 'SEL', 'Cartesianas', 'ecuaciones', 'Determinante', 'FuncionLineal',
+    'SubEspacio', 'EAfin', 'Homogenea', 'Interseccion', 'SEL', 'Cartesianas', 'ecuaciones', 'combinacion_tex', 'Determinante', 'FuncionLineal',
     # representación
     'latex', 'html', 'pinta', 'desarrollo', 'idioma', 'fracciones',
     'rprElim', 'rprElimFyC', 'rprElimCF', 'dispElim', 'dispElimFyC', 'dispElimCF', 'aplicaPasos', 'agrupaPasos',

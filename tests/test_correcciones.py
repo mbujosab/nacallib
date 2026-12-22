@@ -514,6 +514,7 @@ def test_las_inversas_muestran_los_pasos_antes_del_error(monkeypatch):
     import nacal.nacal as modulo
     vistos = []
     monkeypatch.setattr(modulo, 'display', lambda objeto: vistos.append(objeto))
+    monkeypatch.setattr(modulo, 'en_un_notebook', lambda: True)
     S = Matrix([[1, 2], [2, 4]])
     for inversa in (InvMat, InvMatF, InvMatFC, lambda M, rep: M.inversa(rep)):
         vistos.clear()
@@ -1499,3 +1500,17 @@ def test_mensajes_del_espectro_en_los_dos_idiomas():
                 DiagonalizaS(A, espectro)
     finally:
         idioma('es')
+
+
+def test_rep_fuera_de_un_notebook_no_escribe_nada(capsys):
+    SEL(Matrix([[1, 2], [3, 4]]), Vector([1, 1]), 1)
+    Elim(Matrix([[1, 2], [3, 4]]), 1)
+    assert capsys.readouterr().out == ''
+
+
+def test_combinacion_tex():
+    assert combinacion_tex([3, -2, 0], ['a', 'b', 'c']) == '3 a - 2 b'
+    assert combinacion_tex([3, -2, 0], ['a', 'b', 'c'], ceros=True) == '3 a - 2 b + 0 c'
+    a, b = sympy.symbols('a b')
+    assert combinacion_tex([a + b, -1], [sympy.Symbol('u'), 'v']) == r'\left(a + b\right) u - v'
+    assert combinacion_tex([0, 0], ['x', 'y']) == '0'

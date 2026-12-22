@@ -36,6 +36,10 @@ Los recuadros se buscan en los `.tex` de NACAL_BANCO_RECUADROS (por defecto
 NACAL_BANCO_NOTEBOOKS (por defecto ../NAcAL-Jupyter-Notebooks-SRC). Ambos se
 leen del repositorio tal como esté en ese momento: para comparar dos versiones
 de NAcAL hay que ejecutar las dos seguidas.
+
+También ejecuta los fragmentos de la guía de NAcAL por tareas de las clases,
+con el guion de NACAL_BANCO_GUIA (por defecto
+../MatematicasII-SRC/notas-de-trabajo/prueba-guia-nacal.py).
 """
 import argparse
 import concurrent.futures
@@ -60,6 +64,9 @@ RECUADROS = pathlib.Path(os.environ.get('NACAL_BANCO_RECUADROS',
                                        str(REPO.parent / 'MatematicasII-SRC' / 'clases'))).expanduser()
 NOTEBOOKS = pathlib.Path(os.environ.get('NACAL_BANCO_NOTEBOOKS',
                                        str(REPO.parent / 'NAcAL-Jupyter-Notebooks-SRC'))).expanduser()
+GUIA = pathlib.Path(os.environ.get('NACAL_BANCO_GUIA',
+                                  str(REPO.parent / 'MatematicasII-SRC' / 'notas-de-trabajo'
+                                      / 'prueba-guia-nacal.py'))).expanduser()
 
 CABECERA = re.compile(r'^=>PYTHONTEX#', re.M)
 RECUADRO = re.compile(r'\\begin\{pyverbatim\}[^\n]*\n(.*?)^[ \t]*\\end\{pyverbatim\}', re.M | re.S)
@@ -256,6 +263,21 @@ def ejecuta_notebooks(nacal, destino):
         shutil.rmtree(trabajo, ignore_errors=True)
 
 
+def ejecuta_guia(nacal, destino):
+    """Ejecuta los fragmentos de la guía de NAcAL por tareas de las clases y guarda su salida"""
+    if not GUIA.exists():
+        return
+    entorno = dict(os.environ)
+    if nacal is not None:
+        entorno['PYTHONPATH'] = str(nacal) + os.pathsep + entorno.get('PYTHONPATH', '')
+    proceso = subprocess.run([sys.executable, str(GUIA), '-v'], env=entorno,
+                             capture_output=True, text=True, timeout=600)
+    trabajo = str(GUIA.parent)
+    (destino / 'guia--nacal-por-tareas.salida').write_text(normaliza(proceso.stdout, trabajo), encoding='utf-8')
+    (destino / 'guia--nacal-por-tareas.mensajes').write_text(normaliza(proceso.stderr, trabajo), encoding='utf-8')
+    print('guía por tareas:', proceso.stdout.strip().splitlines()[-1] if proceso.stdout.strip() else 'sin salida')
+
+
 def ejecutar(etiqueta, origen, procesos, con_notebooks=False):
     nacal = directorio_de_nacal(origen)
     destino = SALIDAS / 'resultados' / etiqueta
@@ -275,6 +297,7 @@ def ejecutar(etiqueta, origen, procesos, con_notebooks=False):
             nombre, errores = tarea.result()
             if errores:
                 con_errores[nombre] = errores
+    ejecuta_guia(nacal, destino)
     (destino / 'ORIGEN').write_text(origen + '\n' + str(nacal or 'instalada') + '\n')
     print('casos con errores de ejecución:', len(con_errores))
     for nombre in sorted(con_errores):

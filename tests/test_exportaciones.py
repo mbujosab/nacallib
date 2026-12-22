@@ -11,10 +11,10 @@ INTERNOS = {
     'elementoAntiPivote', 'fin_del_argumento', 'trozos_del_desarrollo',
     'flecha_resumen', 'TEXTOS_DE_SALIDA', 'idioma_en_uso', 'texto_de_salida', 'error_de_producto', 'error_de_indice', 'error_de_dato_del_selector', 'error_no_cuadrada', 'error_singular', 'cuantos',
     'TexDesarrollo', 'texYpasos',
-    'fracciones_en_uso', 'salto_de_fila',
+    'fracciones_en_uso', 'salto_de_fila', 'en_un_notebook', 'muestra_tex',
     'no_conmuta', 'SimboloMatriz', 'SimboloMatrizInvertible', 'SimboloVector', 'bloques_invertibles',
     'tiene_inversa', 'TEX_DE_BLOQUES', 'es_bloque_vector', 'letra_en_negrita', 'nombres_indicados',
-    'CodigoLatex', 'combinacion_tex', 'nombres_de_incognitas', 'ecuaciones_alineadas', 'celdas_de_sumandos',
+    'CodigoLatex', 'nombres_de_incognitas', 'ecuaciones_alineadas', 'celdas_de_sumandos',
     'escritura_de_los_bloques',
     'componentes_del_tex', 'bloques_sin_ceros', 'ceros_por_sistema', 'posiciones_resaltadas', 'resalta_por_sistema', 'retoca_tex',
 }

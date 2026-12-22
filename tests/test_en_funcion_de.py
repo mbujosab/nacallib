@@ -100,6 +100,7 @@ def test_muestra_los_pasos_tambien_si_no_se_puede(monkeypatch):
     import nacal.nacal as modulo
     vistos = []
     monkeypatch.setattr(modulo, 'display', lambda objeto: vistos.append(objeto))
+    monkeypatch.setattr(modulo, 'en_un_notebook', lambda: True)
     S = segundo_ejemplo()
     S.en_funcion_de((1, 2), 1)
     assert len(vistos) == 1
@@ -121,3 +122,16 @@ def test_mensajes_en_ingles():
     finally:
         idioma('es')
     assert set(TEXTOS_DE_SALIDA['es']) == set(TEXTOS_DE_SALIDA['en'])
+
+
+def test_el_error_lleva_la_eliminacion():
+    a, b, c = Vector([-1, 1]), Vector([0, 1]), Vector([-1, 1])
+    A = Matrix([c, b, a + c, a - b])
+    S = SEL(A, A*Vector([-1, 0, 1, 1]))
+    with pytest.raises(ValueError) as info:
+        S.en_funcion_de((2, 4))
+    assert 'xrightarrow' in info.value.tex or info.value.pasos == [[], []]
+    assert info.value.pasos[0] == []
+    with pytest.raises(ValueError) as info:
+        S.EcDespejadas(libres=(2, 4))
+    assert hasattr(info.value, 'tex')
