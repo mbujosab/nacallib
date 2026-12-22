@@ -25,6 +25,14 @@ emacs --batch --init-directory ~/.emacs.d \
       --eval '(let ((org-confirm-babel-evaluate nil)) (org-babel-goto-named-src-block "NombreEnChunksDeCodigo") (org-babel-execute-src-block))' \
       -f org-latex-export-to-pdf 2>&1 | tail -2
 
+# Desde la 0.5.41 (capítulo «NAcAL por tareas» al principio, con muchas referencias hacia
+# delante) las pasadas de la exportación no bastan: se repite LuaLaTeX mientras lo pida.
+for pasada in 1 2 3; do
+    [ -f nacal_src.tex ] && [ -f nacal_src.log ] || break
+    grep -q 'Rerun to get\|undefined' nacal_src.log || break
+    lualatex -shell-escape -interaction nonstopmode nacal_src.tex > /dev/null 2>&1
+done
+
 estado=0
 if [ ! -f nacal_src.log ]; then
     echo "No se ha generado nacal_src.log: la exportación ha fallado"

@@ -61,7 +61,7 @@
 Módulo nacal: Notación Asociativa para un curso de Álgebra Lineal (NAcAL).
 """
 
-__version__ = "0.5.40"
+__version__ = "0.5.41"
 __author__  = "Marcos Bujosa"
 __name__    = "nacal"
 
@@ -325,6 +325,912 @@ código correspondiente está en el recuadro que lleva ese mismo nombre escrito 
 normalmente poco después. Así cada recuadro enseña solo lo que interesa en ese momento, y
 los detalles se consultan donde se explican.
 
+
+* NAcAL por tareas
+:PROPERTIES:
+:CUSTOM_ID: nacal-por-tareas
+:END:
+
+Este capítulo es una guía rápida: está ordenado como las lecciones del
+{{{libro(target:LeccVectoresYMatrices,libro)}}} y cada entrada dice qué se escribe para hacer una
+tarea y qué se obtiene. Los detalles (y el código) están en los capítulos siguientes; cada entrada
+indica dónde.
+
+Todos los ejemplos suponen que se ha cargado el módulo con
+
+#+BEGIN_SRC jupyter-python :exports code :results silent
+from nacal import *
+#+END_SRC
+
+En un Notebook de Jupyter basta escribir el nombre de un objeto en la última línea de una celda
+para verlo dibujado. Aquí los resultados se muestran tal como los escribe Python con ~print~
+cuando eso basta para leerlos, y dibujados cuando no.
+
+** Lección 1. Vectores y matrices
+
+*Quiero escribir un vector y una matriz.* Un ~Vector~ se crea con la lista de sus componentes y
+una ~Matrix~ con la lista de sus filas
+({{{libro(target:VectoresRn,vectores de $\R[n]$)}}}; [[La subclase ~Vector~]], [[La subclase ~Matrix~]]).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+v = Vector([1, 2, 3])
+A = Matrix([[1, 2, 3], [4, 5, 6]])
+print(dmath( Sistema([v, A]) ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cc}\begin{pmatrix}1\\ 2\\ 3\end{pmatrix};& \left[ \begin{array}{ccc}1&2&3\\4&5&6\\ \end{array} \right];\end{array} \right]$$
+
+*Quiero un número exacto que no es entero.* Las fracciones se escriben con ~fracc~ y las raíces
+con ~sympy.sqrt~; una letra se crea con ~sympy.symbols~. Los números con decimales de Python se
+convierten en fracciones ([[Números racionales]]).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+k = sympy.symbols('k')
+print(dmath( Vector([fracc(1,3), 0.75, sympy.sqrt(2), k]) ))
+#+END_SRC
+
+#+RESULTS:
+$$\begin{pmatrix}\frac{1}{3}\\[0.6ex] \frac{3}{4}\\[0.6ex] \sqrt{2}\\[0.6ex] k\end{pmatrix}$$
+
+*Quiero una componente, una columna, una fila o un elemento.* El selector es la barra ~|~: por la
+derecha selecciona componentes de un vector y columnas de una matriz; por la izquierda, filas
+({{{libro(target:LeccVectoresYMatrices,notación del libro)}}};
+[[Implementación del operador selector por la derecha para la clase ~Sistema~]],
+[[Operador selector por la izquierda]]).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dprint( (v|2, A|3, 2|A, 2|A|3) ))
+#+END_SRC
+
+#+RESULTS:
+=(2, Vector([3, 6]), Vector([4, 5, 6]), 6)=
+
+*Quiero varias componentes, columnas o filas.* Con una lista o una tupla de índices se obtiene el
+vector o la matriz formados por ellas, en el orden indicado ({{{libro(target:SubVectores,subvectores)}}}).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dmath( Sistema([ v|(1,3),  A|(3,1),  (2,)|A ]) ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}\begin{pmatrix}1\\ 3\end{pmatrix};& \left[ \begin{array}{cc}3&1\\6&4\\ \end{array} \right];& \left[ \begin{array}{ccc}4&5&6\\ \end{array} \right];\end{array} \right]$$
+
+*Quiero la transpuesta.* Se escribe con la tilde delante: =~A= ([[Transposición de un BlockM]]).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dmath( ~A ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cc}1&4\\2&5\\3&6\\ \end{array} \right]$$
+
+*Quiero sumar, restar o multiplicar por un número.* Con ~+~, ~-~ y ~*~
+({{{libro(target:SumaVectoresYProductoPorEscalares,vectores)}}},
+{{{libro(target:SumaMatricesYProductoPorEscalares,matrices)}}}; [[Suma y diferencia de ~Sistemas~]]).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+w = Vector([1, 0, -1])
+print(dprint( (v + w,  2*v - w,  -v) ))
+#+END_SRC
+
+#+RESULTS:
+=(Vector([2, 2, 2]), Vector([1, 4, 7]), Vector([-1, -2, -3]))=
+
+*Quiero un vector nulo, una matriz nula, una matriz de unos o la identidad.* ~V0(n)~, ~V1(n)~,
+~M0(m,n)~, ~M1(m,n)~ e ~I(n)~ ([[Las subclases ~M0~, ~M1~ e ~I~]]).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dmath( Sistema([ V0(2), V1(2), M0(2,3), M1(2,3), I(2) ]) ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccccc}\begin{pmatrix}0\\ 0\end{pmatrix};& \begin{pmatrix}1\\ 1\end{pmatrix};& \left[ \begin{array}{ccc}0&0&0\\0&0&0\\ \end{array} \right];& \left[ \begin{array}{ccc}1&1&1\\1&1&1\\ \end{array} \right];& \left[ \begin{array}{cc}1&0\\0&1\\ \end{array} \right];\end{array} \right]$$
+
+*Quiero cambiar un elemento de una matriz.* Una ~Matrix~ guarda la lista de sus columnas y Python
+cuenta desde cero: el elemento de la fila $i$ y la columna $j$ de ~B~ es ~B[j-1][i-1]~. Conviene
+cambiarlo en una copia, que se obtiene con ~Matrix(A)~
+([[Disposición de los elementos de una ~Matrix~]]).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+B = Matrix(A)
+B[3-1][2-1] = 0        # el elemento de la fila 2 y la columna 3
+print(dmath( Sistema([A, B]) ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cc}\left[ \begin{array}{ccc}1&2&3\\4&5&6\\ \end{array} \right];& \left[ \begin{array}{ccc}1&2&3\\4&5&0\\ \end{array} \right];\end{array} \right]$$
+
+** Lección 2. Combinaciones lineales
+
+*Quiero el producto punto de dos vectores.* Con ~*~ ({{{libro(targ:productoPuntoenRn,producto punto)}}}).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dprint( v*w ))
+#+END_SRC
+
+#+RESULTS:
+=-2=
+
+*Quiero una combinación lineal de las columnas de una matriz.* Es el producto de la matriz por el
+vector de los coeficientes; se puede escribir también columna a columna
+({{{libro(target:EjLinealidadEnLaMatriz,matriz por vector)}}}).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dprint( A*v ))
+print(dprint( A*v == (A|1)*1 + (A|2)*2 + (A|3)*3 ))
+#+END_SRC
+
+#+RESULTS:
+=(14, 32,)=
+=True=
+
+*Quiero una combinación lineal de las filas.* Es el producto de un vector por la matriz.
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dprint( Vector([1,-1])*A ))
+#+END_SRC
+
+#+RESULTS:
+=(-3, -3, -3,)=
+
+*Quiero la columna $j$ de la identidad.* ~I(n)|j~; al multiplicar ~A~ por ella se obtiene la
+columna $j$ de ~A~ ({{{libro(target:EjMatrizPorColumnaDeIdentidad,ejercicio del libro)}}}).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dprint( A*(I(3)|2) == A|2 ))
+#+END_SRC
+
+#+RESULTS:
+=True=
+
+** Lección 3. Multiplicación matricial
+
+*Quiero multiplicar matrices.* Con ~*~. Cada columna del producto es la primera matriz por la
+columna correspondiente de la segunda, y la transpuesta del producto es el producto de las
+transpuestas en orden inverso.
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+C = Matrix([[1, 2], [0, 1]])
+print(dmath( C*A ))
+print(dprint( ( (C*A)|2 == C*(A|2),   ~(C*A) == ~A * ~C ) ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}9&12&15\\4&5&6\\ \end{array} \right]$$
+=(True, True)=
+
+*Quiero una potencia de una matriz cuadrada.* Con ~**~; el exponente $-1$ da la inversa (lección 5)
+([[Potencias de una ~Matrix~ cuadrada]]).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dmath( Sistema([ C**2, C**0, C**-1 ]) ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}\left[ \begin{array}{cc}1&4\\0&1\\ \end{array} \right];& \left[ \begin{array}{cc}1&0\\0&1\\ \end{array} \right];& \left[ \begin{array}{cc}1&-2\\0&1\\ \end{array} \right];\end{array} \right]$$
+
+*Quiero saber si una matriz es simétrica, triangular, diagonal… o su traza.* Con los métodos
+~es_cuadrada~, ~es_simetrica~, ~es_triangularSup~, ~es_triangularInf~, ~es_diagonal~ y ~traza~
+([[Traza de una ~Matrix~]]).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dprint( (C.es_simetrica(), C.es_triangularSup(), (C * ~C).es_simetrica(), C.traza()) ))
+#+END_SRC
+
+#+RESULTS:
+=(False, True, True, 2)=
+
+*Quiero una submatriz, o juntar dos matrices en una.* Una lista de índices por la derecha
+selecciona columnas y por la izquierda filas ({{{libro(targ:SubmatrizPrincipal,submatriz principal)}}}).
+~A.amplia(B)~ pone ~B~ a la derecha de ~A~ y ~A.apila(B)~ la pone debajo; con un ~1~ como segundo
+argumento se dibuja una raya entre las dos. Para operar con matrices cuyos elementos son bloques de
+los que solo se conoce el nombre ({{{libro(target:ProductoMatricesPorBloques,producto por bloques)}}}),
+véase [[#matrices-por-bloques]].
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dmath( Sistema([ (1,2)|A|(1,2),   A.amplia(V1(2), 1),   A.apila(I(3), 1) ]) ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}\left[ \begin{array}{cc}1&2\\4&5\\ \end{array} \right];& \left[ \begin{array}{ccc|c}1&2&3&1\\4&5&6&1\\ \end{array} \right];& \left[ \begin{array}{ccc}1&2&3\\4&5&6\\ \hline 1&0&0\\0&1&0\\0&0&1\\ \end{array} \right];\end{array} \right]$$
+
+** Lección 4. Transformaciones elementales y eliminación
+
+*Quiero escribir una transformación elemental.* Con ~T~: ~T((8,2,3))~ suma 8 veces el vector 2
+al vector 3 (Tipo I), ~T((5,1))~ multiplica por 5 el vector 1 (Tipo II) y ~T({1,3})~ intercambia
+los vectores 1 y 3. Una lista de ellas es una sucesión de transformaciones
+({{{libro(target:MatrizElementalTipoII,transformaciones elementales)}}},
+{{{libro(target:MatrizIntercambio,intercambio)}}}; [[Resumen de uso de la clase ~T~]]).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dmath( Sistema([ T((8,2,3)), T((5,1)), T({1,3}), T([(5,1), {1,3}]) ]) ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cccc}\underset{\begin{subarray}{c} \left[\left(8\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}};& \underset{\begin{subarray}{c} \left[\left(5\right)\mathbf{1}\right]\end{subarray}}{\pmb{\tau}};& \underset{\begin{subarray}{c} \left[\mathbf{1}\rightleftharpoons\mathbf{3}\right]\end{subarray}}{\pmb{\tau}};& \underset{\begin{subarray}{c} \left[\left(5\right)\mathbf{1}\right]\\\left[\mathbf{1}\rightleftharpoons\mathbf{3}\right]\end{subarray}}{\pmb{\tau}};\end{array} \right]$$
+
+*Quiero aplicar una transformación a las columnas o a las filas.* ~A & T(...)~ transforma las
+columnas y ~T(...) & A~ las filas. La matriz queda transformada: para conservar la original se
+aplica sobre una copia, ~Matrix(A)~.
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+G = Matrix([[0, 1, 1], [2, -2, 2], [2, -8, -4]])
+print(dmath( Sistema([ G,   Matrix(G) & T((1,1,2)),   T({1,2}) & Matrix(G) ]) ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}\left[ \begin{array}{ccc}0&1&1\\2&-2&2\\2&-8&-4\\ \end{array} \right];& \left[ \begin{array}{ccc}0&1&1\\2&0&2\\2&-6&-4\\ \end{array} \right];& \left[ \begin{array}{ccc}2&-2&2\\0&1&1\\2&-8&-4\\ \end{array} \right];\end{array} \right]$$
+
+*Quiero la matriz elemental de una transformación.* Se aplica la transformación a la identidad.
+Aplicar la transformación a las columnas de una matriz es multiplicarla por esa matriz elemental.
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dmath( I(3) & T((1,1,2)) ))
+print(dprint( G*(I(3) & T((1,1,2))) == Matrix(G) & T((1,1,2)) ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}1&1&0\\0&1&0\\0&0&1\\ \end{array} \right]$$
+=True=
+
+*Quiero una forma pre-escalonada, escalonada o escalonada reducida.* ~G.K()~, ~G.L()~ y ~G.R()~
+por columnas, como en el libro; ~G.U()~ y ~G.UR()~ son la escalonada y la escalonada reducida por
+filas ({{{libro(target:ElimIzdaDcha,eliminación)}}},
+{{{libro(target:EliminacionGaussiana,eliminación gaussiana)}}},
+{{{libro(targ:EliminacionGaussJordan,Gauss-Jordan)}}},
+{{{libro(target:TransfElementalesFilas,por filas)}}};
+[[Formas pre-escalonada, escalonada y escalonada reducida]]).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dmath( Sistema([ G.K(), G.L(), G.R(), G.U() ]) ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cccc}\left[ \begin{array}{ccc}0&1&0\\2&0&0\\2&-6&0\\ \end{array} \right];& \left[ \begin{array}{ccc}1&0&0\\0&2&0\\-6&2&0\\ \end{array} \right];& \left[ \begin{array}{ccc}1&0&0\\0&1&0\\-6&1&0\\ \end{array} \right];& \left[ \begin{array}{ccc}2&0&4\\0&1&1\\0&0&0\\ \end{array} \right];\end{array} \right]$$
+
+*Quiero ver los pasos de la eliminación.* El atributo ~tex~ del resultado tiene el dibujo de todo
+el proceso; en un Notebook, ~G.K(1)~ o ~Elim(G, 1)~ lo muestran directamente
+([[Representación de los procesos de eliminación Gaussiana]]).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(displaymath( G.L().tex ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}0&1&1\\2&-2&2\\2&-8&-4\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(1\right)\mathbf{1}+\mathbf{2} \right]\\\left[\left(-1\right)\mathbf{1}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}0&1&1\\2&0&0\\2&-6&-6\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}0&1&0\\2&0&0\\2&-6&0\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\mathbf{1}\rightleftharpoons\mathbf{2}\right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}1&0&0\\0&2&0\\-6&2&0\\ \end{array} \right]$$
+
+*Quiero las transformaciones que se han aplicado.* El atributo ~TrC~ del resultado es la sucesión
+de transformaciones de las columnas (~TrF~, la de las filas) y ~TrC.abreviaturas~ es la lista de
+sus abreviaturas. Si $\Mat{E}$ es el producto de las correspondientes matrices elementales
+(~I(n) & K.TrC~), entonces $\Mat{A}\Mat{E}$ es la forma pre-escalonada.
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+K = G.K()
+print(dprint( K.TrC.abreviaturas ))
+print(dprint( G*(I(3) & K.TrC) == K ))
+#+END_SRC
+
+#+RESULTS:
+=[(1, 1, 2), (-1, 1, 3), (-1, 2, 3)]=
+=True=
+
+*Quiero saber en qué columnas hay pivote.* Son las columnas no nulas de la forma pre-escalonada
+({{{libro(targ:posicionPivote,posición de pivote)}}}); ~primer_no_nulo()~ da una lista con el índice
+de la fila del pivote de cada una. Aquí hay pivotes en las posiciones $(2,1)$ y $(1,2)$.
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dprint( [j for j, columna in enumerate(K, 1) if columna.no_es_nulo()] ))
+print(dprint( [columna.primer_no_nulo()[0] for columna in K if columna.no_es_nulo()] ))
+#+END_SRC
+
+#+RESULTS:
+=[1, 2]=
+=[2, 1]=
+
+*Quiero elegir yo los pasos.* Se aplican las transformaciones una a una sobre una copia, o se dan
+todas a ~aplicaPasos~ para ver el dibujo ([[#pasos-dados-desde-fuera]]). Otras maneras de
+eliminar: [[Variantes de eliminación]].
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dmath( Matrix(G) & T((1,1,2)) & T((-1,1,3)) & T((-1,2,3)) ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}0&1&0\\2&0&0\\2&-6&0\\ \end{array} \right]$$
+
+** Lección 5. Inversa y rango
+
+*Quiero la inversa de una matriz.* ~M**-1~ da la inversa, y ~InvMat(M)~ la calcula por
+eliminación y guarda los pasos, que se ven con su atributo ~tex~ (o con ~InvMat(M, 1)~ en un
+Notebook) ({{{libro(target:InversaPorEliminacion,inversa por eliminación)}}};
+[[Cálculo de la matriz inversa]], [[Ejemplos de matrices inversas]]).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+M = Matrix([[1, 1, 1], [1, 2, 2], [1, 2, 3]])
+print(dmath( M**-1 ))
+print(displaymath( InvMat(M).tex ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}2&-1&0\\-1&2&-1\\0&-1&1\\ \end{array} \right]$$
+$$\left[ \begin{array}{ccc}1&1&1\\1&2&2\\1&2&3\\ \hline 1&0&0\\0&1&0\\0&0&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{1}+\mathbf{2} \right]\\\left[\left(-1\right)\mathbf{1}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}1&0&0\\1&1&1\\1&1&2\\ \hline 1&-1&-1\\0&1&0\\0&0&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{2}+\mathbf{1} \right]\\\left[\left(-1\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}1&0&0\\0&1&0\\0&1&1\\ \hline 2&-1&0\\-1&1&-1\\0&0&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{3}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}1&0&0\\0&1&0\\0&0&1\\ \hline 2&-1&0\\-1&2&-1\\0&-1&1\\ \end{array} \right]$$
+
+*Quiero saber si una matriz es invertible.* ~M.es_invertible()~ y ~M.es_singular()~. Pedir la
+inversa de una matriz singular da un error.
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dprint( (M.es_invertible(), G.es_invertible(), G.es_singular()) ))
+#+END_SRC
+
+#+RESULTS:
+=(True, False, True)=
+
+*Quiero el rango.* ~G.rango()~: el número de columnas no nulas de cualquiera de sus formas
+pre-escalonadas ({{{libro(target:RangoDeUnaMatriz,rango)}}}; [[Rango de una Matrix]]).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dprint( (G.rango(), M.rango(), (~G).rango()) ))
+#+END_SRC
+
+#+RESULTS:
+=(2, 3, 2)=
+
+*Quiero deshacer una transformación elemental.* Con el exponente $-1$ se obtiene la sucesión
+inversa: las inversas de cada transformación, en orden contrario
+([[Potencias e inversa de transformaciones elementales]]).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+tr = T([(3,2), (5,2,3)])
+print(dprint( (tr**-1).abreviaturas ))
+print(dprint( Matrix(G) & tr & tr**-1 == G ))
+#+END_SRC
+
+#+RESULTS:
+=[(-5, 2, 3), (1/3, 2)]=
+=True=
+
+** Lección 6. Espacios vectoriales y subespacios
+
+*Quiero el subespacio generado por unos vectores.* ~SubEspacio(Z)~, donde ~Z~ es un ~Sistema~ de
+vectores; para las columnas de una matriz, ~A.span()~ o ~SubEspacio(A.sis())~. (Atención:
+~SubEspacio(A)~, con una ~Matrix~, es otra cosa: el conjunto de soluciones de $\Mat{A}\Vect{x}=\Vect{0}$;
+véase la lección 7.) ({{{libro(SubEspacio,subespacio)}}},
+{{{libro(target:EjCombinacionesLinealesSonSubespacio,las combinaciones lineales forman un subespacio)}}};
+[[Ejemplos de subespacios]]).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+Z = Sistema([Vector([1, 0, 1]), Vector([1, 1, 0]), Vector([2, 1, 1])])
+S = SubEspacio(Z)
+print(dmath( S ))
+#+END_SRC
+
+#+RESULTS:
+$$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \text{existe}\ \boldsymbol{p}\in\mathbb{R}^2\ \text{tal que}\ \boldsymbol{v}= \left[ \begin{array}{cc}1&1\\0&1\\1&0\\ \end{array} \right]\boldsymbol{p}\right. \right\}\; = \;\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \left[ \begin{array}{ccc}-1&1&1\\ \end{array} \right]\boldsymbol{v}=\begin{pmatrix}0,\end{pmatrix}\right.\right\}$$
+
+*Quiero saber si un vector está en un subespacio, o si dos subespacios son iguales.* Con ~in~,
+con ~==~ y con ~contenido_en~.
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+N = Matrix([[1, 1], [0, 1], [1, 0]])
+print(dprint( (Vector([3, 1, 2]) in S,  Vector([1, 1, 1]) in S,  S == N.span(),  S.contenido_en(N.span())) ))
+#+END_SRC
+
+#+RESULTS:
+=(True, False, True, True)=
+
+*Quiero una función lineal.* ~FuncionLineal(Z, W)~ es la función lineal que lleva cada vector del
+sistema ~Z~ (una base del dominio) al vector de ~W~ que ocupa su misma posición
+({{{libro(target:funLineal,función lineal)}}}; [[La clase ~FuncionLineal~]]).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+f = FuncionLineal(I(2).sis(), N.sis())
+print(dprint( (f.imagen_de(Vector([2, 3])),  f.es_invertible()) ))
+#+END_SRC
+
+#+RESULTS:
+=(Vector([5, 3, 2]), True)=
+
+** Lección 7. Resolviendo $\Mat{A}\Vect{x}=\Vect{0}$
+
+*Quiero resolver un sistema homogéneo.* ~Homogenea(A)~. Su atributo ~sgen~ es un sistema generador
+del conjunto de soluciones (las soluciones especiales que da la eliminación), ~enulo~ es el espacio
+nulo (un ~SubEspacio~) y ~determinado~ dice si la única solución es la nula
+({{{libro(target:ResolucionSistemaHomogeneo,resolución por eliminación)}}};
+[[Ejemplos de sistemas homogéneos]]).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+A = Matrix([[1, 2, 0, 1], [0, 1, 1, 0], [1, 2, 0, 1]])
+H = Homogenea(A)
+print(dprint( (H.sgen, H.determinado, H.enulo.dim) ))
+#+END_SRC
+
+#+RESULTS:
+=(Sistema([Vector([2, -1, 1, 0]); Vector([-1, 0, 0, 1]);]), False, 2)=
+
+*Quiero ver la eliminación que lo resuelve.* Con ~H.tex~ (o ~Homogenea(A, 1)~ en un Notebook): la
+matriz se amplía por debajo con la identidad; las soluciones están bajo las columnas nulas.
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(displaymath( H.tex ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cccc}1&2&0&1\\0&1&1&0\\1&2&0&1\\ \hline 1&0&0&0\\0&1&0&0\\0&0&1&0\\0&0&0&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-2\right)\mathbf{1}+\mathbf{2} \right]\\\left[\left(-1\right)\mathbf{1}+\mathbf{4} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cccc}1&0&0&0\\0&1&1&0\\1&0&0&0\\ \hline 1&-2&0&-1\\0&1&0&0\\0&0&1&0\\0&0&0&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cccc}1&0&0&0\\0&1&0&0\\1&0&0&0\\ \hline 1&-2&2&-1\\0&1&-1&0\\0&0&1&0\\0&0&0&1\\ \end{array} \right]$$
+
+*Quiero el espacio nulo como subespacio.* ~A.espacio_nulo()~, ~H.enulo~ o ~SubEspacio(A)~: los
+tres son el mismo ~SubEspacio~.
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dprint( (A.espacio_nulo() == H.enulo,  SubEspacio(A) == H.enulo,  Vector([1, -1, 1, 1]) in H.enulo) ))
+#+END_SRC
+
+#+RESULTS:
+=(True, True, True)=
+
+** Lección 8. Resolviendo $\Mat{A}\Vect{x}=\Vect{b}$
+
+*Quiero resolver un sistema de ecuaciones.* ~SEL(A, d)~. Su atributo ~solP~ es una solución
+particular, ~sgen~ un sistema generador de las soluciones del sistema homogéneo, ~eafin~ el
+conjunto de soluciones (un ~EAfin~) y ~determinado~ dice si la solución es única
+({{{libro(target:EliminacionMatrizAmpliada,eliminación sobre la matriz ampliada)}}},
+{{{libro(target:RoucheFrobenius,Rouché-Frobenius)}}}; [[Ejemplos de sistemas de ecuaciones]]).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+P = Matrix([[7, -2, 0], [6, 4, 2]])
+d = Vector([4, 12])
+R = SEL(P, d)
+print(dprint( (R.solP, R.sgen, R.determinado) ))
+print(dprint( P*R.solP == d ))
+#+END_SRC
+
+#+RESULTS:
+=(Vector([1, 3/2, 0]), Sistema([Vector([-2, -7, 20]);]), False)=
+=True=
+
+*Quiero ver el sistema escrito con sus ecuaciones.* Con la función ~ecuaciones~
+([[Escritura de un sistema de ecuaciones. La función ~ecuaciones~]]).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(displaymath( ecuaciones(P, d) ))
+#+END_SRC
+
+#+RESULTS:
+$$\left\{\begin{alignedat}{3}7 x&{}-{}&2 y&&&=4\\6 x&{}+{}&4 y&{}+{}&2 z&=12\end{alignedat}\right.$$
+
+*Quiero ver la eliminación y el conjunto de soluciones.* Con ~R.tex~ (o ~SEL(P, d, 1)~ en un
+Notebook) se ve la eliminación; al dibujar ~R.eafin~ se ve el conjunto de soluciones.
+
+#+LATEX: {\footnotesize
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(displaymath( R.tex ))
+print(dmath( R.eafin ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc|c}7&-2&0&-4\\6&4&2&-12\\ \hline 1&0&0&0\\0&1&0&0\\0&0&1&0\\ \hline 0&0&0&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(7\right)\mathbf{2}\right]\\\left[\left(2\right)\mathbf{1}+\mathbf{2} \right]\\\left[\left(7\right)\mathbf{4}\right]\\\left[\left(4\right)\mathbf{1}+\mathbf{4} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc|c}7&0&0&0\\6&40&2&-60\\ \hline 1&2&0&4\\0&7&0&0\\0&0&1&0\\ \hline 0&0&0&7\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(20\right)\mathbf{3}\right]\\\left[\left(-1\right)\mathbf{2}+\mathbf{3} \right]\\\left[\left(2\right)\mathbf{4}\right]\\\left[\left(3\right)\mathbf{2}+\mathbf{4} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc|c}7&0&0&0\\6&40&0&0\\ \hline 1&2&-2&14\\0&7&-7&21\\0&0&20&0\\ \hline 0&0&0&14\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(\frac{1}{14}\right)\mathbf{4}\right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc|c}7&0&0&0\\[0.6ex]6&40&0&0\\[0.6ex] \hline 1&2&-2&1\\[0.6ex]0&7&-7&\frac{3}{2}\\[0.6ex]0&0&20&0\\[0.6ex] \hline 0&0&0&1\\ \end{array} \right]$$
+$$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \text{existe}\ \boldsymbol{p}\in\mathbb{R}^1\ \text{tal que}\ \boldsymbol{v}= \begin{pmatrix}1\\[0.6ex] \frac{3}{2}\\[0.6ex] 0\end{pmatrix}+\left[ \begin{array}{c}-2\\-7\\20\\ \end{array} \right]\boldsymbol{p}\right. \right\}\; = \;\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \left[ \begin{array}{ccc}-7&2&0\\10&0&1\\ \end{array} \right]\boldsymbol{v}=\begin{pmatrix}-4\\ 10\end{pmatrix}\right.\right\}$$
+
+#+LATEX: }
+
+*Quiero saber si un sistema tiene solución.* Si no la tiene, ~solP~ es el conjunto vacío,
+~set()~. Tiene solución cuando el lado derecho es combinación lineal de las columnas, es decir,
+cuando está en ~Q.span()~.
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+Q = Matrix([[1, 2], [2, 4], [1, 0]])
+print(dprint( (SEL(Q, Vector([1, 3, 3])).solP,  Vector([1, 3, 3]) in Q.span(),  Vector([1, 2, 3]) in Q.span()) ))
+#+END_SRC
+
+#+RESULTS:
+=(set(), False, True)=
+
+*Quiero saber para qué valores de un parámetro hay solución.* Las ecuaciones cartesianas del
+espacio columna (~Q.span().cart~) dicen qué debe cumplir el lado derecho: se multiplica esa matriz
+por el lado derecho y se iguala a cero. Después se sustituye el valor con ~subs~ y se resuelve.
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+ld = Vector([1, k, 3])
+condicion = Q.span().cart * ld
+print(dprint( (condicion,  sympy.solve(condicion|1, k)) ))
+print(dprint( SEL(Q, ld.subs((k, 2))).solP ))
+#+END_SRC
+
+#+RESULTS:
+=(Vector([k - 2]), [2])=
+=(3, -1,)=
+
+*Quiero resolver varios sistemas con la misma matriz.* Se pone como lado derecho una ~Matrix~ cuyas
+columnas son los lados derechos ({{{libro(target:VariosSistemasALaVez,varios sistemas a la vez)}}};
+[[#sel-varios-lados-derechos]]).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dmath( SEL(M, Matrix([[1, 0], [0, 1], [0, 0]])).solP ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cc}2&-1\\-1&2\\0&-1\\ \end{array} \right]$$
+
+** Lección 9. Independencia, base y dimensión
+
+*Quiero saber si unos vectores son linealmente independientes.* Lo son cuando la única
+combinación lineal nula es la de coeficientes nulos: ~Homogenea(Z).determinado~. Si no lo son,
+~Homogenea(Z).sgen~ da coeficientes de combinaciones nulas.
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dprint( (Homogenea(Z).determinado,  Homogenea(Z).sgen,  Z*Vector([-1, -1, 1])) ))
+#+END_SRC
+
+#+RESULTS:
+=(False, Sistema([Vector([-1, -1, 1]);]), Vector([0, 0, 0]))=
+
+*Quiero una base y la dimensión de un subespacio.* Los atributos ~base~ y ~dim~. Cuando el
+subespacio se ha creado con un sistema de vectores, la base está formada por vectores de ese
+sistema: los que ocupan las posiciones de las columnas no nulas de su forma pre-escalonada
+({{{libro(target:SistemasAcoplados,sistemas acoplados)}}}). Aquí el tercer vector de ~Z~ es la suma
+de los dos primeros y la base son los dos primeros.
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dprint( (S.base, S.dim) ))
+#+END_SRC
+
+#+RESULTS:
+=(Sistema([Vector([1, 0, 1]); Vector([1, 1, 0]);]), 2)=
+
+*Quiero una base del espacio columna y otra del espacio nulo de una matriz.* ~A.span().base~ y
+~A.espacio_nulo().base~ (o ~Homogenea(A).sgen~). El rango es la dimensión del espacio columna.
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dprint( (A.span().base,  A.espacio_nulo().base,  A.rango() == A.span().dim) ))
+#+END_SRC
+
+#+RESULTS:
+=(Sistema([Vector([1, 0, 1]); Vector([2, 1, 2]);]), Sistema([Vector([2, -1, 1, 0]); Vector([-1, 0, 0, 1]);]), True)=
+
+*Quiero las coordenadas de un vector respecto de una base.* Son la solución del sistema cuya
+matriz tiene por columnas los vectores de la base.
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dprint( SEL(Matrix(S.base), Vector([3, 1, 2])).solP ))
+#+END_SRC
+
+#+RESULTS:
+=(2, 1,)=
+
+** Lección 10. Los cuatro subespacios fundamentales de una matriz
+
+*Quiero los cuatro subespacios de una matriz.* El espacio columna es ~A.span()~, el espacio nulo
+~A.espacio_nulo()~, el espacio fila =(~A).span()= y el espacio nulo por la izquierda
+=(~A).espacio_nulo()=.
+
+#+LATEX: {\footnotesize
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dprint( (A.span().dim,  A.espacio_nulo().dim,  (~A).span().dim,  (~A).espacio_nulo().dim) ))
+print(dprint( ((~A).span().base,  (~A).espacio_nulo().base) ))
+#+END_SRC
+
+#+RESULTS:
+=(2, 2, 2, 1)=
+=(Sistema([Vector([1, 2, 0, 1]); Vector([0, 1, 1, 0]);]), Sistema([Vector([-1, 0, 1]);]))=
+
+#+LATEX: }
+
+*Quiero la suma o la intersección de dos subespacios.* Con ~+~ y con ~&~
+({{{libro(targ:EspaciosSuplementarios,espacios suplementarios)}}};
+[[Intersección de dos subespacios. La clase ~Interseccion~]]).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+S1 = SubEspacio(Sistema([Vector([1, 0, 0]), Vector([0, 1, 0])]))
+S2 = SubEspacio(Sistema([Vector([0, 1, 0]), Vector([0, 0, 1])]))
+print(dprint( ((S1 + S2).dim,  (S1 & S2).base,  (S1 & S2).contenido_en(S1)) ))
+#+END_SRC
+
+#+RESULTS:
+=(3, Sistema([Vector([0, -1, 0]);]), True)=
+
+** Lección 11. Vectores ortogonales. Subespacios ortogonales
+
+*Quiero la norma de un vector, un vector unitario o la distancia entre dos vectores.* ~norma()~
+y ~normalizado()~; la distancia es la norma de la diferencia
+({{{libro(target:ProductoEscalar,producto escalar)}}}; [[Métodos específicos de la subclase ~Vector~]]).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+u1 = Vector([1, 2, 2])
+u2 = Vector([2, 0, 1])
+print(dprint( (u1.norma(),  u1.normalizado(),  (u1 - u2).norma()) ))
+#+END_SRC
+
+#+RESULTS:
+=(3, Vector([1/3, 2/3, 2/3]), sqrt(6))=
+
+*Quiero saber si dos vectores son perpendiculares, o el coseno del ángulo que forman.* Son
+perpendiculares cuando su producto punto es cero; el coseno es el producto punto dividido por el
+producto de las normas ({{{libro(targ:SubconjuntosOrtogonales,subconjuntos ortogonales)}}}).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dprint( (u1*u2 == 0,  fracc(u1*u2, u1.norma()*u2.norma())) ))
+#+END_SRC
+
+#+RESULTS:
+=(False, 4*sqrt(5)/15)=
+
+*Quiero el complemento ortogonal de un subespacio.* Con la tilde delante: =~S= (lección 11 del
+libro, sección «Subespacios ortogonales en $\R[n]$»). Así, el espacio nulo de una matriz es el
+complemento ortogonal de su espacio fila.
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dprint( ((~S).base,  ~((~A).span()) == A.espacio_nulo()) ))
+#+END_SRC
+
+#+RESULTS:
+=(Sistema([Vector([-1, 1, 1]);]), True)=
+
+** Lección 12. Ecuaciones cartesianas y paramétricas
+
+*Quiero las ecuaciones cartesianas de un subespacio.* El atributo ~cart~ es la matriz de
+coeficientes de unas ecuaciones cartesianas, y ~EcCartesianas()~ y ~EcParametricas()~ dan el
+dibujo de unas y otras ({{{libro(target:DeParametricasACartesianas,de paramétricas a cartesianas)}}};
+[[#de-parametricas-a-cartesianas]]).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dmath( S.cart ))
+print(displaymath( S.EcParametricas() + '=' + S.EcCartesianas() ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}-1&1&1\\ \end{array} \right]$$
+$$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \text{existe}\ \boldsymbol{p}\in\mathbb{R}^2\ \text{tal que}\ \boldsymbol{v}= \left[ \begin{array}{cc}1&1\\0&1\\1&0\\ \end{array} \right]\boldsymbol{p}\right. \right\}=\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \left[ \begin{array}{ccc}-1&1&1\\ \end{array} \right]\boldsymbol{v}=\begin{pmatrix}0,\end{pmatrix}\right.\right\}$$
+
+*Quiero un espacio afín (una recta o un plano que no pasan por el origen).* ~EAfin(Z, p)~ es el
+conjunto de los vectores que son ~p~ más una combinación lineal de los vectores de ~Z~. Tiene los
+mismos métodos, y ~in~ dice si un vector pertenece a él ([[Ejemplos de espacios afines]]).
+
+#+LATEX: {\footnotesize
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+E = EAfin(Sistema([Vector([1, 0, 1]), Vector([0, 1, 1])]), Vector([1, 1, 1]))
+print(displaymath( E.EcParametricas() + '=' + E.EcCartesianas() ))
+print(dprint( (Vector([2, 1, 2]) in E,  Vector([0, 0, 0]) in E) ))
+#+END_SRC
+
+#+RESULTS:
+$$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \text{existe}\ \boldsymbol{p}\in\mathbb{R}^2\ \text{tal que}\ \boldsymbol{v}= \begin{pmatrix}0\\ 0\\ -1\end{pmatrix}+\left[ \begin{array}{cc}1&0\\0&1\\1&1\\ \end{array} \right]\boldsymbol{p}\right. \right\}=\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \left[ \begin{array}{ccc}-1&-1&1\\ \end{array} \right]\boldsymbol{v}=\begin{pmatrix}-1,\end{pmatrix}\right.\right\}$$
+=(True, False)=
+
+#+LATEX: }
+
+*Quiero ver cómo se obtienen las ecuaciones cartesianas.* ~Cartesianas(Z)~ guarda la eliminación
+en su atributo ~tex~ (o ~Cartesianas(Z, rep=1)~ en un Notebook).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(displaymath( Cartesianas(Sistema([Vector([1, 0, 1]), Vector([0, 1, 1])])).tex ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}1&0&1\\0&1&1\\ \hline\hline x&y&z\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{1}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}1&0&0\\0&1&1\\ \hline\hline x&y&- x + z\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}1&0&{\color{red}{0}}\\0&1&{\color{red}{0}}\\ \hline\hline x&y&{\color{blue}{- x - y + z}}\\ \end{array} \right]$$
+
+*Quiero las soluciones en función de unas variables que elijo yo.* ~en_funcion_de~ y
+~EcDespejadas~ ({{{libro(target:DespejandoVariables,despejando variables)}}};
+[[Ejemplo: el conjunto de soluciones en función de unas variables]]).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(displaymath( R.EcDespejadas(libres=(1,)) ))
+#+END_SRC
+
+#+RESULTS:
+$$\left\{\begin{alignedat}{3}v_{2}&={}&- 2&{}+{}&\frac{7}{2} v_{1}\\v_{3}&={}&10&{}-{}&10 v_{1}\end{alignedat}\right.$$
+
+** Lección 13. Proyecciones sobre subespacios
+
+NAcAL no tiene una orden para proyectar: se escribe lo que dice la lección 13 del libro.
+
+*Quiero la proyección ortogonal de un vector sobre el espacio columna de una matriz.* Se resuelven
+las ecuaciones normales $\Mat{A}^\intercal\Mat{A}\Vect{x}=\Mat{A}^\intercal\Vect{y}$; la proyección
+es $\Mat{A}\Vect{x}$.
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+W = Matrix([[1, 0], [1, 1], [1, 2]])
+yy = Vector([6, 0, 0])
+xx = SEL(~W*W, ~W*yy).solP
+print(dprint( (xx,  W*xx,  yy - W*xx) ))
+#+END_SRC
+
+#+RESULTS:
+=(Vector([5, -3]), Vector([5, 2, -1]), Vector([1, -2, 1]))=
+
+*Quiero la matriz proyección.* Si las columnas de $\Mat{A}$ son independientes es
+$\Mat{A}(\Mat{A}^\intercal\Mat{A})^{-1}\Mat{A}^\intercal$. Es simétrica e idempotente, y lo que
+queda al restar la proyección es ortogonal al espacio columna.
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+Pr = W * (~W*W)**-1 * ~W
+print(dmath( Pr ))
+print(dprint( (Pr*yy,  Pr*Pr == Pr,  Pr.es_simetrica(),  (yy - Pr*yy) in ~W.span()) ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}\frac{5}{6}&\frac{1}{3}&- \frac{1}{6}\\[0.6ex]\frac{1}{3}&\frac{1}{3}&\frac{1}{3}\\[0.6ex]- \frac{1}{6}&\frac{1}{3}&\frac{5}{6}\\ \end{array} \right]$$
+=(Vector([5, 2, -1]), True, True, True)=
+
+** Lecciones 14 y 15. Determinantes
+
+*Quiero el determinante de una matriz.* ~D.determinante()~ lo calcula por eliminación, como el
+libro; ~Determinante(D)~ guarda además los pasos, que se ven con su atributo ~tex~ (o con
+~Determinante(D, 1)~ en un Notebook), y su atributo ~valor~ es el determinante
+({{{libro(target:CalculoDeterminantePorEliminacion,cálculo por eliminación)}}};
+[[Ejemplos de determinantes]]).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+D = Matrix([[1, -1, 0], [1, 1, 1], [2, 0, 3]])
+print(dprint( D.determinante() ))
+print(displaymath( Determinante(D).tex ))
+#+END_SRC
+
+#+RESULTS:
+=4=
+$$\left[ \begin{array}{ccc|c}1&-1&0&0\\1&1&1&0\\2&0&3&0\\ \hline 0&0&0&1\\ \end{array} \right]\xrightarrow[ ]{\underset{\begin{subarray}{c} \left[\left(1\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc|c}1&0&0&0\\1&2&1&0\\2&2&3&0\\ \hline 0&0&0&1\\ \end{array} \right]\xrightarrow[\underset{\begin{subarray}{c} \left[\left(\frac{1}{2}\right)\mathbf{4}\right]\end{subarray}}{\pmb{\tau}}]{\underset{\begin{subarray}{c} \left[\left(2\right)\mathbf{3}\right]\\\left[\left(-1\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc|c}1&0&0&0\\[0.6ex]1&2&0&0\\[0.6ex]2&2&4&0\\[0.6ex] \hline 0&0&0&\frac{1}{2}\\ \end{array} \right]$$
+
+*Quiero comprobar las propiedades del determinante.* Un intercambio le cambia el signo, multiplicar
+una columna por un número lo multiplica por ese número, y el determinante de un producto es el
+producto de los determinantes (lección 14 del libro).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dprint( ( (Matrix(D) & T({1,2})).determinante(),  (Matrix(D) & T((10,1))).determinante(),
+                (D*M).determinante() == D.determinante()*M.determinante(),  (D**-1).determinante() ) ))
+#+END_SRC
+
+#+RESULTS:
+=(-4, 40, True, 1/4)=
+
+*Quiero saber para qué valores de un parámetro una matriz es singular.* Son las raíces de su
+determinante, que se obtienen con ~sympy.solve~. (El método ~det()~ calcula el mismo determinante
+con la expansión de Laplace en lugar de la eliminación.)
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+Dk = Matrix([[1, -1, 0], [1, k, 1], [2, 0, 3]])
+print(dprint( (Dk.determinante(),  Dk.det(),  sympy.solve(Dk.determinante(), k)) ))
+#+END_SRC
+
+#+RESULTS:
+=(3*k + 1, 3*k + 1, [-1/3])=
+
+** Lección 16. Autovalores y autovectores
+
+NAcAL no calcula los autovalores: se obtienen como dice la lección 16 del libro, con las raíces
+del polinomio característico.
+
+*Quiero el polinomio característico y los autovalores.* El determinante de
+$\Mat{A}-\lambda\Mat{I}$ (hay que escribir la identidad: ~F - lam*I(2)~), y sus raíces con
+~sympy.roots~, que da cada raíz con su multiplicidad.
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+F = Matrix([[2, 4], [1, 5]])
+lam = sympy.symbols('lambda')
+p = (F - lam*I(2)).det()
+print(dprint( (sympy.factor(p),  sympy.roots(p, lam)) ))
+#+END_SRC
+
+#+RESULTS:
+=((lambda - 6)*(lambda - 1), {6: 1, 1: 1})=
+
+*Quiero los autovectores de un autovalor.* Son las soluciones no nulas de
+$(\Mat{A}-\lambda\Mat{I})\Vect{x}=\Vect{0}$.
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+q = Homogenea(F - 6*I(2)).sgen|1
+print(dprint( (q,  F*q == 6*q) ))
+#+END_SRC
+
+#+RESULTS:
+=(Vector([1, 1]), True)=
+
+** Lección 17. Diagonalización por semejanza
+
+*Quiero diagonalizar una matriz por semejanza.* ~DiagonalizaS(F, espectro)~, donde el espectro es
+la lista de los autovalores, cada uno repetido tantas veces como indica su multiplicidad
+algebraica. El resultado es la matriz diagonal (o triangular por bloques, si la matriz no es
+diagonalizable) y su atributo ~S~ es la matriz tal que $\Mat{S}^{-1}\Mat{A}\Mat{S}$ es ese
+resultado. Los autovalores no quedan en la diagonal en el orden en que se han escrito: el atributo
+~espectro~ del resultado los da en el orden en que quedan
+({{{libro(target:DiagonalizacionPorSemejanza,diagonalización por semejanza)}}};
+[[Diagonalización de matrices: resumen de los tres métodos]]).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+Ds = DiagonalizaS(F, [6, 1])
+print(dmath( Sistema([Ds, Ds.S]) ))
+print(dprint( (Ds.S**-1 * F * Ds.S == Ds,  Ds.es_diagonal(),  Ds.espectro) ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cc}\left[ \begin{array}{cc}1&0\\0&6\\ \end{array} \right];& \left[ \begin{array}{cc}\frac{4}{5}&1\\[0.6ex]- \frac{1}{5}&1\\ \end{array} \right];\end{array} \right]$$
+=(True, True, [1, 6])=
+
+*Quiero saber si una matriz es diagonalizable.* Lo es cuando el resultado de ~DiagonalizaS~ es
+diagonal.
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+J = Matrix([[2, 1, 0], [0, 2, 0], [0, 0, 3]])
+print(dprint( DiagonalizaS(J, [2, 2, 3]).es_diagonal() ))
+#+END_SRC
+
+#+RESULTS:
+=False=
+
+** Lección 18. Diagonalización ortogonal de matrices simétricas
+
+*Quiero una base ortogonal u ortonormal.* ~GS()~ aplica el método de Gram-Schmidt a las columnas
+de una matriz; con ~normalizada()~ se hacen unitarias ([[Método de Gram-Schmidt]]).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dmath( Sistema([ W, W.GS(), W.GS().normalizada() ]) ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}\left[ \begin{array}{cc}1&0\\1&1\\1&2\\ \end{array} \right];& \left[ \begin{array}{cc}1&-1\\1&0\\1&1\\ \end{array} \right];& \left[ \begin{array}{cc}\frac{\sqrt{3}}{3}&- \frac{\sqrt{2}}{2}\\[0.6ex]\frac{\sqrt{3}}{3}&0\\[0.6ex]\frac{\sqrt{3}}{3}&\frac{\sqrt{2}}{2}\\ \end{array} \right];\end{array} \right]$$
+
+*Quiero diagonalizar ortogonalmente una matriz simétrica.* ~DiagonalizaO(X, espectro)~; su
+atributo ~Q~ es una matriz ortogonal tal que $\Mat{Q}^\intercal\Mat{A}\Mat{Q}$ es diagonal
+({{{libro(target:DiagonalizacionOrtogonal,diagonalización ortogonal)}}}).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+X = Matrix([[1, 2], [2, 1]])
+Do = DiagonalizaO(X, [3, -1])
+print(dmath( Sistema([Do, Do.Q]) ))
+print(dprint( (~Do.Q * Do.Q == I(2),  ~Do.Q * X * Do.Q == Do) ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cc}\left[ \begin{array}{cc}-1&0\\0&3\\ \end{array} \right];& \left[ \begin{array}{cc}\frac{\sqrt{2}}{2}&\frac{\sqrt{2}}{2}\\[0.6ex]- \frac{\sqrt{2}}{2}&\frac{\sqrt{2}}{2}\\ \end{array} \right];\end{array} \right]$$
+=(True, True)=
+
+** Lección 19. Diagonalización por congruencia. Formas cuadráticas
+
+*Quiero diagonalizar por congruencia una matriz simétrica.* ~DiagonalizaC(X)~ (no necesita los
+autovalores); su atributo ~B~ es una matriz invertible tal que $\Mat{B}^\intercal\Mat{A}\Mat{B}$ es
+diagonal ({{{libro(target:DiagonalizacionPorCongruencia,diagonalización por congruencia)}}}).
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+Dc = DiagonalizaC(X)
+print(dmath( Sistema([Dc, Dc.B]) ))
+print(dprint( ~Dc.B * X * Dc.B == Dc ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cc}\left[ \begin{array}{cc}1&0\\0&-3\\ \end{array} \right];& \left[ \begin{array}{cc}1&-2\\0&1\\ \end{array} \right];\end{array} \right]$$
+=True=
+
+*Quiero clasificar una forma cuadrática.* Los signos de la diagonal obtenida por congruencia dicen
+si es definida positiva (todos positivos), semidefinida positiva (ninguno negativo), definida
+negativa (todos negativos), semidefinida negativa (ninguno positivo) o indefinida (hay positivos y
+negativos). La forma cuadrática se escribe multiplicando por un vector de símbolos a los dos lados.
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+vs = Vector(sympy.symbols('x_1 x_2'))
+print(dprint( (sympy.expand(vs*X*vs),  [Dc|j|j for j in (1, 2)]) ))
+#+END_SRC
+
+#+RESULTS:
+=(x_1**2 + 4*x_1*x_2 + x_2**2, [1, -3])=
+
+** Cómo ver y copiar los resultados
+
+*Quiero el código \LaTeX{} de un objeto.* ~latex(objeto)~ da el texto; los resultados de una
+eliminación (~Elim~, ~InvMat~, ~Homogenea~, ~SEL~, ~Determinante~, ~DiagonalizaS~…) tienen además
+el atributo ~tex~, con el dibujo de todos los pasos.
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dprint( latex(C) ))
+#+END_SRC
+
+#+RESULTS:
+=\left[ \begin{array}{cc}1&2\\0&1\\ \end{array} \right]=
+
+*Quiero que una orden muestre sus pasos al ejecutarla.* En un Notebook, se añade ~1~ como último
+argumento (o ~rep=1~): ~Elim(G, 1)~, ~InvMat(M, 1)~, ~Homogenea(A, 1)~, ~SEL(P, d, 1)~,
+~Determinante(D, 1)~, ~DiagonalizaS(F, [6, 1], 1)~. Fuera de un Notebook no escribe nada: se usa
+el atributo ~tex~.
+
+*Quiero menos pasos en el dibujo, o resaltar algo.* Véanse [[#agrupacion-de-los-pasos]] y
+[[#ceros-y-resaltado]].
 
 * La clase ~Sistema~ y sus subclases ~BlockV~, ~Vector~, ~BlockM~ y ~Matrix~
 
@@ -1572,6 +2478,18 @@ Fíjese que el /producto punto/ (o producto escalar usual en \R[n]) de
 dos vectores \Vect{a} y \Vect{x} en $\R[n]$ es un caso particular en
 el que el sistema $\SV{A}$ es un vector $\Vect{a}$.
 
+Así, con ~*~ se escriben tanto el {{{libro(targ:productoPuntoenRn,producto punto)}}} de dos vectores
+como la combinación lineal de las columnas de una matriz:
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+u7 = Vector([1, 2, 3])
+M7 = Matrix([ [1,2,3], [4,5,6] ])
+print(dprint( (u7*u7,  M7*u7,  M7*u7 == (M7|1)*1 + (M7|2)*2 + (M7|3)*3) ))
+#+END_SRC
+
+#+RESULTS:
+=(14, Vector([14, 32]), True)=
+
 El producto del sistema \SV{A} de $p$ componentes por una matriz
 \Matdim{x}{p}{n} de \R[p\times n] a su derecha se define como el sistema tal
 que
@@ -1979,6 +2897,17 @@ siguiente tabla:
 
 Así, la variante 32 (\(=20+10+2\)) realiza una doble reducción, normaliza los pivotes y escalona
 el resultado; es decir, obtiene la forma escalonada reducida.
+
+Sin el número 20 las columnas no cambian de sitio. Así, la variante 12 (\(=10+2\)) hace la doble
+reducción y normaliza los pivotes, pero deja cada columna donde estaba: las columnas nulas del
+resultado ocupan el lugar de las columnas de la matriz que dependen de las anteriores.
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dmath( Matrix([ [1,2,1,4], [3,6,3,9], [2,4,2,9] ]).elim(12) ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cccc}1&0&0&0\\[0.6ex]0&0&0&1\\[0.6ex]3&0&0&- \frac{1}{3}\\ \end{array} \right]$$
 
 Como cada número de la lista es mayor que la suma de todos los menores que él, la descomposición
 de ~variante~ en sumandos es única, y se obtiene restando en cada paso el mayor número posible de
@@ -2401,6 +3330,19 @@ print(dprint( Matrix(A) & K.TrC == K ))
 
 (como las transformaciones elementales modifican el sistema sobre el que actúan, se han aplicado
 sobre la copia ~Matrix(A)~).
+
+Las {{{libro(targ:posicionPivote,posiciones de pivote)}}} se leen en la forma pre-escalonada: hay
+pivote en las columnas no nulas, y el método ~primer_no_nulo~ de cada una da (en una lista) el
+índice de la fila de su pivote. En esta matriz las tres columnas tienen pivote; las posiciones
+(fila, columna) son:
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+K7 = Matrix( [ [0,2,2], [1,-2,-8], [1,1,1] ] ).K()
+print(dprint( [(columna.primer_no_nulo()[0], j) for j, columna in enumerate(K7, 1) if columna.no_es_nulo()] ))
+#+END_SRC
+
+#+RESULTS:
+=[(2, 1), (1, 2), (3, 3)]=
 
 ***** Reducción con y sin fracciones
 
@@ -4105,6 +5047,20 @@ mismo.
 
 El segundo usa dicha norma para devolver un múltiplo con norma uno de cualquier vector no nulo.
 
+Con ellos se escriben las demás cuentas de la lección 11 del libro: un vector es
+{{{libro(def:vectorUnitario,unitario)}}} si su norma es uno, la distancia entre dos vectores es la
+norma de su diferencia y el coseno del ángulo que forman es su producto punto dividido por el
+producto de sus normas (son perpendiculares cuando su producto punto es cero):
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+u8 = Vector([1, 2, 2])
+w8 = Vector([2, 0, 1])
+print(dprint( (u8.norma(), u8.normalizado(), (u8 - w8).norma(), fracc(u8*w8, u8.norma()*w8.norma())) ))
+#+END_SRC
+
+#+RESULTS:
+=(3, Vector([1/3, 2/3, 2/3]), sqrt(6), 4*sqrt(5)/15)=
+
 #+name: Normalización de un Vector
 #+BEGIN_SRC python
 
@@ -5071,6 +6027,18 @@ def __init__(self, data):
 *** Métodos específicos de la subclase ~Matrix~
 **** Disposición de los elementos de una ~Matrix~
 
+Los siguientes métodos responden =True= o =False= a preguntas sobre la forma de la matriz:
+~es_cuadrada~, ~es_simetrica~, ~es_antisimetrica~, ~es_triangularSup~, ~es_triangularInf~,
+~es_triangular~ (superior o inferior) y ~es_diagonal~.
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+C7 = Matrix([ [1,2], [0,1] ])
+print(dprint( (C7.es_cuadrada(), C7.es_simetrica(), C7.es_triangularSup(), C7.es_triangular(), C7.es_diagonal()) ))
+#+END_SRC
+
+#+RESULTS:
+=(True, False, True, True, False)=
+
 #+name: Información sobre la disposición de los elementos de una Matrix
 #+BEGIN_SRC python
 
@@ -5217,6 +6185,23 @@ def det(self, sust=[]):
 
 **** Método de Gram-Schmidt
 
+El método ~GS~ aplica el método de Gram-Schmidt (lección 18 del libro) a las columnas de una
+~Matrix~: resta a cada columna sus proyecciones sobre las anteriores, con transformaciones
+elementales Tipo I. El resultado es una matriz con el mismo espacio columna y columnas
+perpendiculares entre sí. Con ~normalizada()~ se obtienen además columnas de norma uno, de modo
+que si las columnas de la matriz son independientes, $\Mat{Q}^\intercal\Mat{Q}=\Mat{I}$:
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+W8 = Matrix([ [1,0], [1,1], [1,2] ])
+Q8 = W8.GS().normalizada()
+print(dmath( Sistema([ W8, W8.GS(), Q8 ]) ))
+print(dprint( (~Q8 * Q8 == I(2),  W8.GS().span() == W8.span()) ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}\left[ \begin{array}{cc}1&0\\1&1\\1&2\\ \end{array} \right];& \left[ \begin{array}{cc}1&-1\\1&0\\1&1\\ \end{array} \right];& \left[ \begin{array}{cc}\frac{\sqrt{3}}{3}&- \frac{\sqrt{2}}{2}\\[0.6ex]\frac{\sqrt{3}}{3}&0\\[0.6ex]\frac{\sqrt{3}}{3}&\frac{\sqrt{2}}{2}\\ \end{array} \right];\end{array} \right]$$
+=(True, True)=
+
 #+name: Método Gram-Schmidt para ortogonalizar un sistema de Vectores de Rn
 #+BEGIN_SRC python
 
@@ -5244,6 +6229,50 @@ def GS(self):
     return A
 
 #+END_SRC
+
+**** Proyección ortogonal sobre el espacio columna de una ~Matrix~
+
+El módulo no tiene un método para proyectar: la proyección se escribe como en la lección 13 del
+libro. La proyección ortogonal de \Vect{y} sobre el espacio columna de \Mat{A} es
+$\Mat{A}\Vect{x}$, donde \Vect{x} es cualquier solución del /sistema de ecuaciones normales/
+$\Mat{A}^\intercal\Mat{A}\Vect{x}=\Mat{A}^\intercal\Vect{y}$:
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+W8 = Matrix([ [1,0], [1,1], [1,2] ])
+y8 = Vector([6, 0, 0])
+x8 = SEL(~W8*W8, ~W8*y8).solP
+print(dprint( (x8,  W8*x8,  y8 - W8*x8) ))
+#+END_SRC
+
+#+RESULTS:
+=(Vector([5, -3]), Vector([5, 2, -1]), Vector([1, -2, 1]))=
+
+El último vector (la diferencia entre \Vect{y} y su proyección) es perpendicular a las columnas de
+\Mat{A}. Si las columnas de \Mat{A} son linealmente independientes, la /matriz proyección/ es
+$\Mat{P}=\Mat{A}(\Mat{A}^\intercal\Mat{A})^{-1}\Mat{A}^\intercal$; es simétrica e idempotente:
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+P8 = W8 * (~W8*W8)**-1 * ~W8
+print(dmath( P8 ))
+print(dprint( (P8*y8,  P8.es_simetrica(),  P8*P8 == P8,  (y8 - P8*y8) in ~W8.span()) ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}\frac{5}{6}&\frac{1}{3}&- \frac{1}{6}\\[0.6ex]\frac{1}{3}&\frac{1}{3}&\frac{1}{3}\\[0.6ex]- \frac{1}{6}&\frac{1}{3}&\frac{5}{6}\\ \end{array} \right]$$
+=(Vector([5, 2, -1]), True, True, True)=
+
+Con una base ortogonal del subespacio (la que da ~GS~) la proyección es la suma de las proyecciones
+sobre cada vector de la base, y los coeficientes (los /coeficientes de Fourier/) se calculan uno a
+uno:
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+G8 = W8.GS()
+coeficientes = [fracc(y8*(G8|j), (G8|j)*(G8|j)) for j in (1, 2)]
+print(dprint( (coeficientes,  G8*Vector(coeficientes) == P8*y8) ))
+#+END_SRC
+
+#+RESULTS:
+=([2, -3], True)=
 
 **** Otros métodos específicos de las matrices cuadradas que usan eliminación
 ***** Rango de una Matrix
@@ -6812,6 +7841,55 @@ estos métodos: ~DiagonalizaS(A, espectro)~ es lo mismo que
 Si la lista no contiene los autovalores de la matriz con sus
 multiplicidades, se produce un error que indica el motivo.
 
+*Cómo obtener el espectro.* El módulo no calcula los autovalores: son las raíces del polinomio
+característico (lección 16 del libro), que es el determinante de $\Mat{A}-\lambda\Mat{I}$. La
+función ~sympy.roots~ da cada raíz con su multiplicidad algebraica, y con eso se escribe la lista:
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+F8 = Matrix([ [2,1,0], [0,2,0], [0,0,3] ])
+lam8 = sympy.symbols('lambda')
+raices = sympy.roots( (F8 - lam8*I(3)).determinante(), lam8 )
+espectro8 = [raiz for raiz in raices for veces in range(raices[raiz])]
+print(dprint( (raices, espectro8) ))
+#+END_SRC
+
+#+RESULTS:
+=({3: 1, 2: 2}, [3, 2, 2])=
+
+Los autovectores de un autovalor son las soluciones no nulas del correspondiente sistema
+homogéneo, y el número de soluciones especiales es su multiplicidad geométrica:
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dprint( (Homogenea(F8 - 2*I(3)).sgen,  Homogenea(F8 - 3*I(3)).sgen) ))
+#+END_SRC
+
+#+RESULTS:
+=(Sistema([Vector([1, 0, 0]);]), Sistema([Vector([0, 0, 1]);]))=
+
+*Cómo saber si una matriz es diagonalizable.* Lo es cuando el resultado de ~diagonalizaS~ es
+diagonal. Aquí no lo es (el autovalor 2 tiene multiplicidad algebraica 2 y geométrica 1):
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dprint( F8.diagonalizaS(espectro8).es_diagonal() ))
+#+END_SRC
+
+#+RESULTS:
+=False=
+
+*Cómo clasificar una forma cuadrática.* Con los signos de la diagonal que da ~diagonalizaC~
+(lección 19 del libro): es definida positiva si todos son positivos, semidefinida positiva si
+ninguno es negativo, definida negativa si todos son negativos, semidefinida negativa si ninguno es
+positivo, e indefinida si los hay positivos y negativos. La siguiente es indefinida:
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+X8 = Matrix([ [1,2], [2,1] ])
+v8 = Vector(sympy.symbols('x_1 x_2'))
+print(dprint( (sympy.expand(v8*X8*v8),  X8.diagonalizaC().diag()) ))
+#+END_SRC
+
+#+RESULTS:
+=(x_1**2 + 4*x_1*x_2 + x_2**2, Vector([1, -3]))=
+
 **** Ejemplos de diagonalización
 
 Una matriz simétrica con autovalores 1 y 3:
@@ -7771,7 +8849,8 @@ $\InvOEg[k]\cdots\InvOEg[1]$. De este modo
 \end{displaymath}
 El siguiente método devuelve la potencia ~n~-ésima de una
 transformación elemental y cuando ~n~ es $-1$ dicha potencia es la
-inversa:
+inversa (el método ~Tinversa()~ da ese mismo resultado: las inversas de cada transformación, en
+orden contrario):
 #+BEGIN_SRC jupyter-python :exports code :results silent
 T([ (1, 2, 3), (fracc(1,3), 2), {1, 2} ]) **(-1)
 #+END_SRC
@@ -8170,6 +9249,25 @@ a la izquierda y las cartesianas a la derecha. Los métodos ~span~ y
 | =sgen=   | sistema generador de las ecuaciones paramétricas; si la dimensión es cero, el vector nulo |
 | =cart=   | ~Matrix~ de coeficientes de las ecuaciones cartesianas                                 |
 
+Cuando el subespacio se crea con un ~Sistema~ de vectores, =base= está formada por vectores de ese
+mismo sistema: los que ocupan las posiciones de las columnas no nulas de una forma pre-escalonada
+de la matriz que tiene esos vectores por columnas. Es el procedimiento de la
+{{{libro(target:SistemasAcoplados,Sección 9.5.1 del libro)}}} para elegir una base entre los
+vectores de un sistema generador (y =sgen= es esa misma base). En el siguiente ejemplo las
+columnas no nulas de la forma pre-escalonada son la primera y la tercera, y la base del espacio
+columna son la primera y la tercera columnas de la matriz:
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+M9 = Matrix([ [0,0,1,2], [1,2,1,3], [2,4,3,8] ])
+print(dmath( Sistema([ M9, M9.K(), M9.span().base ]) ))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}\left[ \begin{array}{cccc}0&0&1&2\\1&2&1&3\\2&4&3&8\\ \end{array} \right];& \left[ \begin{array}{cccc}0&0&1&0\\1&0&0&0\\2&0&1&0\\ \end{array} \right];& \left[ \begin{array}{cc}\begin{pmatrix}0\\ 1\\ 2\end{pmatrix};& \begin{pmatrix}1\\ 1\\ 3\end{pmatrix};\end{array} \right];\end{array} \right]$$
+
+Cuando se crea con una ~Matrix~, =sgen= y =base= son las soluciones especiales que da la
+eliminación (las de ~Homogenea(M).sgen~).
+
 | Expresión             | Resultado                                                    |
 |-----------------------+--------------------------------------------------------------|
 | =v in A=              | indica si el vector =v= pertenece al subespacio =A=          |
@@ -8417,6 +9515,40 @@ no cambia: usa siempre la escritura con la matriz, el vector
 \(\boldsymbol{p}\) y la letra \(\boldsymbol{v}\).
 
 
+*Los cuatro subespacios fundamentales de una matriz* (lección 10 del libro). El espacio columna de
+una matriz ~M~ es ~M.span()~ y su espacio nulo es ~M.espacio_nulo()~; el espacio fila y el espacio
+nulo por la izquierda son los de su transpuesta: =(~M).span()= y =(~M).espacio_nulo()=. La dimensión
+de los dos primeros suma el número de columnas y la de los dos últimos el número de filas:
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+M9 = Matrix([ [1,2,0,1], [0,1,1,0], [1,2,0,1] ])
+print(dprint( (M9.span().dim, M9.espacio_nulo().dim, (~M9).span().dim, (~M9).espacio_nulo().dim) ))
+#+END_SRC
+
+#+RESULTS:
+=(2, 2, 2, 1)=
+
+El espacio nulo es el complemento ortogonal del espacio fila, y el espacio nulo por la izquierda el
+del espacio columna:
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dprint( (~((~M9).span()) == M9.espacio_nulo(),  ~(M9.span()) == (~M9).espacio_nulo()) ))
+#+END_SRC
+
+#+RESULTS:
+=(True, True)=
+
+La base del espacio fila que da =(~M).span().base= está formada por filas de la matriz, y la del
+espacio nulo por la izquierda por las soluciones especiales de la transpuesta:
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+print(dprint( ((~M9).span().base,  (~M9).espacio_nulo().base) ))
+#+END_SRC
+
+#+RESULTS:
+=(Sistema([Vector([1, 2, 0, 1]); Vector([0, 1, 1, 0]);]), Sistema([Vector([-1, 0, 1]);]))=
+
+
 *** Implementación de ~SubEspacio~
 
 La implementación requiere encontrar un ~Sistema~ base del
@@ -8582,10 +9714,13 @@ def __add__(self, other):
 
 #+END_SRC
 
-y definimos otro método que nos devuelva la intersección: ~A & B~. 
-# Para ello apilamos las matrices de las ecuaciones cartesianas en una
-# sola ~Matrix~ y obtenemos el ~SubEspacio~ correspondiente. 
-Si ~other~ es un ~EAfin~ llamamos al método de la intersección entre
+El método ~A & B~ devuelve la intersección. Usa el procedimiento de la lección 10 del libro
+(sección «Suma de subespacios»): si las columnas de \Mat{A} son una base del primer subespacio y
+las de \Mat{B} una base del segundo, cada solución del sistema homogéneo
+$\big[\Mat{A}\;\Mat{B}\big]\Vect{z}=\Vect{0}$ da, con sus primeras componentes, una combinación
+lineal de las columnas de \Mat{A} que también es combinación lineal de las de \Mat{B}. La clase
+~Interseccion~ (Sección [[Intersección de dos subespacios. La clase ~Interseccion~]]) hace lo
+mismo y guarda los pasos. Si ~other~ es un ~EAfin~ llamamos al método de la intersección entre
 un ~EAfin~ y un ~SubEspacio~.
 
 #+BEGIN_SRC python
@@ -8610,8 +9745,11 @@ def __and__(self, other):
 
 # return SubEspacio( self.cart.apila(other.cart), Rn=self.Rn )
 
-Con =~A= obtenemos el complemento ortogonal (el ~SubEspacio~ generado
-por las filas de ~self.cart~)
+Con =~A= obtenemos el complemento ortogonal: el conjunto de los vectores perpendiculares a todos
+los de ~A~ (lección 11 del libro, sección «Subespacios ortogonales en $\R[n]$»). Como ~A~ es el
+conjunto de soluciones de $\Mat{C}\Vect{v}=\Vect{0}$, donde \Mat{C} es ~A.cart~, sus vectores son
+los perpendiculares a las filas de \Mat{C}; por eso el complemento ortogonal es el ~SubEspacio~
+generado por las filas de ~self.cart~
 
 #+BEGIN_SRC python
 
@@ -9758,6 +10896,19 @@ print(dmath( D ))
 #+RESULTS:
 $$\left\{\ \begin{pmatrix}0\\ 0\end{pmatrix}\ \right\}$$
 
+*Independencia lineal.* ~Homogenea~ admite también un ~Sistema~ de vectores. Los vectores son
+linealmente independientes cuando la única combinación lineal nula es la de coeficientes nulos, es
+decir, cuando =determinado= es =True=. Si no lo son, =sgen= da los coeficientes de combinaciones
+lineales nulas (lección 9 del libro). Aquí el tercer vector es la suma de los dos primeros:
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+Z8 = Sistema([ Vector([1,0,1]), Vector([1,1,0]), Vector([2,1,1]) ])
+print(dprint( (Homogenea(Z8).determinado,  Homogenea(Z8).sgen,  Z8*Vector([-1,-1,1])) ))
+#+END_SRC
+
+#+RESULTS:
+=(False, Sistema([Vector([-1, -1, 1]);]), Vector([0, 0, 0]))=
+
 *Marcas de corte.* Si la matriz es una concatenación con marcas, las marcas se conservan en todos los
 pasos y se repiten, como líneas horizontales, en el bloque inferior. En el siguiente ejemplo las dos
 primeras columnas son de una matriz ~A~ y las dos últimas de una matriz ~B~. Bajo la columna que se
@@ -9784,6 +10935,8 @@ escrito sobre la matriz identidad de orden $p+q$ (es decir, llama a
 primeras componentes forman una columna de \Mat{X} y las $q$ últimas una columna de \Mat{Y}, de modo
 que $\Mat{A}\Mat{X}=-\Mat{B}\Mat{Y}$. Las columnas de $\Mat{A}\Mat{X}$ generan la intersección; y
 son una base si los vectores de ~A~ son linealmente independientes y los de ~B~ también.
+Es el procedimiento del ejemplo y de la proposición de la sección «Suma de subespacios» de la
+lección 10 del libro.
 
 ~Interseccion(A, B)~ admite dos matrices con el mismo número de filas o dos sistemas de vectores con
 el mismo número de componentes. Como en ~Homogenea~, con un tercer argumento no nulo,
@@ -10395,6 +11548,45 @@ print(dmath( N ))
 
 #+RESULTS:
 $$\emptyset$$
+
+*Sistemas con un parámetro.* La matriz o el lado derecho pueden contener símbolos, pero la
+eliminación trata como no nula toda expresión que contenga un símbolo. Por eso el resultado vale
+para los valores del parámetro que no anulan ninguna de esas expresiones, pero puede ser otro para
+los que sí las anulan. En el siguiente sistema ~SEL~ responde que no hay solución, y sí la hay
+cuando \(k=2\):
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+Q8 = Matrix([ [1,2], [2,4], [1,0] ])
+k8 = sympy.symbols('k')
+d8 = Vector([1, k8, 3])
+print(dprint( SEL(Q8, d8).solP ))
+#+END_SRC
+
+#+RESULTS:
+=set()=
+
+Los valores especiales se encuentran con las ecuaciones cartesianas del espacio columna: el sistema
+tiene solución cuando el lado derecho las cumple. Después se resuelve el sistema para cada valor,
+con el argumento ~sust~ (o con el método ~subs~):
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+condicion8 = Q8.span().cart * d8
+print(dprint( (condicion8,  sympy.solve(condicion8|1, k8),  SEL(Q8, d8, sust=[(k8, 2)]).solP) ))
+#+END_SRC
+
+#+RESULTS:
+=(Vector([k - 2]), [2], Vector([3, -1]))=
+
+Lo mismo ocurre con el rango y con la inversa: los valores del parámetro para los que una matriz
+cuadrada es singular son las raíces de su determinante.
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+N8 = Matrix([ [1,k8], [1,1] ])
+print(dprint( (N8.rango(),  sympy.solve(N8.determinante(), k8),  N8.subs((k8, 1)).rango()) ))
+#+END_SRC
+
+#+RESULTS:
+=(2, [1], 1)=
 
 
 *** Ejemplo: varios sistemas con la misma matriz de coeficientes
@@ -11407,6 +12599,20 @@ y, al terminar, es el producto de los elementos de la diagonal. Es el
 procedimiento de la
 {{{libro(target:CalculoDeterminantePorEliminacion,sección «Cálculo del determinante por eliminación Gaussiana» del libro)}}}.
 
+Hay tres maneras de pedir un determinante. ~Determinante(A)~ es la clase de este capítulo: guarda
+el proceso (=tex=) y el valor (=valor=). El método ~A.determinante()~ da solo el valor, calculado
+de la misma manera. Y ~A.det()~ lo calcula con la expansión de Laplace por la primera columna
+(el desarrollo por cofactores de la lección 15 del libro), sin eliminación. Los tres admiten
+matrices con símbolos:
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+D8 = Matrix([ [1,-1,0], [1,sympy.symbols('k'),1], [2,0,3] ])
+print(dprint( (Determinante(D8).valor,  D8.determinante(),  D8.det()) ))
+#+END_SRC
+
+#+RESULTS:
+=(3*k + 1, 3*k + 1, 3*k + 1)=
+
 | Argumento | Significado                                                              |
 |-----------+--------------------------------------------------------------------------|
 | =data=    | matriz cuadrada                                                          |
@@ -11613,12 +12819,37 @@ except ValueError as error:
 #+RESULTS:
 =La matriz no es cuadrada: tiene 2 filas y 3 columnas=
 
+Las propiedades de la lección 14 del libro se comprueban aplicando transformaciones elementales a
+una copia de la matriz: un intercambio de columnas cambia el signo del determinante, multiplicar
+una columna por un número lo multiplica por ese número y una transformación Tipo I no lo cambia.
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+D8 = Matrix([ [1,-1,0], [1,1,1], [2,0,3] ])
+print(dprint( (D8.determinante(),  (Matrix(D8) & T({1,2})).determinante(),
+               (Matrix(D8) & T((10,1))).determinante(),  (Matrix(D8) & T((7,1,2))).determinante()) ))
+#+END_SRC
+
+#+RESULTS:
+=(4, -4, 40, 4)=
+
+El determinante de la transpuesta es el mismo, el de un producto es el producto de los
+determinantes y el de la inversa es el inverso:
+
+#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+E8 = Matrix([ [1,1,1], [1,2,2], [1,2,3] ])
+print(dprint( ((~D8).determinante(),  (D8*E8).determinante() == D8.determinante()*E8.determinante(),
+               (D8**-1).determinante()) ))
+#+END_SRC
+
+#+RESULTS:
+=(4, True, 1/4)=
+
 
 * La clase ~FuncionLineal~
 
 *** Implementación de las funciones lineales en la clase ~FuncionLineal~
 
-Una función lineal queda determinada por las imágenes de los vectores de una base de su dominio.
+Una {{{libro(target:funLineal,función lineal)}}} queda determinada por las imágenes de los vectores de una base de su dominio.
 ~FuncionLineal(dominio, imagenes)~ recibe unos vectores y sus imágenes, en el mismo orden (para
 funciones de \(\R\) en \(\R\) bastan números). Si los pares no son compatibles con una función
 lineal, se muestra la eliminación que lo prueba y se produce un error. Los atributos ~dominio~,
