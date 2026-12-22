@@ -136,8 +136,8 @@
   "tex": "\\begin{pmatrix}2\\\\ 5\\\\ 3\\end{pmatrix}"
  },
  "FL_nucleo": {
-  "repr": "SubEspacio(Sistema([Vector([0, 0])]))",
-  "tex": "\\left\\{\\ \\begin{pmatrix}0\\\\ 0\\end{pmatrix}\\ \\right\\}"
+  "repr": "SubEspacio(Sistema([Vector([-2, 1])]))",
+  "tex": "\\left\\{ \\boldsymbol{v}\\in\\mathbb{R}^2\\ \\left|\\ \\text{existe}\\ \\boldsymbol{p}\\in\\mathbb{R}^1\\ \\text{tal que}\\ \\boldsymbol{v}= \\left[ \\begin{array}{c}-2\\\\1\\\\ \\end{array} \\right]\\boldsymbol{p}\\right. \\right\\}\\; = \\;\\left\\{ \\boldsymbol{v}\\in\\mathbb{R}^2\\ \\left|\\ \\left[ \\begin{array}{cc}1&2\\\\ \\end{array} \\right]\\boldsymbol{v}=\\begin{pmatrix}0,\\end{pmatrix}\\right.\\right\\}"
  },
  "FuncionLineal": {
   "repr": "Pares (dominio, imagen) tras la eliminación: BlockM([BlockV([Vector([1, 0]), Vector([0, 1])]), BlockV([Vector([1, 1, 0]), Vector([0, 1, 1])])])",

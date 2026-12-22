@@ -268,6 +268,13 @@ TEXTOS_DE_SALIDA = {
             'aviso_de_precedencia_del_producto': ('Si quería multiplicar componentes, use paréntesis; '
                                      'por ejemplo, (a|1)*(b|2), pues Python calcula a|1*b|2 como a|(1*b)|2'),
             # Python calcula las sumas y las restas antes que el selector |
+            'numero_y_sistema': ('No se suma ni se resta un número a un Sistema; si quería sumar o '
+                                 'restar un múltiplo de la matriz identidad, escriba, por ejemplo, A - 6*I(A.n)'),
+            'tupla_sin_parentesis': ('T({0}) no es válido: escriba T(({0})), con la tupla entre paréntesis '
+                                     '(o una lista de tuplas: T([(a, i), (b, j, k)]))'),
+            'abreviatura_no_valida': ('{0} no es una abreviatura de una transformación elemental: use una tupla '
+                                      '(a, i) o (a, i, j), un conjunto {{i, j}}, una lista de ellas o una T'),
+            'falta_la_T': ('Las transformaciones elementales se escriben con T: escriba T({0}) en lugar de {0}'),
             'aviso_de_precedencia': ('Si quería operar con componentes, use paréntesis; '
                                      'por ejemplo, (a|1) + (b|1), pues Python calcula a|1 + b|1 como a|(1 + b)|1'),
             'variables':      ('variable', 'variables'),
@@ -337,6 +344,13 @@ TEXTOS_DE_SALIDA = {
             'objeto_de_la_clase': 'an object of class {}',
             'aviso_de_precedencia_del_producto': ('If you meant to multiply components, use parentheses; '
                                      'for example, (a|1)*(b|2), since Python computes a|1*b|2 as a|(1*b)|2'),
+            'numero_y_sistema': ('A number cannot be added to or subtracted from a Sistema; if you meant to add '
+                                 'or subtract a multiple of the identity matrix, write, for example, A - 6*I(A.n)'),
+            'tupla_sin_parentesis': ('T({0}) is not valid: write T(({0})), with the tuple in parentheses '
+                                     '(or a list of tuples: T([(a, i), (b, j, k)]))'),
+            'abreviatura_no_valida': ('{0} is not an abbreviation of an elementary transformation: use a tuple '
+                                      '(a, i) or (a, i, j), a set {{i, j}}, a list of them or a T'),
+            'falta_la_T': ('Elementary transformations are written with T: write T({0}) instead of {0}'),
             'aviso_de_precedencia': ('If you meant to operate with components, use parentheses; '
                                      'for example, (a|1) + (b|1), since Python computes a|1 + b|1 as a|(1 + b)|1'),
             'variables':      ('variable', 'variables'),
@@ -1752,7 +1766,7 @@ class Sistema:
         Matrix([Vector([2, 5]), Vector([5, 2])])
         """
         if not type(self)==type(other) or not len(self)==len(other):
-            raise ValueError (texto_de_salida('solo_se_suman'))
+            raise ValueError (texto_de_salida('solo_se_suman') + ('. ' + texto_de_salida('numero_y_sistema') if es_numero(other) else ''))
         suma = self.fullcopy()
         suma.lista = [ (self|i) + (other|i) for i in range(1,len(self)+1) ]
         suma.corteSistema.update(other.corteSistema)
@@ -1773,7 +1787,7 @@ class Sistema:
         Matrix([Vector([0, 5]), Vector([5, 0])])
         """
         if not type(self)==type(other) or not len(self)==len(other):
-            raise ValueError (texto_de_salida('solo_se_restan'))
+            raise ValueError (texto_de_salida('solo_se_restan') + ('. ' + texto_de_salida('numero_y_sistema') if es_numero(other) else ''))
         diferencia = self.fullcopy()
         diferencia.lista = [ (self|i) - (other|i) for i in range(1,len(self)+1) ]
         diferencia.corteSistema.update(other.corteSistema)
@@ -1905,6 +1919,8 @@ class Sistema:
         Sistema([Vector([15, 10]); Vector([0, 2]); Vector([1, 0]);])
         
         """
+        if not isinstance(operaciones, T):
+            raise ValueError(texto_de_salida('falta_la_T').format(operaciones))
         def por(elemento, numero):
             "Producto del elemento por el factor de la transformación, en el lado que corresponde"
             if factor_por_la_izquierda or not no_conmuta(numero):
@@ -2811,6 +2827,8 @@ class BlockM(Sistema):
         Matrix([Vector([40, 3, 1]), Vector([50, 4, 2])])
         
         """
+        if not isinstance(operaciones, T):
+            raise ValueError(texto_de_salida('falta_la_T').format(operaciones))
         for item in reversed(operaciones.abreviaturas):
             if isinstance(item, (set, tuple) ):
                 self.lista = (~((~self).__and__(T(item), factor_por_la_izquierda=True))).lista.copy()
@@ -3598,8 +3616,12 @@ class T:
                 return [abrv for item in arg for abrv in CreaListaAbreviaturas(item)]
             if isinstance(arg, T):
                 return CreaListaAbreviaturas(arg.abreviaturas) 
+            raise ValueError(texto_de_salida('abreviatura_no_valida').format(arg))
         
         def concatenaTodasLasAbreviaturasDeLos(args):
+            if len(args) in (2, 3) and all(es_numero(a) or isinstance(a, sympy.Basic) for a in args):
+                # T(2,1,3) en lugar de T((2,1,3)): falta el paréntesis de la tupla
+                raise ValueError(texto_de_salida('tupla_sin_parentesis').format(', '.join(str(a) for a in args)))
             return [abrv for item in args for abrv in CreaListaAbreviaturas(item)]
         
         self.abreviaturas = concatenaTodasLasAbreviaturasDeLos(args)
@@ -5558,9 +5580,19 @@ class FuncionLineal:
             
         
         def kernel(self):
-            dominio = self.pares|1 
-            imagen  = self.pares|2 
-            s_generador = [punto for j,punto in enumerate(dominio, 1) if (imagen|j).es_nulo()]
+            """Núcleo de la función
+        
+            Se pre-escalona la matriz que tiene en cada columna la imagen de un
+            vector y, debajo, el vector (como [A; I] para el espacio nulo de A),
+            tomando los pivotes en las imágenes. Bajo cada columna cuya imagen
+            queda nula hay un vector del núcleo.
+            """
+            dominio = self.pares|1
+            imagen  = self.pares|2
+            D, F    = Matrix(Sistema(list(dominio))), Matrix(Sistema(list(imagen)))
+            K       = F.apila(D).K()
+            arriba, abajo = tuple(range(1, F.m+1)), tuple(range(F.m+1, F.m+D.m+1))
+            s_generador = [abajo|K|j for j in range(1, K.n+1) if (arriba|K|j).es_nulo()]
             return Sistema(s_generador).span(Rn=(dominio).span().Rn)
         
                 

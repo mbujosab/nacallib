@@ -34,6 +34,7 @@ def test_hay_enlaces_al_libro():
 @pytest.mark.skipif(not (LIBRO / 'partes').is_dir(), reason='no está el repositorio del libro')
 def test_las_anclas_existen_en_el_libro():
     fuentes = ''.join(f.read_text(encoding='utf-8', errors='replace') for f in LIBRO.glob('partes/**/*.tex'))
+    fuentes = re.sub(r'(?<!\\)%.*', '', fuentes)     # sin comentarios: un ancla comentada no existe
     con_nombre = set(re.findall(r'\\hypertarget\{([^}]+)\}', fuentes))
     salida = LIBRO / 'libro.out'
     numericas = set(re.findall(r'\\BOOKMARK \[\d+\]\[[^\]]*\]\{([^}]+)\}',

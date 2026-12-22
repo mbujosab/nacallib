@@ -1514,3 +1514,40 @@ def test_combinacion_tex():
     a, b = sympy.symbols('a b')
     assert combinacion_tex([a + b, -1], [sympy.Symbol('u'), 'v']) == r'\left(a + b\right) u - v'
     assert combinacion_tex([0, 0], ['x', 'y']) == '0'
+
+
+def test_nucleo_de_una_funcion_lineal_no_inyectiva():
+    f = FuncionLineal(Sistema([Vector([1, 0]), Vector([0, 1])]),
+                      Sistema([Vector([1, 1]), Vector([2, 2])]))
+    assert f.nucleo == SubEspacio(Sistema([Vector([-2, 1])]))
+    assert Vector([1, 1]) in f.preimagen_de(Vector([3, 3]))
+    g = FuncionLineal(Sistema([Vector([1, 0, 0]), Vector([0, 1, 0]), Vector([0, 0, 1])]),
+                      Sistema([Vector([1, 0]), Vector([0, 1]), Vector([1, 1])]))
+    assert g.nucleo.dim == 1 and Vector([1, 1, -1]) in g.nucleo
+    h = FuncionLineal(Sistema([Vector([1, 0]), Vector([0, 1])]),
+                      Sistema([Vector([1, 1]), Vector([0, 2])]))
+    assert h.nucleo.dim == 0 and h.es_invertible()
+
+
+def test_errores_de_quien_empieza():
+    try:
+        for lengua, tupla, falta_T, numero in (
+                ('es', r'escriba T\(\(2, 1, 3\)\)', r'escriba T\(\(2, 1, 2\)\)', r'A - 6\*I\(A.n\)'),
+                ('en', r'write T\(\(2, 1, 3\)\)', r'write T\(\(2, 1, 2\)\)', r'A - 6\*I\(A.n\)')):
+            idioma(lengua)
+            with pytest.raises(ValueError, match=tupla):
+                T(2, 1, 3)
+            with pytest.raises(ValueError, match=falta_T):
+                I(2) & (2, 1, 2)
+            with pytest.raises(ValueError, match=falta_T):
+                (2, 1, 2) & I(2)
+            with pytest.raises(ValueError, match=numero):
+                I(2) - 6
+            with pytest.raises(ValueError, match=numero):
+                I(2) + 6
+            with pytest.raises(ValueError):
+                T(5)
+    finally:
+        idioma('es')
+    assert T((2, 1, 3)).abreviaturas == [(2, 1, 3)]
+    assert T([(2, 1), {1, 2}]).abreviaturas == [(2, 1), {1, 2}]
