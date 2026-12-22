@@ -64,7 +64,7 @@ def test_ejemplos_de_la_documentacion(encabezado):
     for codigo, resultado in BLOQUE.findall(seccion(encabezado)):
         salida = io.StringIO()
         with contextlib.redirect_stdout(salida):
-            exec(codigo, entorno)
+            ejecuta_como_jupyter(codigo, entorno)   # como Jupyter: escribe la última línea
         if resultado:
             assert salida.getvalue().strip() == resultado.strip(), codigo
             comprobados += 1
