@@ -1576,9 +1576,13 @@ class Sistema:
        
     
     def primer_no_nulo(self, reglasDeSustitucion=[]):
-        """Devuelve una lista con la posición del primer no nulo o vacía si
-        todos los elementos son nulos
+        """Lista con la posición del primer elemento no nulo; lista vacía si todos son nulos
     
+        En una columna de una forma pre-escalonada, es la fila de su pivote.
+    
+        Ejemplos:
+        >>> Vector([0,3,5]).primer_no_nulo(), V0(3).primer_no_nulo()
+        ([2], [])
         """
         sistema = self.subs(reglasDeSustitucion)
         return next( ([indice] for indice, elemento in enumerate(sistema, 1) if CreaSistema(elemento).no_es_nulo()), [])
@@ -1638,10 +1642,40 @@ class Sistema:
     
     
     def span(self, sust=[], Rn=[]):
+        """SubEspacio generado por los elementos del Sistema (las columnas, si es una Matrix)
+    
+        A.span() es lo mismo que SubEspacio(A.sis()). El sistema A x = b tiene
+        solución cuando b pertenece a A.span().
+    
+        Parámetros:
+            sust (list): reglas de sustitución de variables simbólicas
+            Rn (int): número de componentes; solo hace falta si el Sistema es vacío
+    
+        Ejemplos:
+        >>> A = Matrix([[1,2],[2,4],[1,0]])
+        >>> A.span().dim, A.span().base
+        (2, Sistema([Vector([1, 2, 1]); Vector([2, 4, 0]);]))
+        >>> Vector([1,2,3]) in A.span(), Vector([1,3,3]) in A.span()
+        (True, False)
+        """
         return SubEspacio(self.sis(), sust, Rn)
     
     
     def espacio_nulo(self, sust=[], Rn=[]):
+        """SubEspacio de las soluciones de A x = 0 (el espacio nulo de una Matrix)
+    
+        A.espacio_nulo() es lo mismo que SubEspacio(A) y que Homogenea(A).enulo.
+    
+        Parámetros:
+            sust (list): reglas de sustitución de variables simbólicas
+    
+        Ejemplos:
+        >>> A = Matrix([[1,2,0],[2,4,1]])
+        >>> A.espacio_nulo().base
+        Sistema([Vector([-2, 1, 0]);])
+        >>> A.espacio_nulo() == Homogenea(A).enulo, A*Vector([-2,1,0])
+        (True, Vector([0, 0]))
+        """
         if self: Rn = self.n
         K = self.elim(0, False, sust)
         E = I(self.n) & T(K.pasos[1])
@@ -2145,23 +2179,90 @@ class Sistema:
             
     
     def K(self,rep=0, sust=[], repsust=0):
-        """Una forma pre-escalonada por columnas (K) de una Matrix"""
+        """Una forma pre-escalonada por columnas (K) de una Matrix
+    
+        Con cada pivote se anulan los componentes que tiene a su derecha, sin
+        cambiar las columnas de sitio. A.K() es lo mismo que A.elim(0) y que
+        Elim(A).
+    
+        Parámetros:
+            rep (bool): si es cierto se muestran en Jupyter los pasos dados
+            sust (list): reglas de sustitución de variables simbólicas
+            repsust (bool): si es cierto los pasos se muestran tras la
+                sustitución
+    
+        Atributos del resultado:
+            TrC (T): transformaciones aplicadas a las columnas
+            TrF (T): transformaciones aplicadas a las filas (ninguna)
+            pasos (list): [pasos sobre las filas, pasos sobre las columnas]
+            tex (str): código LaTeX con los pasos dados
+    
+        Ejemplos:
+        >>> A = Matrix([[0,2,2],[1,-2,-8],[1,1,1]])
+        >>> K = A.K()
+        >>> K
+        Matrix([Vector([0, 1, 1]), Vector([2, 0, 3]), Vector([0, 0, 6])])
+        >>> K.TrC
+        T([(2, 1, 2), (8, 1, 3), (-1, 2, 3)])
+        >>> Matrix(A) & K.TrC == K
+        True
+        """
         return self.elim(0, rep, sust, repsust)
         
     def L(self,rep=0, sust=[], repsust=0): 
-        """Una forma escalonada por columnas (L) de una Matrix"""
+        """Una forma escalonada por columnas (L) de una Matrix
+    
+        Es una forma pre-escalonada con las columnas reordenadas para que los
+        pivotes formen una escalera. A.L() es lo mismo que A.elim(20) y que
+        ElimG(A). Los parámetros y los atributos del resultado son los de K.
+    
+        Ejemplos:
+        >>> A = Matrix([[0,2,2],[1,-2,-8],[1,1,1]])
+        >>> A.L()
+        Matrix([Vector([2, 0, 3]), Vector([0, 1, 1]), Vector([0, 0, 6])])
+        """
         return self.elim(20, rep, sust, repsust)
         
     def R(self,rep=0, sust=[], repsust=0):
-        """Forma escalonada reducida por columnas (R) de una Matrix"""
+        """La forma escalonada reducida por columnas (R) de una Matrix
+    
+        Es la forma escalonada en la que cada pivote es 1 y es el único
+        elemento no nulo de su fila. A.R() es lo mismo que A.elim(32) y que
+        ElimGJ(A). Los parámetros y los atributos del resultado son los de K.
+    
+        Ejemplos:
+        >>> A = Matrix([[1,2,3],[2,4,7]])
+        >>> A.R()
+        Matrix([Vector([1, 0]), Vector([0, 1]), Vector([0, 0])])
+        """
         return self.elim(32, rep, sust, repsust)
     
     def U(self,rep=0, sust=[], repsust=0): 
-        """Una forma escalonada por filas (U) de una Matrix"""
+        """Una forma escalonada por filas (U) de una Matrix
+    
+        Se obtiene con transformaciones elementales de las filas. A.U() es lo
+        mismo que A.elim(24) y que ElimGF(A). Los parámetros y los atributos
+        del resultado son los de K (las transformaciones quedan en TrF).
+    
+        Ejemplos:
+        >>> A = Matrix([[1,2,3],[2,4,7]])
+        >>> A.U()
+        Matrix([Vector([1, 0]), Vector([2, 0]), Vector([3, 1])])
+        """
         return self.elim(24, rep, sust, repsust)
     
     def UR(self,rep=0, sust=[], repsust=0): 
-        """Una forma escalonada reducida por filas (U) de una Matrix"""
+        """La forma escalonada reducida por filas (UR) de una Matrix
+    
+        Se obtiene con transformaciones elementales de las filas. A.UR() es lo
+        mismo que A.elim(36) y que ElimGJF(A). Los parámetros y los atributos
+        del resultado son los de K (las transformaciones quedan en TrF).
+    
+        Ejemplos:
+        >>> A = Matrix([[1,2,3],[2,4,7]])
+        >>> A.UR()
+        Matrix([Vector([1, 0]), Vector([2, 0]), Vector([0, 1])])
+        """
         return self.elim(36, rep, sust, repsust)
     
     
@@ -2233,7 +2334,7 @@ class BlockV(Sistema):
     sistema en disposición vertical (por defecto) u horizontal.
     
     Parámetros:
-        sis   (list, tuple, Sistema): Lista, tupla o Sistema de objetos.
+        arg   (list, tuple, Sistema): Lista, tupla o Sistema de objetos.
         rpr   (str): Para su representación latex (en vertical por defecto).
                       Si rpr='h' se representa en forma horizontal. 
     
@@ -2339,7 +2440,7 @@ class Vector(BlockV):
     debe ser escrito en vertical (por defecto) o en horizontal.
     
     Parámetros:
-        sis (list, tuple, Sistema): Lista, tupla o Sistema de objetos
+        arg (list, tuple, Sistema): Lista, tupla o Sistema de objetos
             de tipo int, float o sympy.Basic.
         rpr (str): Para su representación latex (en vertical por defecto).
             Si rpr='h' el vector se representa en horizontal. 
@@ -2377,11 +2478,28 @@ class Vector(BlockV):
     
     
     def norma(self):
-        """Devuelve la norma de un vector"""
+        """Norma del Vector: la raíz cuadrada del producto punto del vector por sí mismo
+    
+        Ejemplos:
+        >>> Vector([1,2,2]).norma()
+        3
+        >>> Vector([1,1]).norma()
+        sqrt(2)
+        >>> # Distancia entre dos vectores: la norma de su diferencia
+        >>> (Vector([1,2,2]) - Vector([2,0,1])).norma()
+        sqrt(6)
+        """
         return sympy.sqrt(self*self)
                                                                    
     def normalizado(self):
-        """Devuelve un múltiplo de norma uno si el vector no es nulo"""
+        """Múltiplo de norma uno del Vector (da un error si el vector es nulo)
+    
+        Ejemplos:
+        >>> Vector([1,2,2]).normalizado()
+        Vector([1/3, 2/3, 2/3])
+        >>> Vector([1,2,2]).normalizado().norma()
+        1
+        """
         if self.es_nulo(): raise ValueError('Un vector nulo no se puede normalizar')
         return self * fracc(1,self.norma())
     
@@ -2397,33 +2515,37 @@ class Vector(BlockV):
     
 
 class V0(Vector):
-    """Clase para los Vectores nulos"""
+    """Vector nulo de n componentes: V0(3)"""
     def __init__(self, n, rpr = 'columna'):
         """Inicializa un vector nulo de n componentes
 
-        V0 se inicializa con
+        Parámetros:
+            n (int): número de componentes
+            rpr (str): con rpr='h' la representación es horizontal (en otro
+                caso es vertical)
 
-        1) un entero que indica el  número de componentes nulas
-    
-        2) la cadena de texto rpr. Si rpr = 'h' la representación
-        es horizontal (en otro caso es vertical)
-
+        Ejemplo:
+        >>> V0(3)
+        Vector([0, 0, 0])
         """
         super().__init__([0]*n, rpr)
         self.__class__ = Vector
 
 class V1(Vector):
-    """Clase para los Vectores constantes 1"""
+    """Vector de n componentes iguales a 1: V1(3)"""
     def __init__(self, n, rpr = 'columna'):
-        """Inicializa un vector uno de n componentes
+        """Inicializa un vector de n componentes iguales a 1
 
-        V1 se inicializa con
+        Parámetros:
+            n (int): número de componentes
+            rpr (str): con rpr='h' la representación es horizontal (en otro
+                caso es vertical)
 
-        1) un entero que indica el  número de componentes nulas
-    
-        2) la cadena de texto rpr. Si rpr = 'h' la representación
-        es horizontal (en otro caso es vertical)
-
+        Ejemplo:
+        >>> V1(3)
+        Vector([1, 1, 1])
+        >>> V1(3) * Matrix([[1,2],[3,4],[5,6]])   # suma de las filas
+        Vector([9, 12])
         """
         super().__init__([1]*n, rpr)
         self.__class__ = Vector
@@ -2660,9 +2782,9 @@ class BlockM(Sistema):
     >>> a = BlockV( ['Hola',2,3] ); b = Vector( [1,2,5] ); c = Vector( [1,2,7] )
     >>> BlockM( [a,b,c] )
     BlockM([BlockV(['Hola', 2, 3]), Vector([1, 2, 5]), Vector([1, 2, 7])])
-    >>> # Crear una BlockM a partir de una lista de listas, tuplas o Sistemas
+    >>> # Crear una BlockM a partir de una lista de listas, tuplas o Sistemas (sus filas)
     >>> A = BlockM([('Hola',1,1),[2,2,2],Vector([3,5,7])])
-    
+    >>> A
     BlockM([BlockV(['Hola', 2, 3]), Vector([1, 2, 5]), Vector([1, 2, 7])])
     
     """
@@ -2906,7 +3028,7 @@ class Matrix(BlockM):
         con la misma longitud (serán las filas de la matriz).
     
     Parámetros:
-        arg (list, tuple, Sistema): Lista, tupla o Sistema de Vectores con
+        data (list, tuple, Sistema): Lista, tupla o Sistema de Vectores con
             mismo núm. de componentes (sus columnas); o de listas, tuplas
             o Sistemas de números de misma longitud (sus filas).
     
@@ -2926,10 +3048,10 @@ class Matrix(BlockM):
     >>> a = Vector( [1,2] ); b = Vector( [1,0] ); c = Vector( [9,2] )
     >>> Matrix( [a,b,c] )
     Matrix([Vector([1, 2]), Vector([1, 0]), Vector([9, 2])])
-    >>> # Crear una Matrix a partir de una lista de listas de números
+    >>> # Crear una Matrix a partir de una lista de listas de números (sus filas)
     >>> A = Matrix( [ [1,1,9], [2,0,2] ] )
-    
-    Matrix([ Vector([1, 2]); Vector([1, 0]); Vector([9, 2]) ])
+    >>> A
+    Matrix([Vector([1, 2]), Vector([1, 0]), Vector([9, 2])])
     >>> # Crea una Matrix a partir de otra Matrix
     >>> Matrix( A )
     Matrix([Vector([1, 2]), Vector([1, 0]), Vector([9, 2])])
@@ -2998,7 +3120,14 @@ class Matrix(BlockM):
         return (~self).es_triangularSup()
         
     def es_triangular(self):
-        """Indica si es cierto que la Matrix es triangular inferior"""
+        """Indica si es cierto que la Matrix es triangular (superior o inferior)
+    
+        Ejemplos:
+        >>> Matrix([[1,2],[0,3]]).es_triangular(), Matrix([[1,0],[2,3]]).es_triangular()
+        (True, True)
+        >>> Matrix([[1,2],[2,3]]).es_triangular()
+        False
+        """
         return self.es_triangularSup() | self.es_triangularInf()
         
     def es_diagonal(self):
@@ -3039,7 +3168,22 @@ class Matrix(BlockM):
     
     
     def det(self, sust=[]):
-        """Cálculo del determinante mediante la expansión de Laplace"""
+        """Determinante de una Matrix cuadrada, calculado con la expansión de Laplace
+    
+        Desarrolla por los cofactores de la primera columna. Da el mismo
+        valor que A.determinante(), que lo calcula por eliminación.
+    
+        Parámetros:
+            sust (list): reglas de sustitución de variables simbólicas
+    
+        Ejemplos:
+        >>> A = Matrix([[1,-1,0],[1,1,1],[2,0,3]])
+        >>> A.det()
+        4
+        >>> k = sympy.symbols('k')
+        >>> Matrix([[1,k],[k,4]]).det()
+        4 - k**2
+        """
         if not self.es_cuadrada(): raise ValueError(error_no_cuadrada(self))
                                                                    
         def cof(self,f,c):
@@ -3056,9 +3200,22 @@ class Matrix(BlockM):
                                                                                                                                   
     
     def GS(self):
-        """Devuelve una Matrix equivalente cuyas columnas son ortogonales
+        """Matrix con el mismo espacio columna y con las columnas perpendiculares entre sí
     
-        Emplea el método de Gram-Schmidt"""
+        Emplea el método de Gram-Schmidt: resta a cada columna sus
+        proyecciones sobre las anteriores. Para que las columnas tengan además
+        norma uno: A.GS().normalizada().
+    
+        Ejemplos:
+        >>> A = Matrix([[1,0],[1,1],[1,2]])
+        >>> A.GS()
+        Matrix([Vector([1, 1, 1]), Vector([-1, 0, 1])])
+        >>> (A.GS()|1) * (A.GS()|2), A.GS().span() == A.span()
+        (0, True)
+        >>> Q = A.GS().normalizada()
+        >>> ~Q * Q == I(2)
+        True
+        """
         A = Matrix(self)
         for n in range(2,A.n+1):
             A & T([ (-fracc((A|n)*(A|j),(A|j)*(A|j)), j, n) \
@@ -3067,16 +3224,45 @@ class Matrix(BlockM):
     
     
     def rango(self):
-        """Rango de una Matrix"""
+        """Rango de la Matrix: número de columnas no nulas de su forma pre-escalonada
+    
+        Es el número de pivotes, y es la dimensión del espacio columna y la
+        del espacio fila. Si la matriz contiene símbolos, las expresiones con
+        símbolos se tratan como no nulas: para los valores de los símbolos
+        que anulan alguna de ellas, el rango puede ser otro.
+    
+        Ejemplos:
+        >>> A = Matrix([[1,2,0],[2,4,1],[3,6,1]])
+        >>> A.rango(), (~A).rango(), A.span().dim
+        (2, 2, 2)
+        >>> I(3).rango(), M0(2,3).rango()
+        (3, 0)
+        """
         return [v.no_es_nulo() for v in self.K()].count(True)
     
     
     def es_singular(self):
+        """Indica si la Matrix cuadrada es singular (su rango es menor que su orden)
+    
+        Da un error si la matriz no es cuadrada.
+    
+        Ejemplos:
+        >>> Matrix([[1,2],[2,4]]).es_singular(), I(2).es_singular()
+        (True, False)
+        """
         if not self.es_cuadrada():
             raise ValueError(error_no_cuadrada(self))
         return self.rango()<self.n
       
     def es_invertible(self):
+        """Indica si la Matrix cuadrada es invertible (su rango es igual a su orden)
+    
+        Da un error si la matriz no es cuadrada.
+    
+        Ejemplos:
+        >>> Matrix([[1,2],[2,4]]).es_invertible(), I(2).es_invertible()
+        (False, True)
+        """
         if not self.es_cuadrada():
             raise ValueError(error_no_cuadrada(self))
         return self.rango()==self.n
@@ -3112,22 +3298,30 @@ class Matrix(BlockM):
     
     
     def determinante(self, rep = False, sust = []):
-        """Cálculo del determinante mediante eliminación"""
+        """Determinante de una Matrix cuadrada, calculado por eliminación
+    
+        Da el mismo valor que Determinante(A).valor (la clase Determinante
+        guarda además los pasos) y que A.det().
+    
+        Parámetros:
+            rep (bool): si es cierto se muestran en Jupyter los pasos dados
+            sust (list): reglas de sustitución de variables simbólicas
+    
+        Ejemplos:
+        >>> A = Matrix([[1,-1,0],[1,1,1],[2,0,3]])
+        >>> A.determinante()
+        4
+        >>> k = sympy.symbols('k')
+        >>> B = Matrix([[1,k],[k,4]])
+        >>> B.determinante(), B.determinante(sust=[(k,2)])
+        (4 - k**2, 0)
+        """
         if not self.es_cuadrada(): raise ValueError(error_no_cuadrada(self))
         
         return Determinante(self.subs(sust),rep).valor
                            
     def diagonalizaS(self, espectro, rep=False, sust=[]):
-        """Diagonaliza por bloques triangulares una Matrix cuadrada
-        
-        Encuentra una matriz diagonal semejante mediante transformaciones de
-        sus columnas y las correspondientes transformaciones inversas espejo
-        de las filas. Requiere una lista de autovalores (espectro), que deben
-        aparecer en dicha lista tantas veces como sus respectivas
-        multiplicidades algebraicas. Los autovalores aparecen en la diagonal
-        principal de la matriz diagonal, en el orden inverso al de la lista. El atributo S de dicha matriz
-        diagonal es una matriz cuyas columnas son autovectores de los
-        correspondientes autovalores.  """
+        """Inicializa la diagonalización (véase el texto de ayuda de la clase)"""
         D            = Matrix(self).copy().subs(sust)
         
         def no_son_autovalores(A, L):
@@ -3216,17 +3410,7 @@ class Matrix(BlockM):
         return D
         
     def diagonalizaC(self, rep=False, sust=[], variante=0):
-        """Diagonaliza por congruencia una Matrix simétrica (evitando dividir)
-        
-        Encuentra una matriz diagonal por congruencia empleando una matriz B
-        invertible (evitando fracciones por defecto, si variante=1 entonces no
-        evita las fracciones) por la derecha y su transpuesta por la
-        izquierda. No emplea los autovalores. En general los elementos en la
-        diagonal principal no son autovalores, pero hay tantos elementos
-        positivos en la diagonal como autovalores positivos, tantos negativos
-        como autovalores negativos, y tantos ceros como autovalores nulos.
-        
-        """
+        """Inicializa la diagonalización (véase el texto de ayuda de la clase)"""
         
         def BuscaPrimerNoNuloEnLaDiagonal(self, i=1):
             """Indica el índice de la primera componente no nula de la diagonal
@@ -3292,17 +3476,7 @@ class Matrix(BlockM):
         
     
     def diagonalizaO(self, espectro, sust=[]):
-        """Diagonaliza ortogonalmente una Matrix simétrica
-        
-        Encuentra una matriz diagonal por semejanza empleando una matriz
-        ortogonal Q a la derecha y su inversa (transpuesta) por la izquierda.
-        Requiere una lista de autovalores (espectro), que deben aparecer
-        tantas veces como sus respectivas multiplicidades algebraicas. Los
-        autovalores aparecen en la diagonal principal de la matriz
-        diagonal. El atributo Q de la matriz diagonal es la matriz ortogonal
-        cuyas columnas son autovectores de los correspondientes autovalores.
-        
-        """
+        """Inicializa la diagonalización (véase el texto de ayuda de la clase)"""
         D            = Matrix(self).copy().subs(sust)
         
         if not D.es_simetrica():
@@ -3381,7 +3555,14 @@ class Matrix(BlockM):
                                
 
 class M0(Matrix):
-    """Matriz nula de orden m por n (cuadrada de orden m si no se da n): M0(2, 3)"""
+    """Matriz nula de orden m por n (cuadrada de orden m si no se da n): M0(2, 3)
+
+    Ejemplos:
+    >>> M0(2, 3)
+    Matrix([Vector([0, 0]), Vector([0, 0]), Vector([0, 0])])
+    >>> M0(2) == M0(2, 2)
+    True
+    """
     def __init__(self, m, n=None):
         """ Inicializa una matriz nula de orden m por n """
         n = m if n is None else n
@@ -3390,7 +3571,14 @@ class M0(Matrix):
         self.__class__ = Matrix
 
 class M1(Matrix):
-    """Matriz de unos de orden m por n (cuadrada de orden m si no se da n): M1(2, 3)"""
+    """Matriz de unos de orden m por n (cuadrada de orden m si no se da n): M1(2, 3)
+
+    Ejemplos:
+    >>> M1(2, 3)
+    Matrix([Vector([1, 1]), Vector([1, 1]), Vector([1, 1])])
+    >>> M1(2) == M1(2, 2)
+    True
+    """
     def __init__(self, m, n=None):
         """ Inicializa una matriz de unos de orden m por n """
         n = m if n is None else n
@@ -3399,7 +3587,14 @@ class M1(Matrix):
         self.__class__ = Matrix
 
 class I(Matrix):
-    """Matriz identidad de orden n: I(3)"""
+    """Matriz identidad de orden n: I(3)
+
+    Ejemplos:
+    >>> I(2)
+    Matrix([Vector([1, 0]), Vector([0, 1])])
+    >>> I(3)|2      # la segunda columna de la identidad de orden 3
+    Vector([0, 1, 0])
+    """
     def __init__(self, n):
         """ Inicializa la matriz identidad de tamaño n """
         super().__init__([[(i==j)*1 for i in range(n)] for j in range(n)])
@@ -3668,7 +3863,19 @@ class T:
         
     
     def Tinversa ( self ):
-        """Calculo de la inversa de una transformación elemental"""
+        """Inversa de la transformación elemental (o de la sucesión de transformaciones)
+    
+        Es la sucesión de las inversas de cada transformación, en orden
+        contrario. t.Tinversa() es lo mismo que t**-1.
+    
+        Ejemplos:
+        >>> t = T([(3,2), (5,2,3), {1,2}])
+        >>> t.Tinversa()
+        T([{1, 2}, (-5, 2, 3), (1/3, 2)])
+        >>> A = Matrix([[1,2,3],[4,5,6]])
+        >>> Matrix(A) & t & t.Tinversa() == A
+        True
+        """
         operaciones = [                      abrv     if isinstance(abrv,set) else \
                         ( -abrv[0], abrv[1], abrv[2]) if len(abrv)==3         else \
                         (fracc(1,abrv[0]),   abrv[1])   for abrv in CreaLista(self.abreviaturas) ]
@@ -3680,7 +3887,19 @@ class T:
         """Calcula potencias de una T (incluida la inversa)"""
         
         def Tinversa ( self ):
-            """Calculo de la inversa de una transformación elemental"""
+            """Inversa de la transformación elemental (o de la sucesión de transformaciones)
+        
+            Es la sucesión de las inversas de cada transformación, en orden
+            contrario. t.Tinversa() es lo mismo que t**-1.
+        
+            Ejemplos:
+            >>> t = T([(3,2), (5,2,3), {1,2}])
+            >>> t.Tinversa()
+            T([{1, 2}, (-5, 2, 3), (1/3, 2)])
+            >>> A = Matrix([[1,2,3],[4,5,6]])
+            >>> Matrix(A) & t & t.Tinversa() == A
+            True
+            """
             operaciones = [                      abrv     if isinstance(abrv,set) else \
                             ( -abrv[0], abrv[1], abrv[2]) if len(abrv)==3         else \
                             (fracc(1,abrv[0]),   abrv[1])   for abrv in CreaLista(self.abreviaturas) ]
@@ -3823,7 +4042,63 @@ class T:
 
 
 class SubEspacio:
-    """Subespacio de Rn: el generado por un Sistema de vectores, o el espacio nulo de una Matrix"""
+    """Subespacio de Rn: el generado por un Sistema de vectores, o el espacio nulo de una Matrix
+
+    SubEspacio(S), con un Sistema S de vectores, es el conjunto de las
+    combinaciones lineales de los vectores de S. SubEspacio(M), con una
+    Matrix M, es el conjunto de las soluciones de M x = 0 (el espacio nulo
+    de M), y no el espacio generado por sus columnas: para este, use
+    SubEspacio(M.sis()) o M.span().
+
+    Parámetros:
+        data (Sistema o Matrix): sistema generador; o matriz de coeficientes
+            de unas ecuaciones cartesianas
+        sust (list): reglas de sustitución de variables simbólicas
+        Rn (int): número de componentes de los vectores; solo hace falta
+            si data es un Sistema vacío
+
+    Atributos:
+        dim (int): dimensión
+        Rn (int): número de componentes de sus vectores
+        base (Sistema): una base. Si se creó con un Sistema, son los
+            vectores de ese sistema que ocupan las posiciones de las
+            columnas no nulas de su forma pre-escalonada. Es un Sistema
+            vacío si la dimensión es cero
+        sgen (Sistema): sistema generador (la base; o el vector nulo si la
+            dimensión es cero)
+        cart (Matrix): matriz de coeficientes de unas ecuaciones cartesianas
+
+    Operaciones (S y R son subespacios):
+        v in S             indica si el vector v pertenece a S
+        S == R, S != R     indica si son (o no son) el mismo subespacio
+        S.contenido_en(R)  indica si S es un subconjunto de R
+        S + R              suma
+        S & R              intersección
+        ~S                 complemento ortogonal
+        S.EcParametricas(), S.EcCartesianas(), S.EcDespejadas()
+                           código LaTeX de las ecuaciones
+
+    Ejemplos:
+    >>> # Subespacio generado por tres vectores (el tercero es la suma de los otros)
+    >>> S = SubEspacio( Sistema([Vector([1,0,1]), Vector([1,1,0]), Vector([2,1,1])]) )
+    >>> S.dim, S.base
+    (2, Sistema([Vector([1, 0, 1]); Vector([1, 1, 0]);]))
+    >>> S.cart
+    Matrix([Vector([-1]), Vector([1]), Vector([1])])
+    >>> Vector([3,1,2]) in S, Vector([1,1,1]) in S
+    (True, False)
+
+    >>> # Con una Matrix: el conjunto de soluciones de M x = 0
+    >>> M = Matrix([[1,1,1]])
+    >>> SubEspacio(M).base
+    Sistema([Vector([-1, 1, 0]); Vector([-1, 0, 1]);])
+    >>> SubEspacio(M) == M.espacio_nulo(), SubEspacio(M.sis()) == M.span()
+    (True, True)
+
+    >>> # Suma, intersección y complemento ortogonal
+    >>> (S + SubEspacio(M)).dim, (S & SubEspacio(M)).dim, (~S).base
+    (3, 1, Sistema([Vector([-1, 1, 1]);]))
+    """
     def __init__(self, data, sust=[], Rn=[]):
         """Inicializa un SubEspacio de Rn"""
         
@@ -4029,25 +4304,25 @@ def nombres_indicados(nombres):
     return lista, (len(lista) == 1 and not isinstance(nombres, (list, tuple)))
 
 class EAfin:
-    """Espacio afín: un vector más los vectores de un subespacio, EAfin(S, v)"""
+    """Espacio afín: un vector más los vectores de un subespacio, EAfin(S, v)
+
+    Parámetros:
+        data (Sistema, SubEspacio o Matrix): con un Sistema, el subespacio
+            que generan sus elementos; con una Matrix M, el de
+            SubEspacio(M), que es el espacio nulo de M (no el generado
+            por sus columnas: para este, use M.sis())
+        v (Vector o Matrix): un elemento del espacio afín
+        vi (bool): si es cierto, v se guarda tal cual; si no, se
+            sustituye por el elemento del espacio afín que deja la
+            eliminación (el que se ve en las ecuaciones paramétricas)
+
+    Ejemplo:
+    >>> EAfin( Sistema([Vector([1, 0])]), Vector([3, 2]), 1 )
+    EAfin(Sistema([Vector([1, 0])]), Vector([3, 2]), 1)
+    """
     
     def __init__(self, data, v, vi=0):
-        """Inicializa un Espacio Afín de Rn: el vector v más los del subespacio data
-    
-        Parámetros:
-            data (Sistema, SubEspacio o Matrix): con un Sistema, el subespacio
-                que generan sus elementos; con una Matrix M, el de
-                SubEspacio(M), que es el espacio nulo de M (no el generado
-                por sus columnas: para este, use M.sis())
-            v (Vector o Matrix): un elemento del espacio afín
-            vi (bool): si es cierto, v se guarda tal cual; si no, se
-                sustituye por el elemento del espacio afín que deja la
-                eliminación (el que se ve en las ecuaciones paramétricas)
-    
-        Ejemplo:
-        >>> EAfin( Sistema([Vector([1, 0])]), Vector([3, 2]), 1 )
-        EAfin(Sistema([Vector([1, 0])]), Vector([3, 2]), 1)
-        """
+        """Inicializa el espacio afín (véase el texto de ayuda de la clase)"""
         self.S  = data if isinstance(data, SubEspacio) else SubEspacio(data)
         self.Rn = self.S.Rn
         
@@ -4413,57 +4688,58 @@ class EAfin:
 
 
 class Homogenea:
-    """Conjunto de soluciones de un sistema homogéneo A x = 0 (rep=1 muestra la eliminación)"""
+    """Conjunto de soluciones de un sistema homogéneo A x = 0 (rep=1 muestra la eliminación)
+
+    Resuelve un Sistema de Ecuaciones Lineales Homogéneo mediante
+    eliminación por columnas (pre-escalonando la matriz de
+    coeficientes) y muestra los pasos dados. Las soluciones son las
+    combinaciones lineales de las soluciones especiales.
+
+    Parámetros:
+        sistema (Matrix): matriz de coeficientes A (se resuelve Ax=0);
+            o, en general, Sistema de objetos del mismo tipo y tamaño
+            (por ejemplo de matrices)
+        rep (bool): si es cierto se muestran en Jupyter los pasos dados.
+            Homogenea(A, 1) muestra los pasos; Homogenea(A) no
+        sust (list): reglas de sustitución de variables simbólicas
+        repsust (bool): si es cierto los pasos se muestran tras la
+            sustitución
+
+    Atributos:
+        sgen (Sistema): las soluciones especiales (sistema generador
+            del espacio nulo). Si no hay soluciones especiales
+            contiene solo el vector nulo
+        base (Sistema): las soluciones especiales; vacío si no las hay
+        enulo (SubEspacio): el espacio nulo (conjunto de soluciones)
+        determinado (bool): indica si la única solución es la nula
+        TrC (T): secuencia de transformaciones aplicadas a las
+            columnas; I & TrC da las soluciones especiales en las
+            columnas que corresponden a columnas nulas de A & TrC
+        TrF (T): transformaciones de las filas (ninguna)
+        pasos (list): transformaciones elementales aplicadas
+            (pasos[0], por filas; pasos[1], por columnas)
+        tex (str): código LaTeX con los pasos dados
+
+    El resultado conviene guardarlo con un nombre (H = Homogenea(A, 1)):
+    si no, Jupyter muestra además el conjunto de soluciones.
+
+    Ejemplos:
+    >>> A = Matrix([[1,2,0],[2,4,1]])
+    >>> H = Homogenea(A)
+    >>> H.sgen
+    Sistema([Vector([-2, 1, 0]);])
+    >>> H.determinado, Vector([-2,1,0]) in H.enulo
+    (False, True)
+    >>> H
+    Combinaciones lineales de (Sistema([Vector([-2, 1, 0]);]))
+
+    >>> # Sin soluciones especiales: la única solución es la nula
+    >>> H = Homogenea(I(2))
+    >>> H.sgen, H.base, H.determinado
+    (Sistema([Vector([0, 0]);]), Sistema([]), True)
+    """
     def __init__(self, sistema, rep=0, sust=[], repsust=0):
-        """Resuelve un Sistema de Ecuaciones Lineales Homogéneo
-
-        mediante eliminación por columnas (pre-escalonando la matriz de
-        coeficientes) y muestra los pasos dados. Las soluciones son las
-        combinaciones lineales de las soluciones especiales.
-
-        Parámetros:
-            sistema (Matrix): matriz de coeficientes A (se resuelve Ax=0);
-                o, en general, Sistema de objetos del mismo tipo y tamaño
-                (por ejemplo de matrices)
-            rep (bool): si es cierto se muestran en Jupyter los pasos dados.
-                Homogenea(A, 1) muestra los pasos; Homogenea(A) no
-            sust (list): reglas de sustitución de variables simbólicas
-            repsust (bool): si es cierto los pasos se muestran tras la
-                sustitución
-
-        Atributos:
-            sgen (Sistema): las soluciones especiales (sistema generador
-                del espacio nulo). Si no hay soluciones especiales
-                contiene solo el vector nulo
-            base (Sistema): las soluciones especiales; vacío si no las hay
-            enulo (SubEspacio): el espacio nulo (conjunto de soluciones)
-            determinado (bool): indica si la única solución es la nula
-            TrC (T): secuencia de transformaciones aplicadas a las
-                columnas; I & TrC da las soluciones especiales en las
-                columnas que corresponden a columnas nulas de A & TrC
-            TrF (T): transformaciones de las filas (ninguna)
-            pasos (list): transformaciones elementales aplicadas
-                (pasos[0], por filas; pasos[1], por columnas)
-            tex (str): código LaTeX con los pasos dados
-
-        El resultado conviene guardarlo con un nombre (H = Homogenea(A, 1)):
-        si no, Jupyter muestra además el conjunto de soluciones.
-
-        Ejemplos:
-        >>> A = Matrix([[1,2,0],[2,4,1]])
-        >>> H = Homogenea(A)
-        >>> H.sgen
-        Sistema([Vector([-2, 1, 0]);])
-        >>> H.determinado, Vector([-2,1,0]) in H.enulo
-        (False, True)
-        >>> H
-        Combinaciones lineales de (Sistema([Vector([-2, 1, 0]);]))
-
-        >>> # Sin soluciones especiales: la única solución es la nula
-        >>> H = Homogenea(I(2))
-        >>> H.sgen, H.base, H.determinado
-        (Sistema([Vector([0, 0]);]), Sistema([]), True)
-        """
+        """Inicializa el conjunto de soluciones (véase el texto de ayuda de la clase)"""
         try:
             if any(isinstance(e, Polinomio) for e in sistema):
                 raise TypeError('los polinomios no se sustituyen por sus coeficientes')
@@ -4519,30 +4795,32 @@ class Homogenea:
     
 
 class Interseccion:
-    """Intersección de los subespacios generados por dos sistemas A y B (rep=1 muestra la eliminación)"""
+    """Intersección de los subespacios generados por dos sistemas A y B (rep=1 muestra la eliminación)
+
+    Sistema generador de la intersección de los subespacios
+    generados por los sistemas (o las columnas de las matrices) A y B
+
+    Aplica la eliminación a la concatenación de A y B escrita sobre
+    la matriz identidad. Con las soluciones especiales forma las
+    matrices X (sus p primeras componentes, donde p es el número de
+    vectores de A) e Y (las restantes), de modo que AX = -BY. Las
+    columnas de AX generan la intersección. Si rep es no nulo, se
+    muestran en Jupyter los pasos dados.
+
+    Atributos: X, Y, sgen (las columnas de AX), base, dim,
+    subespacio, homogenea, pasos, tex.
+
+    Ejemplo:
+    >>> A = Matrix([ Vector([0,1,1]), Vector([0,-1,1]) ])
+    >>> B = Matrix([ Vector([1,0,2]), Vector([-1,0,2]) ])
+    >>> S = Interseccion(A, B)
+    >>> S.X, S.Y
+    (Matrix([Vector([-2, -2])]), Matrix([Vector([1, 1])]))
+    >>> S.sgen
+    Sistema([Vector([0, 0, -4]);])
+    """
     def __init__(self, A, B, rep=0, sust=[], repsust=0):
-        """Sistema generador de la intersección de los subespacios
-        generados por los sistemas (o las columnas de las matrices) A y B
-
-        Aplica la eliminación a la concatenación de A y B escrita sobre
-        la matriz identidad. Con las soluciones especiales forma las
-        matrices X (sus p primeras componentes, donde p es el número de
-        vectores de A) e Y (las restantes), de modo que AX = -BY. Las
-        columnas de AX generan la intersección. Si rep es no nulo, se
-        muestran en Jupyter los pasos dados.
-
-        Atributos: X, Y, sgen (las columnas de AX), base, dim,
-        subespacio, homogenea, pasos, tex.
-
-        Ejemplo:
-        >>> A = Matrix([ Vector([0,1,1]), Vector([0,-1,1]) ])
-        >>> B = Matrix([ Vector([1,0,2]), Vector([-1,0,2]) ])
-        >>> S = Interseccion(A, B)
-        >>> S.X, S.Y
-        (Matrix([Vector([-2, -2])]), Matrix([Vector([1, 1])]))
-        >>> S.sgen
-        Sistema([Vector([0, 0, -4]);])
-        """
+        """Inicializa la intersección (véase el texto de ayuda de la clase)"""
         if not (isinstance(A, Sistema) and isinstance(B, Sistema)) or not A or not B:
             raise ValueError('Los dos argumentos deben ser sistemas de vectores (o matrices) no vacíos')
         if not all(isinstance(v, Vector) for v in A.lista + B.lista) or len({v.n for v in A.lista + B.lista}) != 1:
@@ -4587,63 +4865,62 @@ class Interseccion:
     
 
 class SEL:
-    """Conjunto de soluciones de un sistema de ecuaciones lineales A x = b (rep=1 muestra la eliminación)"""
+    """Conjunto de soluciones de un sistema de ecuaciones lineales A x = b (rep=1 muestra la eliminación)
+
+    Resuelve un Sistema de Ecuaciones Lineales mediante eliminación con
+    el sistema ampliado y muestra los pasos dados
+
+    Parámetros:
+        sistema (Sistema): Matrix de coeficientes; o, en general, Sistema 
+            de objetos del mismo tipo y tamaño (por ejemplo de matrices),
+            o Sistema de polinomios (clase Polinomio)
+        b (Vector, Matrix,...): lado derecho de la ecuación. Del mismo tipo
+            y tamaño que los elementos del sistema. Si es un Sistema (por
+            ejemplo una Matrix) cuyos elementos son del mismo tipo y tamaño
+            que los elementos del sistema, cada uno de ellos es el lado
+            derecho de un sistema de ecuaciones y se resuelven todos a la vez
+        rep (bool): si es cierto se muestran en Jupyter los pasos dados
+        sust (list): reglas de sustitución de variables simbólicas
+
+    Atributos:
+        solP  (Vector): una solución particular (set() si no hay solución)
+        sgen (Sistema): sistema generador de las soluciones del sistema
+                        homogéneo asociado
+        eafin  (EAfin): conjunto de soluciones (set() si no hay solución)
+        sistema, b    : el sistema y el lado derecho de la ecuación
+        determinado (bool): indica si hay una única solución
+        soluciones (tuple): conjunto de soluciones de cada lado derecho
+        tex      (str): código LaTeX con los pasos dados
+        pasos   (list): transformaciones elementales aplicadas
+
+    Con varios lados derechos solP es la Matrix cuyas columnas son una
+    solución particular de cada sistema (set() si alguno no tiene
+    solución) y no existe el atributo eafin.
+
+    Métodos:
+        en_funcion_de(lista): el conjunto de soluciones (un EAfin) expresado
+                        en función de las variables indicadas en la lista
+
+    Ejemplos:
+    >>> # Combinaciones lineales de las columnas de A (vectores) iguales a b
+    >>> A = Matrix([[1,2],[2,4]]);  b = Vector([1,2])
+    >>> SEL(A, b)
+    Vector([1, 0]) + Combinaciones lineales de (Sistema([Vector([-2, 1]);]))
+
+    >>> # Combinaciones lineales de las matrices de S iguales a la matriz B
+    >>> S = Sistema([ Matrix([[1,0],[0,0]]), Matrix([[0,1],[1,0]]), 
+    ...               Matrix([[1,1],[1,0]]), Matrix([[0,0],[0,1]]) ])
+    >>> B = Matrix([[2,3],[3,5]])
+    >>> SEL(S, B)
+    Vector([2, 3, 0, 5]) + Combinaciones lineales de (Sistema([Vector([-1, -1, 1, 0]);]))
+
+    >>> # Varios sistemas con la misma matriz de coeficientes (AX = B)
+    >>> A = Matrix([[1,2],[3,4]]);  B = Matrix([[5,1],[6,0]])
+    >>> SEL(A, B).solP
+    Matrix([Vector([-4, 9/2]), Vector([-2, 3/2])])
+    """
     def __init__(self, sistema, b, rep=0, sust=[], repsust=0):
-        """Resuelve un Sistema de Ecuaciones Lineales
-        
-        mediante eliminación con el sistema ampliado y muestra los pasos
-        dados
-        
-        Parámetros:
-            sistema (Sistema): Matrix de coeficientes; o, en general, Sistema 
-                de objetos del mismo tipo y tamaño (por ejemplo de matrices),
-                o Sistema de polinomios (clase Polinomio)
-            b (Vector, Matrix,...): lado derecho de la ecuación. Del mismo tipo
-                y tamaño que los elementos del sistema. Si es un Sistema (por
-                ejemplo una Matrix) cuyos elementos son del mismo tipo y tamaño
-                que los elementos del sistema, cada uno de ellos es el lado
-                derecho de un sistema de ecuaciones y se resuelven todos a la vez
-            rep (bool): si es cierto se muestran en Jupyter los pasos dados
-            sust (list): reglas de sustitución de variables simbólicas
-        
-        Atributos:
-            solP  (Vector): una solución particular (set() si no hay solución)
-            sgen (Sistema): sistema generador de las soluciones del sistema
-                            homogéneo asociado
-            eafin  (EAfin): conjunto de soluciones (set() si no hay solución)
-            sistema, b    : el sistema y el lado derecho de la ecuación
-            determinado (bool): indica si hay una única solución
-            soluciones (tuple): conjunto de soluciones de cada lado derecho
-            tex      (str): código LaTeX con los pasos dados
-            pasos   (list): transformaciones elementales aplicadas
-        
-        Con varios lados derechos solP es la Matrix cuyas columnas son una
-        solución particular de cada sistema (set() si alguno no tiene
-        solución) y no existe el atributo eafin.
-        
-        Métodos:
-            en_funcion_de(lista): el conjunto de soluciones (un EAfin) expresado
-                            en función de las variables indicadas en la lista
-        
-        Ejemplos:
-        >>> # Combinaciones lineales de las columnas de A (vectores) iguales a b
-        >>> A = Matrix([[1,2],[2,4]]);  b = Vector([1,2])
-        >>> SEL(A, b)
-        Vector([1, 0]) + Combinaciones lineales de (Sistema([Vector([-2, 1]);]))
-        
-        >>> # Combinaciones lineales de las matrices de S iguales a la matriz B
-        >>> S = Sistema([ Matrix([[1,0],[0,0]]), Matrix([[0,1],[1,0]]), 
-        ...               Matrix([[1,1],[1,0]]), Matrix([[0,0],[0,1]]) ])
-        >>> B = Matrix([[2,3],[3,5]])
-        >>> SEL(S, B)
-        Vector([2, 3, 0, 5]) + Combinaciones lineales de (Sistema([Vector([-1, -1, 1, 0]);]))
-        
-        >>> # Varios sistemas con la misma matriz de coeficientes (AX = B)
-        >>> A = Matrix([[1,2],[3,4]]);  B = Matrix([[5,1],[6,0]])
-        >>> SEL(A, B).solP
-        Matrix([Vector([-4, 9/2]), Vector([-2, 3/2])])
-        
-        """
+        """Inicializa el conjunto de soluciones (véase el texto de ayuda de la clase)"""
         if SEL._son_varios_lados_derechos(sistema, b):
             n, k   = sistema.n, len(b)
             casos  = [SEL(sistema, c, 0, sust) for c in b.lista]
@@ -4906,76 +5183,78 @@ def combinacion_tex(coeficientes, nombres, ceros=False):
     return tex if tex else '0'
 
 class Cartesianas:
-    """Ecuaciones cartesianas de un subespacio o espacio afín dado por generadores (rep=1 muestra el proceso)"""
+    r"""Ecuaciones cartesianas de un subespacio o espacio afín dado por generadores (rep=1 muestra el proceso)
+
+    Encuentra unas ecuaciones cartesianas de un conjunto dado por
+    unas ecuaciones paramétricas, y muestra los pasos dados
+
+    Se pre-escalona por columnas la matriz cuyas filas son los
+    vectores generadores, y se aplican las mismas transformaciones a
+    la fila de las incógnitas y a la fila del punto, escritas debajo.
+    Bajo cada columna que se anula se lee una ecuación: lo que queda
+    en la fila de las incógnitas es igual a lo que queda en la del
+    punto.
+
+    Parámetros:
+        data: Sistema de vectores generadores (o Matrix cuyas columnas
+            lo son), o bien un EAfin o un SubEspacio. Los generadores
+            pueden ser también matrices o polinomios
+        v: un vector del conjunto (el punto). Sin él, el conjunto es
+            el subespacio que generan los vectores de data, y no se
+            escribe la fila del punto. No se indica si data es un
+            EAfin o un SubEspacio
+        rep (bool): si es cierto se muestran en Jupyter los pasos y
+            las ecuaciones
+        sust (list): reglas de sustitución de variables simbólicas
+        repsust (bool): si es cierto los pasos se muestran tras la
+            sustitución
+        variables: nombres de las incógnitas. Con None son x, y, z, w
+            si los vectores tienen cuatro componentes o menos, y
+            x_1, x_2,... si tienen más. Con otro valor:
+            - una cadena con un nombre, como 'x' o r'\alpha': son
+              x_1, x_2,... (solo x si hay una)
+            - una cadena con varios nombres separados por espacios o
+              comas, como 'a b c', o una lista de nombres (cadenas con
+              código LaTeX o símbolos): tantos como componentes
+        resalta: True (por defecto) para escribir en rojo las columnas
+            nulas de la matriz de los generadores y en azul lo que
+            queda bajo ellas (las ecuaciones); False para no resaltar
+            nada; o un par (nulas, ecuaciones) con la macro o el color
+            de cada cosa (o None), como en el argumento resalta de
+            latex
+
+    Si los generadores son matrices, las columnas de la tabla son los
+    elementos de la matriz leídos por columnas (como en vec), las
+    incógnitas llevan dos subíndices (x_{11}, x_{21},...) y, si se dan
+    varios nombres, se dan por filas (como se lee la matriz). Si son
+    polinomios, las columnas son los coeficientes de menor a mayor
+    grado, y las incógnitas son a_0, a_1,...
+
+    Atributos:
+        tex (str): código LaTeX con los pasos dados
+        pasos, TrF, TrC: las transformaciones aplicadas
+        cart (Matrix): matriz de coeficientes A de las ecuaciones
+        b (Vector): vector del lado derecho, b = As
+        ecuaciones (str): código LaTeX de las ecuaciones, escritas
+            con las incógnitas
+        columnas_nulas (list): índices de las columnas que se anulan
+        incognitas (list): código LaTeX de cada incógnita
+        eafin (EAfin): el conjunto (el de los vectores de
+            coeficientes, si son polinomios), con las ecuaciones
+            encontradas
+        subespacio (SubEspacio): el subespacio que generan los vectores
+
+    Ejemplo:
+    >>> C = Cartesianas( Sistema([Vector([3, -2])]), Vector([2, 2]) )
+    >>> C.cart, C.b
+    (Matrix([Vector([2]), Vector([3])]), Vector([10]))
+    >>> print(C.ecuaciones)
+    2 x + 3 y=10
+    >>> C.pasos
+    [[], [T([(3, 2), (2, 1, 2)])]]
+    """
     def __init__(self, data, v=None, rep=0, sust=[], repsust=0, variables=None, resalta=True):
-        r"""Encuentra unas ecuaciones cartesianas de un conjunto dado por
-        unas ecuaciones paramétricas, y muestra los pasos dados
-
-        Se pre-escalona por columnas la matriz cuyas filas son los
-        vectores generadores, y se aplican las mismas transformaciones a
-        la fila de las incógnitas y a la fila del punto, escritas debajo.
-        Bajo cada columna que se anula se lee una ecuación: lo que queda
-        en la fila de las incógnitas es igual a lo que queda en la del
-        punto.
-
-        Parámetros:
-            data: Sistema de vectores generadores (o Matrix cuyas columnas
-                lo son), o bien un EAfin o un SubEspacio. Los generadores
-                pueden ser también matrices o polinomios
-            v: un vector del conjunto (el punto). Sin él, el conjunto es
-                el subespacio que generan los vectores de data, y no se
-                escribe la fila del punto. No se indica si data es un
-                EAfin o un SubEspacio
-            rep (bool): si es cierto se muestran en Jupyter los pasos y
-                las ecuaciones
-            sust (list): reglas de sustitución de variables simbólicas
-            repsust (bool): si es cierto los pasos se muestran tras la
-                sustitución
-            variables: nombres de las incógnitas. Con None son x, y, z, w
-                si los vectores tienen cuatro componentes o menos, y
-                x_1, x_2,... si tienen más. Con otro valor:
-                - una cadena con un nombre, como 'x' o r'\alpha': son
-                  x_1, x_2,... (solo x si hay una)
-                - una cadena con varios nombres separados por espacios o
-                  comas, como 'a b c', o una lista de nombres (cadenas con
-                  código LaTeX o símbolos): tantos como componentes
-            resalta: True (por defecto) para escribir en rojo las columnas
-                nulas de la matriz de los generadores y en azul lo que
-                queda bajo ellas (las ecuaciones); False para no resaltar
-                nada; o un par (nulas, ecuaciones) con la macro o el color
-                de cada cosa (o None), como en el argumento resalta de
-                latex
-
-        Si los generadores son matrices, las columnas de la tabla son los
-        elementos de la matriz leídos por columnas (como en vec), las
-        incógnitas llevan dos subíndices (x_{11}, x_{21},...) y, si se dan
-        varios nombres, se dan por filas (como se lee la matriz). Si son
-        polinomios, las columnas son los coeficientes de menor a mayor
-        grado, y las incógnitas son a_0, a_1,...
-
-        Atributos:
-            tex (str): código LaTeX con los pasos dados
-            pasos, TrF, TrC: las transformaciones aplicadas
-            cart (Matrix): matriz de coeficientes A de las ecuaciones
-            b (Vector): vector del lado derecho, b = As
-            ecuaciones (str): código LaTeX de las ecuaciones, escritas
-                con las incógnitas
-            columnas_nulas (list): índices de las columnas que se anulan
-            incognitas (list): código LaTeX de cada incógnita
-            eafin (EAfin): el conjunto (el de los vectores de
-                coeficientes, si son polinomios), con las ecuaciones
-                encontradas
-            subespacio (SubEspacio): el subespacio que generan los vectores
-
-        Ejemplo:
-        >>> C = Cartesianas( Sistema([Vector([3, -2])]), Vector([2, 2]) )
-        >>> C.cart, C.b
-        (Matrix([Vector([2]), Vector([3])]), Vector([10]))
-        >>> print(C.ecuaciones)
-        2 x + 3 y=10
-        >>> C.pasos
-        [[], [T([(3, 2), (2, 1, 2)])]]
-        """
+        """Inicializa las ecuaciones cartesianas (véase el texto de ayuda de la clase)"""
         if isinstance(data, (EAfin, SubEspacio)):
             if v is not None:
                 raise ValueError(texto_de_salida('punto_de_mas'))
@@ -5210,10 +5489,31 @@ def ecuaciones(A, b=None, incognitas=None):
     return r'\left\{' + ecuaciones_alineadas(filas, b.lista, nombres) + r'\right.'
 
 class Determinante:
-   """Determinante de una Matrix mediante eliminación Gaussiana por columnas
-   
-   La representación muestra los pasos dados
-   
+   """Determinante de una Matrix cuadrada, calculado por eliminación por columnas
+
+   Guarda el valor y el proceso. Su representación es el valor; los
+   pasos están en el atributo tex, y con rep=1 se muestran en Jupyter.
+
+   Parámetros:
+       data (Matrix): matriz cuadrada
+       rep (bool): si es cierto se muestran en Jupyter los pasos dados
+           (disp es otro nombre de este mismo argumento)
+       sust (list): reglas de sustitución de variables simbólicas
+
+   Atributos:
+       valor: valor del determinante
+       tex (str): código LaTeX del proceso sobre la matriz extendida
+       pasos (list): transformaciones aplicadas [a las filas, a las columnas]
+
+   Ejemplos:
+   >>> A = Matrix([[1,-1,0],[1,1,1],[2,0,3]])
+   >>> D = Determinante(A)
+   >>> D.valor
+   4
+   >>> D
+   Valor del determinante: 4
+   >>> D.valor == A.determinante() == A.det()
+   True
    """
    def __init__(self, data, disp=0, sust=[], rep=None):
       # rep es otro nombre para disp (el que usan las demás clases)
@@ -5255,7 +5555,7 @@ class Determinante:
 
    
    def __repr__(self):
-      """Muestra un Sistema en su representación Python"""
+      """Muestra el valor del determinante en su representación Python"""
       return texto_de_salida('determinante') + ' ' + repr (self.valor)
    
    def _repr_html_(self):
@@ -5263,14 +5563,38 @@ class Determinante:
       return html(self.latex())
    
    def latex(self):
-      """Construye el comando LaTeX para representar un Sistema"""
+      """Código LaTeX del valor del determinante"""
       return latex(self.valor)
    
          
 
 
 class Elim(Sistema):
-    """Forma pre-escalonada por columnas de una Matrix, con los pasos dados (rep=1 los muestra)"""
+    """Forma pre-escalonada por columnas de una Matrix, con los pasos dados (rep=1 los muestra)
+
+    Elim(A) es lo mismo que A.K(). El resultado es un objeto de la misma
+    clase que A (una Matrix, si A lo es).
+
+    Parámetros:
+        sistema (Matrix): la matriz (o, en general, un Sistema)
+        rep (bool): si es cierto se muestran en Jupyter los pasos dados
+        sust (list): reglas de sustitución de variables simbólicas
+        repsust (bool): si es cierto los pasos se muestran tras la
+            sustitución
+
+    Atributos:
+        TrC (T): transformaciones aplicadas a las columnas
+        TrF (T): transformaciones aplicadas a las filas
+        pasos (list): [pasos sobre las filas, pasos sobre las columnas]
+        tex (str): código LaTeX con los pasos dados
+
+    Ejemplos:
+    >>> A = Matrix([[1,2],[3,4]])
+    >>> Elim(A)
+    Matrix([Vector([1, 3]), Vector([0, -2])])
+    >>> Elim(A) == A.K()
+    True
+    """
     def __init__(self, sistema, rep=0, sust=[], repsust=0):
         """Devuelve una forma pre-escalonada de un sistema
 
@@ -5284,7 +5608,31 @@ class Elim(Sistema):
 
 
 class ElimG(Sistema):
-    """Forma escalonada por columnas de una Matrix, con los pasos dados (rep=1 los muestra)"""
+    """Forma escalonada por columnas de una Matrix, con los pasos dados (rep=1 los muestra)
+
+    ElimG(A) es lo mismo que A.L(). El resultado es un objeto de
+    la misma clase que A (una Matrix, si A lo es).
+
+    Parámetros:
+        sistema (Matrix): la matriz (o, en general, un Sistema)
+        rep (bool): si es cierto se muestran en Jupyter los pasos dados
+        sust (list): reglas de sustitución de variables simbólicas
+        repsust (bool): si es cierto los pasos se muestran tras la
+            sustitución
+
+    Atributos:
+        TrC (T): transformaciones aplicadas a las columnas
+        TrF (T): transformaciones aplicadas a las filas
+        pasos (list): [pasos sobre las filas, pasos sobre las columnas]
+        tex (str): código LaTeX con los pasos dados
+
+    Ejemplos:
+    >>> A = Matrix([[1,2],[3,4]])
+    >>> ElimG(A)
+    Matrix([Vector([1, 3]), Vector([0, -2])])
+    >>> ElimG(A) == A.L()
+    True
+    """
     def __init__(self, sistema, rep=0, sust=[], repsust=0):
         """Devuelve una forma escalonada de un sistema
 
@@ -5298,7 +5646,31 @@ class ElimG(Sistema):
 
 
 class ElimGJ(Sistema):
-    """Forma escalonada reducida por columnas de una Matrix, con los pasos dados (rep=1 los muestra)"""
+    """Forma escalonada reducida por columnas de una Matrix, con los pasos dados (rep=1 los muestra)
+
+    ElimGJ(A) es lo mismo que A.R(). El resultado es un objeto de
+    la misma clase que A (una Matrix, si A lo es).
+
+    Parámetros:
+        sistema (Matrix): la matriz (o, en general, un Sistema)
+        rep (bool): si es cierto se muestran en Jupyter los pasos dados
+        sust (list): reglas de sustitución de variables simbólicas
+        repsust (bool): si es cierto los pasos se muestran tras la
+            sustitución
+
+    Atributos:
+        TrC (T): transformaciones aplicadas a las columnas
+        TrF (T): transformaciones aplicadas a las filas
+        pasos (list): [pasos sobre las filas, pasos sobre las columnas]
+        tex (str): código LaTeX con los pasos dados
+
+    Ejemplos:
+    >>> A = Matrix([[1,2],[3,4]])
+    >>> ElimGJ(A)
+    Matrix([Vector([1, 0]), Vector([0, 1])])
+    >>> ElimGJ(A) == A.R()
+    True
+    """
     def __init__(self, sistema, rep=0, sust=[], repsust=0):
         """Devuelve la forma escalonada reducida de un sistema
 
@@ -5312,7 +5684,31 @@ class ElimGJ(Sistema):
 
 
 class ElimF(Sistema):
-    """Forma pre-escalonada por filas de una Matrix, con los pasos dados (rep=1 los muestra)"""
+    """Forma pre-escalonada por filas de una Matrix, con los pasos dados (rep=1 los muestra)
+
+    ElimF(A) es lo mismo que A.elim(4). El resultado es un objeto de
+    la misma clase que A (una Matrix, si A lo es).
+
+    Parámetros:
+        sistema (Matrix): la matriz (o, en general, un Sistema)
+        rep (bool): si es cierto se muestran en Jupyter los pasos dados
+        sust (list): reglas de sustitución de variables simbólicas
+        repsust (bool): si es cierto los pasos se muestran tras la
+            sustitución
+
+    Atributos:
+        TrC (T): transformaciones aplicadas a las columnas
+        TrF (T): transformaciones aplicadas a las filas
+        pasos (list): [pasos sobre las filas, pasos sobre las columnas]
+        tex (str): código LaTeX con los pasos dados
+
+    Ejemplos:
+    >>> A = Matrix([[1,2],[3,4]])
+    >>> ElimF(A)
+    Matrix([Vector([1, 0]), Vector([2, -2])])
+    >>> ElimF(A) == A.elim(4)
+    True
+    """
     def __init__(self, sistema, rep=0, sust=[], repsust=0):
         """Devuelve una forma pre-escalonada por filas (si es posible)
 
@@ -5325,7 +5721,31 @@ class ElimF(Sistema):
 
 
 class ElimGF(Sistema):
-    """Forma escalonada por filas de una Matrix, con los pasos dados (rep=1 los muestra)"""
+    """Forma escalonada por filas de una Matrix, con los pasos dados (rep=1 los muestra)
+
+    ElimGF(A) es lo mismo que A.U(). El resultado es un objeto de
+    la misma clase que A (una Matrix, si A lo es).
+
+    Parámetros:
+        sistema (Matrix): la matriz (o, en general, un Sistema)
+        rep (bool): si es cierto se muestran en Jupyter los pasos dados
+        sust (list): reglas de sustitución de variables simbólicas
+        repsust (bool): si es cierto los pasos se muestran tras la
+            sustitución
+
+    Atributos:
+        TrC (T): transformaciones aplicadas a las columnas
+        TrF (T): transformaciones aplicadas a las filas
+        pasos (list): [pasos sobre las filas, pasos sobre las columnas]
+        tex (str): código LaTeX con los pasos dados
+
+    Ejemplos:
+    >>> A = Matrix([[1,2],[3,4]])
+    >>> ElimGF(A)
+    Matrix([Vector([1, 0]), Vector([2, -2])])
+    >>> ElimGF(A) == A.U()
+    True
+    """
     def __init__(self, sistema, rep=0, sust=[], repsust=0):
         """Devuelve la forma escalonada por filas (si es posible)
 
@@ -5338,7 +5758,31 @@ class ElimGF(Sistema):
 
 
 class ElimGJF(Sistema):
-    """Forma escalonada reducida por filas de una Matrix, con los pasos dados (rep=1 los muestra)"""
+    """Forma escalonada reducida por filas de una Matrix, con los pasos dados (rep=1 los muestra)
+
+    ElimGJF(A) es lo mismo que A.UR(). El resultado es un objeto de
+    la misma clase que A (una Matrix, si A lo es).
+
+    Parámetros:
+        sistema (Matrix): la matriz (o, en general, un Sistema)
+        rep (bool): si es cierto se muestran en Jupyter los pasos dados
+        sust (list): reglas de sustitución de variables simbólicas
+        repsust (bool): si es cierto los pasos se muestran tras la
+            sustitución
+
+    Atributos:
+        TrC (T): transformaciones aplicadas a las columnas
+        TrF (T): transformaciones aplicadas a las filas
+        pasos (list): [pasos sobre las filas, pasos sobre las columnas]
+        tex (str): código LaTeX con los pasos dados
+
+    Ejemplos:
+    >>> A = Matrix([[1,2],[3,4]])
+    >>> ElimGJF(A)
+    Matrix([Vector([1, 0]), Vector([0, 1])])
+    >>> ElimGJF(A) == A.UR()
+    True
+    """
     def __init__(self, sistema, rep=0, sust=[], repsust=0):
         """Devuelve la forma escalonada reducida por filas (si es posible)
 
@@ -5351,7 +5795,32 @@ class ElimGJF(Sistema):
 
 
 class InvMat(Sistema):
-    """Inversa de una Matrix cuadrada, calculada por eliminación por columnas (rep=1 muestra los pasos)"""
+    """Inversa de una Matrix cuadrada, calculada por eliminación por columnas (rep=1 muestra los pasos)
+
+    Aplica la eliminación a la matriz apilada sobre la identidad: cuando
+    arriba queda la identidad, abajo queda la inversa. InvMat(A) da la
+    misma matriz que A**-1 y que A.inversa(). Si la matriz es singular (o
+    no es cuadrada) da un error.
+
+    Parámetros:
+        sistema (Matrix): matriz cuadrada
+        rep (bool): si es cierto se muestran en Jupyter los pasos dados
+        sust (list): reglas de sustitución de variables simbólicas
+        repsust (bool): si es cierto los pasos se muestran tras la
+            sustitución
+
+    Atributos:
+        TrC, TrF: transformaciones aplicadas a las columnas y a las filas
+        pasos (list): [pasos sobre las filas, pasos sobre las columnas]
+        tex (str): código LaTeX con los pasos dados
+
+    Ejemplos:
+    >>> A = Matrix([[1,1],[1,2]])
+    >>> InvMat(A)
+    Matrix([Vector([2, -1]), Vector([-1, 1])])
+    >>> A * InvMat(A) == I(2), InvMat(A) == A**-1
+    (True, True)
+    """
     def __init__(self, sistema, rep=0, sust=[], repsust=0):
         """Devuelve la matriz inversa y los pasos dados sobre las columnas
 
@@ -5375,7 +5844,32 @@ class InvMat(Sistema):
 
 
 class InvMatF(Sistema):
-    """Inversa de una Matrix cuadrada, calculada por eliminación por filas (rep=1 muestra los pasos)"""
+    """Inversa de una Matrix cuadrada, calculada por eliminación por filas (rep=1 muestra los pasos)
+
+    Aplica la eliminación por filas a la matriz con la identidad a su
+    derecha: cuando a la izquierda queda la identidad, a la derecha queda
+    la inversa. InvMatF(A) da la misma matriz que A**-1 y que
+    A.inversa(). Si la matriz es singular (o no es cuadrada) da un error.
+
+    Parámetros:
+        sistema (Matrix): matriz cuadrada
+        rep (bool): si es cierto se muestran en Jupyter los pasos dados
+        sust (list): reglas de sustitución de variables simbólicas
+        repsust (bool): si es cierto los pasos se muestran tras la
+            sustitución
+
+    Atributos:
+        TrC, TrF: transformaciones aplicadas a las columnas y a las filas
+        pasos (list): [pasos sobre las filas, pasos sobre las columnas]
+        tex (str): código LaTeX con los pasos dados
+
+    Ejemplos:
+    >>> A = Matrix([[1,1],[1,2]])
+    >>> InvMatF(A)
+    Matrix([Vector([2, -1]), Vector([-1, 1])])
+    >>> A * InvMatF(A) == I(2), InvMatF(A) == A**-1
+    (True, True)
+    """
     def __init__(self, sistema, rep=0, sust=[], repsust=0):
         """Devuelve la matriz inversa y los pasos dados sobre las filas
 
@@ -5437,18 +5931,38 @@ class InvMatFC(Sistema):
 
 
 class DiagonalizaS(Matrix):
-    """Diagonalización por semejanza de una Matrix cuadrada, dado su espectro (rep=1 muestra los pasos)"""
+    """Diagonalización por semejanza de una Matrix cuadrada, dado su espectro (rep=1 muestra los pasos)
+
+    DiagonalizaS(A, espectro) es lo mismo que A.diagonalizaS(espectro). El
+    resultado D es una Matrix diagonal semejante a A; si A no es
+    diagonalizable, D es triangular inferior por bloques.
+
+    Parámetros:
+        sistema (Matrix): matriz cuadrada
+        espectro (list): los autovalores (las raíces del polinomio
+            característico), cada uno repetido tantas veces como indica
+            su multiplicidad algebraica
+        rep (bool): si es cierto se muestran en Jupyter los pasos dados
+        sust (list): reglas de sustitución de variables simbólicas
+
+    Atributos:
+        S (Matrix): matriz invertible tal que S**-1 * A * S == D
+        espectro (list): los autovalores en el orden en que quedan en la
+            diagonal (el inverso al de la lista indicada)
+        TrC, TrF, pasos, tex: como en la eliminación
+
+    Ejemplos:
+    >>> A = Matrix([[2,4],[1,5]])
+    >>> D = DiagonalizaS(A, [6,1])
+    >>> D
+    Matrix([Vector([1, 0]), Vector([0, 6])])
+    >>> D.espectro, D.es_diagonal()
+    ([1, 6], True)
+    >>> D.S**-1 * A * D.S == D
+    True
+    """
     def __init__(self, sistema, espectro, rep=0, repType=0, sust=[]):
-        """Diagonaliza por bloques triangulares una Matrix cuadrada
-        
-        Encuentra una matriz diagonal semejante mediante transformaciones de
-        sus columnas y las correspondientes transformaciones inversas espejo
-        de las filas. Requiere una lista de autovalores (espectro), que deben
-        aparecer en dicha lista tantas veces como sus respectivas
-        multiplicidades algebraicas. Los autovalores aparecen en la diagonal
-        principal de la matriz diagonal, en el orden inverso al de la lista. El atributo S de dicha matriz
-        diagonal es una matriz cuyas columnas son autovectores de los
-        correspondientes autovalores.  """
+        """Inicializa la diagonalización (véase el texto de ayuda de la clase)"""
         A = Matrix(sistema)
         if sust:
             A = A.fullcopy().subs(sust)
@@ -5479,19 +5993,33 @@ class DiagonalizaS(Matrix):
 
 
 class DiagonalizaO(Matrix):
-    """Diagonalización ortogonal de una Matrix simétrica, dado su espectro"""
+    """Diagonalización ortogonal de una Matrix simétrica, dado su espectro
+
+    DiagonalizaO(A, espectro) es lo mismo que A.diagonalizaO(espectro). El
+    resultado D es una Matrix diagonal semejante a A.
+
+    Parámetros:
+        sistema (Matrix): matriz simétrica
+        espectro (list): los autovalores, cada uno repetido tantas veces
+            como indica su multiplicidad algebraica
+
+    Atributos:
+        Q (Matrix): matriz ortogonal (~Q * Q == I) tal que ~Q * A * Q == D
+        espectro (list): los autovalores en el orden en que quedan en la
+            diagonal
+
+    Ejemplos:
+    >>> A = Matrix([[1,2],[2,1]])
+    >>> D = DiagonalizaO(A, [3,-1])
+    >>> D
+    Matrix([Vector([-1, 0]), Vector([0, 3])])
+    >>> D.Q
+    Matrix([Vector([sqrt(2)/2, -sqrt(2)/2]), Vector([sqrt(2)/2, sqrt(2)/2])])
+    >>> ~D.Q * D.Q == I(2), ~D.Q * A * D.Q == D
+    (True, True)
+    """
     def __init__(self, sistema, espectro):
-        """Diagonaliza ortogonalmente una Matrix simétrica
-        
-        Encuentra una matriz diagonal por semejanza empleando una matriz
-        ortogonal Q a la derecha y su inversa (transpuesta) por la izquierda.
-        Requiere una lista de autovalores (espectro), que deben aparecer
-        tantas veces como sus respectivas multiplicidades algebraicas. Los
-        autovalores aparecen en la diagonal principal de la matriz
-        diagonal. El atributo Q de la matriz diagonal es la matriz ortogonal
-        cuyas columnas son autovectores de los correspondientes autovalores.
-        
-        """
+        """Inicializa la diagonalización (véase el texto de ayuda de la clase)"""
         A = Matrix(sistema)
         D = A.diagonalizaO(espectro)
             
@@ -5500,19 +6028,35 @@ class DiagonalizaO(Matrix):
 
 
 class DiagonalizaC(Matrix):
-    """Diagonalización por congruencia de una Matrix simétrica (rep=1 muestra los pasos)"""
+    """Diagonalización por congruencia de una Matrix simétrica (rep=1 muestra los pasos)
+
+    DiagonalizaC(A) es lo mismo que A.diagonalizaC(). No necesita los
+    autovalores. El resultado D es una Matrix diagonal congruente con A:
+    tiene tantos números positivos, negativos y nulos en la diagonal como
+    autovalores positivos, negativos y nulos tiene A.
+
+    Parámetros:
+        sistema (Matrix): matriz simétrica
+        rep (bool): si es cierto se muestran en Jupyter los pasos dados
+        sust (list): reglas de sustitución de variables simbólicas
+        variante (int): con 1 no se evitan las fracciones
+
+    Atributos:
+        B (Matrix): matriz invertible tal que ~B * A * B == D
+        TrC, TrF, pasos, tex: como en la eliminación
+
+    Ejemplos:
+    >>> A = Matrix([[1,2],[2,1]])
+    >>> D = DiagonalizaC(A)
+    >>> D
+    Matrix([Vector([1, 0]), Vector([0, -3])])
+    >>> D.B
+    Matrix([Vector([1, 0]), Vector([-2, 1])])
+    >>> ~D.B * A * D.B == D
+    True
+    """
     def __init__(self, sistema, rep=False, sust=[], variante=0):
-        """Diagonaliza por congruencia una Matrix simétrica (evitando dividir)
-        
-        Encuentra una matriz diagonal por congruencia empleando una matriz B
-        invertible (evitando fracciones por defecto, si variante=1 entonces no
-        evita las fracciones) por la derecha y su transpuesta por la
-        izquierda. No emplea los autovalores. En general los elementos en la
-        diagonal principal no son autovalores, pero hay tantos elementos
-        positivos en la diagonal como autovalores positivos, tantos negativos
-        como autovalores negativos, y tantos ceros como autovalores nulos.
-        
-        """
+        """Inicializa la diagonalización (véase el texto de ayuda de la clase)"""
         A = Matrix(sistema)
         D = A.diagonalizaC(rep, sust, variante)
             
@@ -5522,42 +6066,42 @@ class DiagonalizaC(Matrix):
 
 
 class FuncionLineal:
-    """Función lineal dada por unos vectores del dominio y sus imágenes: FuncionLineal(dominio, imagenes)"""
+    """Función lineal dada por unos vectores del dominio y sus imágenes: FuncionLineal(dominio, imagenes)
+
+    Parámetros:
+        elementos_del_Dominio: lista, tupla o Sistema de vectores (o de
+            números, para funciones de R en R)
+        elementos_de_la_Imagen: sus imágenes, en el mismo orden (y tantas
+            como vectores)
+    Si los pares no corresponden a una función lineal (por ejemplo, dos
+    imágenes distintas para vectores proporcionales), se muestra la
+    eliminación que lo prueba y se produce un error.
+
+    Atributos:
+        pares (BlockM): los pares (vector, imagen) tras la eliminación
+            (no los indicados)
+        dominio, imagen, nucleo (SubEspacio): el subespacio que generan
+            los vectores dados, el que generan sus imágenes y el núcleo
+
+    Métodos:
+        imagen_de(v, rep=False): la imagen del vector v (un Vector), que
+            tiene que estar en el dominio
+        preimagen_de(w, rep=False): los vectores cuya imagen es w (un
+            EAfin); w tiene que estar en la imagen
+        es_invertible(): si la función es inyectiva (entonces es
+            invertible sobre su imagen)
+        inversa(): la función inversa, definida sobre la imagen
+
+    Ejemplos:
+    >>> F = FuncionLineal(Sistema([Vector([1,0]), Vector([0,1])]),
+    ...                   Sistema([Vector([1,1]), Vector([0,2])]))
+    >>> F.imagen_de(Vector([1,1]))
+    Vector([1, 3])
+    >>> F.preimagen_de(Vector([1,3]))
+    EAfin(Sistema([Vector([0, 0])]), Vector([1, 1]), 1)
+    """
     def __init__(self, elementos_del_Dominio, elementos_de_la_Imagen):
-        """Función lineal dada por las imágenes de unos vectores
-    
-        Parámetros:
-            elementos_del_Dominio: lista, tupla o Sistema de vectores (o de
-                números, para funciones de R en R)
-            elementos_de_la_Imagen: sus imágenes, en el mismo orden (y tantas
-                como vectores)
-        Si los pares no corresponden a una función lineal (por ejemplo, dos
-        imágenes distintas para vectores proporcionales), se muestra la
-        eliminación que lo prueba y se produce un error.
-    
-        Atributos:
-            pares (BlockM): los pares (vector, imagen) tras la eliminación
-                (no los indicados)
-            dominio, imagen, nucleo (SubEspacio): el subespacio que generan
-                los vectores dados, el que generan sus imágenes y el núcleo
-    
-        Métodos:
-            imagen_de(v, rep=False): la imagen del vector v (un Vector), que
-                tiene que estar en el dominio
-            preimagen_de(w, rep=False): los vectores cuya imagen es w (un
-                EAfin); w tiene que estar en la imagen
-            es_invertible(): si la función es inyectiva (entonces es
-                invertible sobre su imagen)
-            inversa(): la función inversa, definida sobre la imagen
-    
-        Ejemplos:
-        >>> F = FuncionLineal(Sistema([Vector([1,0]), Vector([0,1])]),
-        ...                   Sistema([Vector([1,1]), Vector([0,2])]))
-        >>> F.imagen_de(Vector([1,1]))
-        Vector([1, 3])
-        >>> F.preimagen_de(Vector([1,3]))
-        EAfin(Sistema([Vector([0, 0])]), Vector([1, 1]), 1)
-        """
+        """Inicializa la función lineal (véase el texto de ayuda de la clase)"""
         def conversion_de_R_a_R1(sis):
             return Sistema([Vector([e]) for e in sis])
         
@@ -5603,6 +6147,13 @@ class FuncionLineal:
         
     
     def es_invertible(self):
+        """Indica si la función tiene inversa (definida sobre su imagen): si su núcleo solo contiene el cero
+    
+        Ejemplo:
+        >>> f = FuncionLineal( Sistema([Vector([1,0]), Vector([0,1])]), Sistema([Vector([1,1]), Vector([2,2])]) )
+        >>> f.es_invertible()
+        False
+        """
         return self.nucleo.dim==0 and self.es_lineal(reversed(self.pares))
     
     def es_lineal(self,pares):
@@ -5621,6 +6172,19 @@ class FuncionLineal:
     
     
     def imagen_de(self, punto, rep=False):
+        """Imagen de un elemento del dominio
+    
+        Parámetros:
+            punto (Vector, o número si el dominio es R): elemento del dominio
+            rep (bool): si es cierto se muestra en Jupyter la eliminación
+    
+        Da un error si el elemento no pertenece al dominio.
+    
+        Ejemplo:
+        >>> f = FuncionLineal( Sistema([Vector([1,0]), Vector([0,1])]), Sistema([Vector([1,1,0]), Vector([0,1,1])]) )
+        >>> f.imagen_de( Vector([2,3]) )
+        Vector([2, 5, 3])
+        """
         
         if isinstance(BlockV([punto]), Vector):
             punto =  Vector([punto])
@@ -5642,6 +6206,23 @@ class FuncionLineal:
         
     
     def preimagen_de(self, punto, rep=False):
+        """Conjunto (EAfin) de los elementos del dominio cuya imagen es el elemento dado
+    
+        Parámetros:
+            punto (Vector, o número si la imagen es R): elemento de la imagen
+            rep (bool): si es cierto se muestra en Jupyter la eliminación
+    
+        Da un error si el elemento no pertenece a la imagen de la función.
+    
+        Ejemplo:
+        >>> f = FuncionLineal( Sistema([Vector([1,0]), Vector([0,1])]), Sistema([Vector([1,1,0]), Vector([0,1,1])]) )
+        >>> f.preimagen_de( Vector([2,5,3]) )
+        EAfin(Sistema([Vector([0, 0])]), Vector([2, 3]), 1)
+        >>> # Una función no inyectiva: la preimagen es un espacio afín de dimensión uno
+        >>> g = FuncionLineal( Sistema([Vector([1,0]), Vector([0,1])]), Sistema([Vector([1,1]), Vector([2,2])]) )
+        >>> g.preimagen_de( Vector([3,3]) )
+        EAfin(Sistema([Vector([-2, 1])]), Vector([3, 0]), 1)
+        """
         
         if isinstance(BlockV([punto]), Vector):
             punto =  Vector([punto])
