@@ -6,7 +6,9 @@ import io
 from os.path import join           
 
 NumberTypes = (int, float, complex, sympy.Basic)
-es_numero   = lambda x: isinstance(x, NumberTypes) and not isinstance(x, bool)
+def es_numero(x):
+    """Indica si x es un número (int, float, complex o una expresión de SymPy); True y False no lo son"""
+    return isinstance(x, NumberTypes) and not isinstance(x, bool)
 def es_funcion_racional(x):
     """Indica si la expresión x es una función racional de sus símbolos
     con coeficientes racionales"""
@@ -189,6 +191,7 @@ def particion(s,n):
     return [ list(range(p[k]+1,p[k+1]+1)) for k in range(len(p)-1) ]
     
 def estructura(S):
+    """Uso interno: tipos (y tamaños) de los elementos de un Sistema, para comprobar que dos sistemas tienen la misma forma"""
     if isinstance(S, Sistema):
         c = [type(S)]
         for item in S:
@@ -511,6 +514,7 @@ def salto_de_fila(elementos):
 
 
 def filtradopasos(pasos):
+    """Quita de una sucesión de transformaciones las que no cambian nada (sumar 0 veces, multiplicar por 1, intercambiar un elemento consigo mismo)"""
     abv = pasos.abreviaturas if isinstance(pasos,T) else pasos
            
     p = [T([j for j in T([abv[i]]).abreviaturas if (isinstance(j,set) and len(j)>1)\
@@ -696,12 +700,15 @@ def texYpasos(data, pasos, rep=0, sust=[], repsust=0):
 
 
 def dispElim(self, pasos, TexPasosPrev=[], sust=[], metodo=factor):
+    """Muestra en Jupyter la eliminación con los pasos indicados (el dibujo de rprElim)"""
     display(Math(rprElim(self, pasos, TexPasosPrev, sust, metodo)))
 
 def dispElimFyC(self, pasos, TexPasosPrev=[], sust=[], metodo=factor):
+    """Muestra en Jupyter la eliminación por filas y columnas con los pasos indicados (el dibujo de rprElimFyC)"""
     display(Math(rprElimFyC(self, pasos, TexPasosPrev, sust, metodo)))
 
 def dispElimCF(self, pasos, TexPasosPrev=[], sust=[], metodo=factor):
+    """Muestra en Jupyter la eliminación por columnas y, después, por filas (el dibujo de rprElimCF)"""
     display(Math(rprElimCF(self, pasos, TexPasosPrev, sust, metodo)))
 
 
@@ -1448,6 +1455,7 @@ class Sistema:
         return A.concatena(Sistema(CreaLista(args)), marcas)
     
     def vec(self):
+        """BlockV con todos los elementos del Sistema, y de los Sistemas que contenga, en orden: Sistema([1, Vector([2,3])]).vec() da (1, 2, 3)"""
         
         def vectoriza(sist):
             lista = []
@@ -3613,6 +3621,7 @@ class SistemaSimbol(BlockV):
         self.rpr = rpr
                             
     def simbolos(self, char):
+        """Uso interno: el símbolo con que se escribe (y su versión LaTeX); el 0 si el sistema es nulo"""
         letra = sympy.Symbol('0', zero=True) if self.es_nulo() else sympy.Symbol(char.upper())
         simbolo_latex = sympy.Symbol(r'\mathsf{0}', zero=True) if self.es_nulo() else  sympy.Symbol(r'\mathsf{'+str(letra)+'}')
         return letra, simbolo_latex
@@ -3649,6 +3658,7 @@ class SistemaSimbol(BlockV):
         return html(self.latex())
 
     def elim(self, variante=0, rep=False, sust=[], repsust=False):
+        """Eliminación del sistema al que representa el símbolo (véase help(Sistema.elim))"""
         return self.sistema.elim(variante, rep, sust, repsust)
     
 class MatrixSimbol(SistemaSimbol):
@@ -3663,6 +3673,7 @@ class MatrixSimbol(SistemaSimbol):
         self.rpr = rpr
                             
     def simbolos(self, char):
+        """Uso interno: el símbolo con que se escribe (y su versión LaTeX); el 0 si el sistema es nulo"""
         letra = sympy.Symbol('0', zero=True) if self.es_nulo() else sympy.Symbol(char.upper())
         simbolo_latex = sympy.Symbol(r'\boldsymbol{\mathsf{0}}', zero=True) if self.es_nulo() else  sympy.Symbol(r'\boldsymbol{\mathsf{'+str(letra)+'}}')
         return letra, simbolo_latex
@@ -3687,6 +3698,7 @@ class VectorSimbol(SistemaSimbol):
         self.rpr = rpr
                             
     def simbolos(self, char):
+        """Uso interno: el símbolo con que se escribe (y su versión LaTeX); el 0 si el sistema es nulo"""
         letra = sympy.Symbol('0', zero=True) if self.es_nulo() else sympy.Symbol(char.lower())
         simbolo_latex = sympy.Symbol(r'\boldsymbol{0}', zero=True) if self.es_nulo() else  sympy.Symbol(r'\boldsymbol{'+str(letra)+'}')
         return letra, simbolo_latex
@@ -4148,6 +4160,7 @@ class SubEspacio:
         
     
     def vector_nulo(self):
+        """Uso interno: el vector nulo (o la matriz nula) del espacio al que pertenece el subespacio"""
         return M0(self.Rn[0],self.Rn[1]) if isinstance(self.Rn, tuple) else V0(self.Rn)
     
     
@@ -4177,6 +4190,7 @@ class SubEspacio:
     
     
     def verificacion(self,other):
+        """Uso interno: da un error si other no es un SubEspacio o un EAfin del mismo espacio"""
         if not isinstance(other, (SubEspacio, EAfin)) or  not self.Rn == other.Rn: 
             raise \
              ValueError('Ambos argumentos deben ser subconjuntos de un mismo espacio')
@@ -4374,6 +4388,7 @@ class EAfin:
     
     
     def verificacion(self,other):
+        """Uso interno: da un error si other no es un SubEspacio o un EAfin del mismo espacio"""
         if not isinstance(other, (SubEspacio, EAfin)) or  not self.Rn == other.Rn: 
             raise ValueError('Ambos argumentos deben ser subconjuntos de un mismo espacio')
     
@@ -6157,6 +6172,7 @@ class FuncionLineal:
         return self.nucleo.dim==0 and self.es_lineal(reversed(self.pares))
     
     def es_lineal(self,pares):
+        """Uso interno (lo usa es_invertible): indica si unos pares (vector, imagen) son compatibles con una función lineal"""
         nuevos_pares = BlockM([(pares|1).sis(), (pares|2).sis()]).elim(1)
         if [e for j,e in enumerate(2|nuevos_pares,1) if e.no_es_nulo() and (1|nuevos_pares|j).es_nulo()]:
             return False
