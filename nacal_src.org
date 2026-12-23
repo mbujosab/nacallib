@@ -61,7 +61,7 @@
 Módulo nacal: Notación Asociativa para un curso de Álgebra Lineal (NAcAL).
 """
 
-__version__ = "0.5.42"
+__version__ = "0.5.43"
 __author__  = "Marcos Bujosa"
 __name__    = "nacal"
 
@@ -4175,7 +4175,7 @@ mismo.
 
 El segundo usa dicha norma para devolver un múltiplo con norma uno de cualquier vector no nulo.
 
-Con ellos se escriben las demás cuentas de la lección 11 del libro: un vector es
+Con ellos se escriben las demás cuentas de la {{{libro(target:NormaYAngulo,lección 11 del libro)}}}: un vector es
 {{{libro(def:vectorUnitario,unitario)}}} si su norma es uno, la distancia entre dos vectores es la
 norma de su diferencia y el coseno del ángulo que forman es su producto punto dividido por el
 producto de sus normas (son perpendiculares cuando su producto punto es cero):
@@ -5398,7 +5398,7 @@ def det(self, sust=[]):
 
 **** Método de Gram-Schmidt
 
-El método ~GS~ aplica el método de Gram-Schmidt (lección 18 del libro) a las columnas de una
+El método ~GS~ aplica el método de Gram-Schmidt ({{{libro(target:GramSchmidt,lección 18 del libro)}}}) a las columnas de una
 ~Matrix~: resta a cada columna sus proyecciones sobre las anteriores, con transformaciones
 elementales Tipo I. El resultado es una matriz con el mismo espacio columna y columnas
 perpendiculares entre sí. Con ~normalizada()~ se obtienen además columnas de norma uno, de modo
@@ -5469,8 +5469,7 @@ def GS(self):
 
 **** Proyección ortogonal sobre el espacio columna de una ~Matrix~
 
-El módulo no tiene un método para proyectar: la proyección se escribe como en la lección 13 del
-libro. La proyección ortogonal de \Vect{y} sobre el espacio columna de \Mat{A} es
+El módulo no tiene un método para proyectar: la proyección se escribe como en la {{{libro(target:EcuacionesNormales,lección 13 del libro)}}}. La proyección ortogonal de \Vect{y} sobre el espacio columna de \Mat{A} es
 $\Mat{A}\Vect{x}$, donde \Vect{x} es cualquier solución del /sistema de ecuaciones normales/
 $\Mat{A}^\intercal\Mat{A}\Vect{x}=\Mat{A}^\intercal\Vect{y}$:
 
@@ -5571,7 +5570,8 @@ dprint((y8 - P8*y8) in ~W8.span())
 =True=
 
 Con una base ortogonal del subespacio (la que da ~GS~) la proyección es la suma de las proyecciones
-sobre cada vector de la base, y los coeficientes (los /coeficientes de Fourier/) se calculan uno a
+sobre cada vector de la base, y los coeficientes (los
+{{{libro(target:CoeficientesDeFourier,/coeficientes de Fourier/)}}}) se calculan uno a
 uno:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
@@ -7166,7 +7166,7 @@ Si la lista no contiene los autovalores de la matriz con sus
 multiplicidades, se produce un error que indica el motivo.
 
 *Cómo obtener el espectro.* El módulo no calcula los autovalores: son las raíces del polinomio
-característico (lección 16 del libro), que es el determinante de $\Mat{A}-\lambda\Mat{I}$. La
+característico ({{{libro(target:CalculoDeAutovalores,lección 16 del libro)}}}), que es el determinante de $\Mat{A}-\lambda\Mat{I}$. La
 función ~sympy.roots~ da cada raíz con su multiplicidad algebraica, y con eso se escribe la lista:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
@@ -7235,7 +7235,7 @@ dprint(F8.diagonalizaS(espectro8).es_diagonal())
 =False=
 
 *Cómo clasificar una forma cuadrática.* Con los signos de la diagonal que da ~diagonalizaC~
-(lección 19 del libro): es definida positiva si todos son positivos, semidefinida positiva si
+({{{libro(target:TiposDeFormasCuadraticas,lección 19 del libro)}}}): es definida positiva si todos son positivos, semidefinida positiva si
 ninguno es negativo, definida negativa si todos son negativos, semidefinida negativa si ninguno es
 positivo, e indefinida si los hay positivos y negativos. La siguiente es indefinida:
 
@@ -8892,7 +8892,7 @@ no cambia: usa siempre la escritura con la matriz, el vector
 \(\boldsymbol{p}\) y la letra \(\boldsymbol{v}\).
 
 
-*Los cuatro subespacios fundamentales de una matriz* (lección 10 del libro). El espacio columna de
+*Los cuatro subespacios fundamentales de una matriz* ({{{libro(target:CuatroSubespacios,lección 10 del libro)}}}). El espacio columna de
 una matriz ~M~ es ~M.span()~ y su espacio nulo es ~M.espacio_nulo()~; el espacio fila y el espacio
 nulo por la izquierda son los de su transpuesta: =(~M).span()= y =(~M).espacio_nulo()=. La dimensión
 de los dos primeros suma el número de columnas y la de los dos últimos el número de filas:
@@ -9158,7 +9158,7 @@ def __add__(self, other):
 
 #+END_SRC
 
-El método ~A & B~ devuelve la intersección. Usa el procedimiento de la lección 10 del libro
+El método ~A & B~ devuelve la intersección. Usa el procedimiento de la {{{libro(target:BaseDeLaInterseccion,lección 10 del libro)}}}
 (sección «Suma de subespacios»): si las columnas de \Mat{A} son una base del primer subespacio y
 las de \Mat{B} una base del segundo, cada solución del sistema homogéneo
 $\big[\Mat{A}\;\Mat{B}\big]\Vect{z}=\Vect{0}$ da, con sus primeras componentes, una combinación
@@ -9190,7 +9190,7 @@ def __and__(self, other):
 # return SubEspacio( self.cart.apila(other.cart), Rn=self.Rn )
 
 Con =~A= obtenemos el complemento ortogonal: el conjunto de los vectores perpendiculares a todos
-los de ~A~ (lección 11 del libro, sección «Subespacios ortogonales en $\R[n]$»). Como ~A~ es el
+los de ~A~ ({{{libro(target:ComplementoOrtogonal,lección 11 del libro)}}}, sección «Subespacios ortogonales en $\R[n]$»). Como ~A~ es el
 conjunto de soluciones de $\Mat{C}\Vect{v}=\Vect{0}$, donde \Mat{C} es ~A.cart~, sus vectores son
 los perpendiculares a las filas de \Mat{C}; por eso el complemento ortogonal es el ~SubEspacio~
 generado por las filas de ~self.cart~
@@ -10343,7 +10343,7 @@ $$\left\{\ \begin{pmatrix}0\\ 0\end{pmatrix}\ \right\}$$
 *Independencia lineal.* ~Homogenea~ admite también un ~Sistema~ de vectores. Los vectores son
 linealmente independientes cuando la única combinación lineal nula es la de coeficientes nulos, es
 decir, cuando =determinado= es =True=. Si no lo son, =sgen= da los coeficientes de combinaciones
-lineales nulas (lección 9 del libro). Aquí el tercer vector es la suma de los dos primeros:
+lineales nulas ({{{libro(target:IndependenciaLineal,lección 9 del libro)}}}). Aquí el tercer vector es la suma de los dos primeros:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 Z8 = Sistema([ Vector([1,0,1]), Vector([1,1,0]), Vector([2,1,1]) ])
@@ -10406,7 +10406,7 @@ primeras componentes forman una columna de \Mat{X} y las $q$ últimas una column
 que $\Mat{A}\Mat{X}=-\Mat{B}\Mat{Y}$. Las columnas de $\Mat{A}\Mat{X}$ generan la intersección; y
 son una base si los vectores de ~A~ son linealmente independientes y los de ~B~ también.
 Es el procedimiento del ejemplo y de la proposición de la sección «Suma de subespacios» de la
-lección 10 del libro.
+{{{libro(target:BaseDeLaInterseccion,lección 10 del libro)}}}.
 
 ~Interseccion(A, B)~ admite dos matrices con el mismo número de filas o dos sistemas de vectores con
 el mismo número de componentes. Como en ~Homogenea~, con un tercer argumento no nulo,
@@ -12128,7 +12128,7 @@ procedimiento de la
 Hay tres maneras de pedir un determinante. ~Determinante(A)~ es la clase de este capítulo: guarda
 el proceso (=tex=) y el valor (=valor=). El método ~A.determinante()~ da solo el valor, calculado
 de la misma manera. Y ~A.det()~ lo calcula con la expansión de Laplace por la primera columna
-(el desarrollo por cofactores de la lección 15 del libro), sin eliminación. Los tres admiten
+(el desarrollo por cofactores de la {{{libro(target:ExpansionDeLaplace,lección 15 del libro)}}}), sin eliminación. Los tres admiten
 matrices con símbolos:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
@@ -12371,7 +12371,7 @@ except ValueError as error:
 #+RESULTS:
 =La matriz no es cuadrada: tiene 2 filas y 3 columnas=
 
-Las propiedades de la lección 14 del libro se comprueban aplicando transformaciones elementales a
+Las propiedades de la {{{libro(target:PropiedadesDelDeterminante,lección 14 del libro)}}} se comprueban aplicando transformaciones elementales a
 una copia de la matriz: un intercambio de columnas cambia el signo del determinante, multiplicar
 una columna por un número lo multiplica por ese número y una transformación Tipo I no lo cambia.
 
@@ -14853,7 +14853,8 @@ $$\left[ \begin{array}{cc}2&-1\\-1&2\\0&-1\\ \end{array} \right]$$
 
 *Quiero saber si unos vectores son linealmente independientes.* Lo son cuando la única
 combinación lineal nula es la de coeficientes nulos, es decir, cuando el sistema homogéneo tiene
-solo la solución nula: ~Homogenea(Z).determinado~.
+solo la solución nula: ~Homogenea(Z).determinado~
+({{{libro(target:IndependenciaLineal,independencia lineal)}}}).
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 Homogenea(Z).determinado
@@ -14880,7 +14881,8 @@ dmath(Homogenea(Z).sgen)
 #+RESULTS:
 $$\left[ \begin{array}{c}\begin{pmatrix}-1\\ -1\\ 1\end{pmatrix};\end{array} \right]$$
 
-*Quiero una base y la dimensión de un subespacio.* Los atributos ~base~ y ~dim~. Cuando el
+*Quiero una base y la dimensión de un subespacio.* Los atributos ~base~ y ~dim~
+({{{libro(target:BasesYDimension,bases y dimensión)}}}). Cuando el
 subespacio se ha creado con un sistema de vectores, la base está formada por vectores de ese
 sistema: los que ocupan las posiciones de las columnas no nulas de su forma pre-escalonada
 ({{{libro(target:SistemasAcoplados,sistemas acoplados)}}}).
@@ -14951,7 +14953,8 @@ $$\begin{pmatrix}2\\ 1\end{pmatrix}$$
 
 *Quiero los cuatro subespacios de una matriz.* El espacio columna es ~B.span()~ y el espacio nulo
 ~B.espacio_nulo()~; el espacio fila y el espacio nulo por la izquierda son los de la transpuesta:
-=(~B).span()= y =(~B).espacio_nulo()=. La base del espacio fila está formada por filas de la
+=(~B).span()= y =(~B).espacio_nulo()= ({{{libro(target:CuatroSubespacios,los cuatro subespacios)}}},
+{{{libro(target:BasesEspacioFilaYNuloIzquierda,sus bases)}}}). La base del espacio fila está formada por filas de la
 matriz:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
@@ -14977,7 +14980,7 @@ dmath((~B).espacio_nulo().base)
 $$\left[ \begin{array}{c}\begin{pmatrix}-1\\ 0\\ 1\end{pmatrix};\end{array} \right]$$
 
 *Quiero la suma o la intersección de dos subespacios.* Con ~+~ y con ~&~
-({{{libro(targ:EspaciosSuplementarios,espacios suplementarios)}}}; [[Intersección de dos subespacios. La clase ~Interseccion~]]).
+({{{libro(target:SumaDeSubespacios,suma)}}}, {{{libro(target:BaseDeLaInterseccion,intersección)}}}, {{{libro(targ:EspaciosSuplementarios,espacios suplementarios)}}}; [[Intersección de dos subespacios. La clase ~Interseccion~]]).
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 S1 = SubEspacio(Sistema([Vector([1, 0, 0]), Vector([0, 1, 0])]))
@@ -15006,7 +15009,7 @@ dprint((S1 + S2).dim)
 ** Lección 11. Vectores ortogonales. Subespacios ortogonales
 
 *Quiero la norma de un vector, o un vector unitario.* Con los métodos ~norma()~ y ~normalizado()~
-({{{libro(target:ProductoEscalar,producto escalar)}}}; [[Métodos específicos de la subclase ~Vector~]]):
+({{{libro(target:NormaYAngulo,norma)}}}, {{{libro(target:ProductoEscalar,producto escalar)}}}; [[Métodos específicos de la subclase ~Vector~]]):
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 u1 = Vector([1, 2, 2])
@@ -15060,8 +15063,7 @@ dmath(fracc(u1*u2, u1.norma()*u2.norma()))
 #+RESULTS:
 $$\frac{4 \sqrt{5}}{15}$$
 
-*Quiero el complemento ortogonal de un subespacio.* Con la tilde delante: =~S= (lección 11 del
-libro, sección «Subespacios ortogonales en $\R[n]$»).
+*Quiero el complemento ortogonal de un subespacio.* Con la tilde delante: =~S= ({{{libro(target:ComplementoOrtogonal,lección 11 del libro)}}}, sección «Subespacios ortogonales en $\R[n]$»).
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 (~S).base
@@ -15166,7 +15168,7 @@ $$\left\{\begin{alignedat}{3}v_{2}&={}&- 2&{}+{}&\frac{7}{2} v_{1}\\v_{3}&={}&10
 
 ** Lección 13. Proyecciones sobre subespacios
 
-NAcAL no tiene una orden para proyectar: se escribe lo que dice la lección 13 del libro.
+NAcAL no tiene una orden para proyectar: se escribe lo que dice la {{{libro(target:EcuacionesNormales,lección 13 del libro)}}}.
 
 *Quiero la proyección ortogonal de un vector sobre el espacio columna de una matriz.* Se resuelven
 las ecuaciones normales $\Mat{W}^\intercal\Mat{W}\Vect{x}=\Mat{W}^\intercal\Vect{y}$, y la
@@ -15187,7 +15189,7 @@ dmath(W*x)
 $$\begin{pmatrix}5\\ 2\\ -1\end{pmatrix}$$
 
 *Quiero la matriz proyección.* Si las columnas de $\Mat{W}$ son linealmente independientes, es
-$\Mat{W}(\Mat{W}^\intercal\Mat{W})^{-1}\Mat{W}^\intercal$:
+$\Mat{W}(\Mat{W}^\intercal\Mat{W})^{-1}\Mat{W}^\intercal$ ({{{libro(target:MatrizProyeccion,matriz proyección)}}}):
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 Pr = W * (~W*W)**-1 * ~W
@@ -15242,7 +15244,7 @@ displaymath(Determinante(D).tex)
 #+RESULTS:
 $$\left[ \begin{array}{ccc|c}1&-1&0&0\\1&1&1&0\\2&0&3&0\\ \hline 0&0&0&1\\ \end{array} \right]\xrightarrow[ ]{\underset{\begin{subarray}{c} \left[\left(1\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc|c}1&0&0&0\\1&2&1&0\\2&2&3&0\\ \hline 0&0&0&1\\ \end{array} \right]\xrightarrow[\underset{\begin{subarray}{c} \left[\left(\frac{1}{2}\right)\mathbf{4}\right]\end{subarray}}{\pmb{\tau}}]{\underset{\begin{subarray}{c} \left[\left(2\right)\mathbf{3}\right]\\\left[\left(-1\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc|c}1&0&0&0\\[0.6ex]1&2&0&0\\[0.6ex]2&2&4&0\\[0.6ex] \hline 0&0&0&\frac{1}{2}\\ \end{array} \right]$$
 
-*Quiero comprobar las propiedades del determinante* (lección 14 del libro). Por ejemplo, un
+*Quiero comprobar las propiedades del determinante* ({{{libro(target:PropiedadesDelDeterminante,lección 14 del libro)}}}). Por ejemplo, un
 intercambio de columnas le cambia el signo:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
@@ -15282,12 +15284,11 @@ dmath(sympy.solve(Dk.determinante(), k))
 #+RESULTS:
 $$\left[ - \frac{1}{3}\right]$$
 
-El método ~det()~ calcula el mismo determinante con el desarrollo por cofactores (lección 15 del
-libro), en lugar de la eliminación.
+El método ~det()~ calcula el mismo determinante con el desarrollo por cofactores ({{{libro(target:ExpansionDeLaplace,lección 15 del libro)}}}), en lugar de la eliminación.
 
 ** Lección 16. Autovalores y autovectores
 
-NAcAL no calcula los autovalores: se obtienen como dice la lección 16 del libro, con las raíces
+NAcAL no calcula los autovalores: se obtienen como dice la {{{libro(target:CalculoDeAutovalores,lección 16 del libro)}}}, con las raíces
 del polinomio característico.
 
 *Quiero el polinomio característico.* Es el determinante de $\Mat{F}-\lambda\Mat{I}$. Hay que
@@ -15396,7 +15397,8 @@ dprint(DiagonalizaS(J, [2, 2, 3]).es_diagonal())
 ** Lección 18. Diagonalización ortogonal de matrices simétricas
 
 *Quiero una base ortogonal u ortonormal.* El método ~GS()~ aplica el método de Gram-Schmidt a las
-columnas de una matriz, y ~normalizada()~ las hace unitarias ([[Método de Gram-Schmidt]]):
+columnas de una matriz, y ~normalizada()~ las hace unitarias ({{{libro(target:GramSchmidt,Gram-Schmidt)}}};
+[[Método de Gram-Schmidt]]):
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 W.GS()
@@ -15495,7 +15497,7 @@ $$x_{1}^{2} + 4 x_{1} x_{2} + x_{2}^{2}$$
 *Quiero clasificar una forma cuadrática.* Con los signos de la diagonal obtenida por congruencia:
 es definida positiva si todos son positivos, semidefinida positiva si ninguno es negativo,
 definida negativa si todos son negativos, semidefinida negativa si ninguno es positivo, e
-indefinida si los hay positivos y negativos. Esta es indefinida:
+indefinida si los hay positivos y negativos ({{{libro(target:TiposDeFormasCuadraticas,tipos de formas cuadráticas)}}}, {{{libro(target:LeyDeInercia,ley de inercia)}}}). Esta es indefinida:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 Dc.diag()
