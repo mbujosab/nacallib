@@ -61,7 +61,7 @@
 Módulo nacal: Notación Asociativa para un curso de Álgebra Lineal (NAcAL).
 """
 
-__version__ = "0.5.43"
+__version__ = "0.5.44"
 __author__  = "Marcos Bujosa"
 __name__    = "nacal"
 
@@ -2416,8 +2416,12 @@ El atributo ~tex~ de la forma pre-escalonada muestra el proceso. Con el pivote d
 columna (el 1 de la segunda fila) se anulan los componentes de la segunda fila que están a su
 derecha, y después se hace lo mismo con el pivote de la segunda columna (el 2 de la primera fila):
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( A.K().tex ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+A.K().tex
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(A.K().tex)
 #+END_SRC
 
 #+RESULTS:
@@ -2426,9 +2430,13 @@ $$\left[ \begin{array}{ccc}0&2&2\\1&-2&-8\\1&1&1\\ \end{array} \right]\xrightarr
 Cada flecha es un /paso/, y el atributo ~pasos~ los guarda todos. La primera lista está vacía
 porque no se ha transformado ninguna fila:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+#+BEGIN_SRC jupyter-python :exports code :results none
 K = A.K()
-print(dprint( K.pasos ))
+K.pasos
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(K.pasos)
 #+END_SRC
 
 #+RESULTS:
@@ -2436,8 +2444,12 @@ print(dprint( K.pasos ))
 
 El atributo ~TrC~ es la secuencia completa de transformaciones de las columnas
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( K.TrC ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+K.TrC
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(K.TrC)
 #+END_SRC
 
 #+RESULTS:
@@ -2445,8 +2457,12 @@ $$\underset{\begin{subarray}{c} \left[\left(2\right)\mathbf{1}+\mathbf{2} \right
 
 y al aplicarla sobre ~A~ se obtiene de nuevo la forma pre-escalonada:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( Matrix(A) & K.TrC == K ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+Matrix(A) & K.TrC == K
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(Matrix(A) & K.TrC == K)
 #+END_SRC
 
 #+RESULTS:
@@ -2482,8 +2498,12 @@ D = Matrix( [ [2,3,1], [1,1,1], [4,5,7] ] )
 
 Por defecto se evitan las fracciones multiplicando antes las columnas en las que se va a eliminar:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( D.elim(0).tex ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+D.elim(0).tex
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(D.elim(0).tex)
 #+END_SRC
 
 #+RESULTS:
@@ -2492,8 +2512,12 @@ $$\left[ \begin{array}{ccc}2&3&1\\1&1&1\\4&5&7\\ \end{array} \right]\xrightarrow
 Con la reducción rápida (opción +1) solo se usan transformaciones Tipo I, como en la demostración
 del libro, y aparecen las fracciones:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( D.elim(1).tex ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+D.elim(1).tex
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(D.elim(1).tex)
 #+END_SRC
 
 #+RESULTS:
@@ -2503,8 +2527,12 @@ $$\left[ \begin{array}{ccc}2&3&1\\1&1&1\\4&5&7\\ \end{array} \right]\xrightarrow
 
 Para escalonar, tras la reducción se intercambian las columnas:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( A.L().tex ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+A.L().tex
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(A.L().tex)
 #+END_SRC
 
 #+RESULTS:
@@ -2514,9 +2542,13 @@ Para obtener la forma escalonada reducida se elimina también a la izquierda de 
 normalizan los pivotes y, si hace falta, se intercambian las columnas. En el siguiente ejemplo la
 matriz tiene rango 2, así que queda una columna nula a la derecha:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+#+BEGIN_SRC jupyter-python :exports code :results none
 C = Matrix( [ [1,2,3], [2,4,6], [1,1,1] ] )
-print(displaymath( C.R().tex ))
+C.R().tex
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(C.R().tex)
 #+END_SRC
 
 #+RESULTS:
@@ -2528,8 +2560,12 @@ Cuando se opera con las filas las transformaciones se representan bajo las flech
 escriben a la izquierda de la matriz, la primera transformación que se aplica es la última de
 cada lista (la de más abajo):
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( A.U().tex ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+A.U().tex
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(A.U().tex)
 #+END_SRC
 
 #+RESULTS:
@@ -2540,10 +2576,14 @@ $$\left[ \begin{array}{ccc}0&2&2\\1&-2&-8\\1&1&1\\ \end{array} \right]\xrightarr
 Al aplicar un método de eliminación sobre el resultado de otro, los pasos se acumulan. Aquí se
 pre-escalona por columnas y después se escalona por filas:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+#+BEGIN_SRC jupyter-python :exports code :results none
 E  = Matrix( [ [1,2,3], [1,1,1], [2,4,6] ] )
 KU = E.K().U()
-print(displaymath( KU.tex ))
+KU.tex
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(KU.tex)
 #+END_SRC
 
 #+RESULTS:
@@ -2552,8 +2592,12 @@ $$\left[ \begin{array}{ccc}1&2&3\\1&1&1\\2&4&6\\ \end{array} \right]\xrightarrow
 El atributo ~pasos~ guarda las transformaciones de las filas en la primera lista y las de las
 columnas en la segunda:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( KU.pasos ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+KU.pasos
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(KU.pasos)
 #+END_SRC
 
 #+RESULTS:
@@ -2564,8 +2608,12 @@ print(dprint( KU.pasos ))
 Con la opción +100 se recorren las columnas de derecha a izquierda, y con el último componente no
 nulo de cada una se anula lo que hay a su izquierda:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( A.elim(100).tex ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+A.elim(100).tex
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(A.elim(100).tex)
 #+END_SRC
 
 #+RESULTS:
@@ -2867,28 +2915,62 @@ pasosG = [ T( (fracc(1,2),1) ),  T( [(-4,1,2), (2,1,3)] ),  T( (1,2,3) ) ]
 RG = aplicaPasos(MG, pasosG)
 #+END_SRC
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( desarrollo(RG, por_linea=2) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+desarrollo(RG, por_linea=2)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(desarrollo(RG, por_linea=2))
 #+END_SRC
 
 #+RESULTS:
 $$\begin{aligned}{}&\left[ \begin{array}{cc|c}2&4&-2\\1&3&-2\\ \hline 1&0&0\\0&1&0\\0&0&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(\frac{1}{2}\right)\mathbf{1}\right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cc|c}1&4&-2\\[0.6ex]\frac{1}{2}&3&-2\\[0.6ex] \hline \frac{1}{2}&0&0\\[0.6ex]0&1&0\\[0.6ex]0&0&1\\ \end{array} \right]\\[1ex]&\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-4\right)\mathbf{1}+\mathbf{2} \right]\\\left[\left(2\right)\mathbf{1}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cc|c}1&0&0\\[0.6ex]\frac{1}{2}&1&-1\\[0.6ex] \hline \frac{1}{2}&-2&1\\[0.6ex]0&1&0\\[0.6ex]0&0&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(1\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cc|c}1&0&0\\[0.6ex]\frac{1}{2}&1&0\\[0.6ex] \hline \frac{1}{2}&-2&-1\\[0.6ex]0&1&1\\[0.6ex]0&0&1\\ \end{array} \right]\end{aligned}$$
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( (RG.pasos, RG.tex == rprElim(MG, [[], pasosG])) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+RG.pasos
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(RG.pasos)
 #+END_SRC
 
 #+RESULTS:
-=([[], [T([(1/2, 1)]), T([(-4, 1, 2), (2, 1, 3)]), T([(1, 2, 3)])]], True)=
+=[[], [T([(1/2, 1)]), T([(-4, 1, 2), (2, 1, 3)]), T([(1, 2, 3)])]]=
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+RG.tex == rprElim(MG, [[], pasosG])
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(RG.tex == rprElim(MG, [[], pasosG]))
+#+END_SRC
+
+#+RESULTS:
+=True=
 
 Bajo la columna nula de la derecha se lee la solución, que es la que da la clase ~SEL~:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( ((3,4)|RG|3, SEL(G, g).solP) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+(3,4)|RG|3
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath((3,4)|RG|3)
 #+END_SRC
 
 #+RESULTS:
-=(Vector([-1, 1]), Vector([-1, 1]))=
+$$\begin{pmatrix}-1\\ 1\end{pmatrix}$$
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+SEL(G, g).solP
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(SEL(G, g).solP)
+#+END_SRC
+
+#+RESULTS:
+$$\begin{pmatrix}-1\\ 1\end{pmatrix}$$
 
 **** Cómo se reparten los pasos en las flechas: ~agrupaPasos~
 :PROPERTIES:
@@ -2979,8 +3061,12 @@ h  = Vector( sympy.symbols('b_1:5') )
 E2 = Elim( aplicaPasos( H.amplia(-h,1), Elim(H).pasos ) )
 #+END_SRC
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( E2.pasos ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+E2.pasos
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(E2.pasos)
 #+END_SRC
 
 #+RESULTS:
@@ -2989,15 +3075,23 @@ print(dprint( E2.pasos ))
 Con ~agrupaPasos~ se decide después cuántas flechas se dibujan. Aquí, una con las tres
 transformaciones que reducen la matriz de coeficientes y otra con las dos del lado derecho:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( agrupaPasos(E2.pasos, [3]) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+agrupaPasos(E2.pasos, [3])
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(agrupaPasos(E2.pasos, [3]))
 #+END_SRC
 
 #+RESULTS:
 =[[], [T([(-2, 1, 2), (-4, 1, 3), (-3, 2, 3)]), T([(b_1, 1, 4), (b_2, 2, 4)])]]=
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( desarrollo( aplicaPasos(H.amplia(-h,1), agrupaPasos(E2.pasos, [3])) ) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+desarrollo( aplicaPasos(H.amplia(-h,1), agrupaPasos(E2.pasos, [3])) )
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(desarrollo( aplicaPasos(H.amplia(-h,1), agrupaPasos(E2.pasos, [3])) ))
 #+END_SRC
 
 #+RESULTS:
@@ -3258,18 +3352,24 @@ sigue una posición a lo largo de todo el proceso. Para resaltar algo solo en un
 como clave su número (el sistema inicial es el 0, y los negativos cuentan desde el final) y como
 valor un diccionario como los anteriores: ~resalta={0: {'blue': (2,2)}, -1: {'red': (None,3)}}~.
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+#+BEGIN_SRC jupyter-python :exports code :results none
 MP = Matrix( [ [0,1,0], [0,0,1], [1,0,0] ] )
-print(displaymath( latex(MP, ceros=False) + r'\qquad' +
-                   latex(MP.apila(I(3),1), resalta={'blue': (None,2), 'red': [(3,1), (6,3)]}) + r'\qquad' +
-                   latex(Vector([1,0,5]), resalta={'red': 3}) ))
+latex(MP, ceros=False) + r'\qquad' + latex(MP.apila(I(3),1), resalta={'blue': (None,2), 'red': [(3,1), (6,3)]}) + r'\qquad' + latex(Vector([1,0,5]), resalta={'red': 3})
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(latex(MP, ceros=False) + r'\qquad' + latex(MP.apila(I(3),1), resalta={'blue': (None,2), 'red': [(3,1), (6,3)]}) + r'\qquad' + latex(Vector([1,0,5]), resalta={'red': 3}))
 #+END_SRC
 
 #+RESULTS:
 $$\left[ \begin{array}{ccc}&1&\\&&1\\1&&\\ \end{array} \right]\qquad\left[ \begin{array}{ccc}0&{\color{blue}{1}}&0\\0&{\color{blue}{0}}&1\\{\color{red}{1}}&{\color{blue}{0}}&0\\ \hline 1&{\color{blue}{0}}&0\\0&{\color{blue}{1}}&0\\0&{\color{blue}{0}}&{\color{red}{1}}\\ \end{array} \right]\qquad\begin{pmatrix}1\\ 0\\ {\color{red}{5}}\end{pmatrix}$$
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( desarrollo( SEL(G, g), ceros=False, resalta={0: {'blue': (2,2)}, 1: {'blue': (2,2)}} ) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+desarrollo( SEL(G, g), ceros=False, resalta={0: {'blue': (2,2)}, 1: {'blue': (2,2)}} )
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(desarrollo( SEL(G, g), ceros=False, resalta={0: {'blue': (2,2)}, 1: {'blue': (2,2)}} ))
 #+END_SRC
 
 #+RESULTS:
@@ -3277,8 +3377,12 @@ $$\left[ \begin{array}{cc|c}2&4&-2\\1&{\color{blue}{3}}&-2\\ \hline 1&&\\&1&\\ \
 
 Y el desarrollo de ~Homogenea~ sin los ceros del bloque inferior:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( desarrollo( Homogenea(Matrix([[1,0,2],[0,1,3]])), ceros=(2,None) ) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+desarrollo( Homogenea(Matrix([[1,0,2],[0,1,3]])), ceros=(2,None) )
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(desarrollo( Homogenea(Matrix([[1,0,2],[0,1,3]])), ceros=(2,None) ))
 #+END_SRC
 
 #+RESULTS:
@@ -3287,12 +3391,14 @@ $$\left[ \begin{array}{ccc}1&0&2\\0&1&3\\ \hline 1&&\\&1&\\&&1\\ \end{array} \ri
 Por último, la inversa de una matriz con la identidad sin ceros allí donde está (abajo al
 principio y arriba al final) y con un rótulo delante y otro detrás:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+#+BEGIN_SRC jupyter-python :exports code :results none
 MQ = Matrix([[1,2,0],[0,1,1],[0,0,1]])
 RQ = ElimGJ( MQ.apila(I(3), 1) )
-print(displaymath( desarrollo( RQ, por_linea=2, ceros={0: (2,None), -1: (1,None)},
-                               antes=r'\begin{bmatrix}\Mat{A}\\ \Mat{I}\end{bmatrix}=',
-                               despues=r'=\begin{bmatrix}\Mat{I}\\ \Mat{A}^{-1}\end{bmatrix}' ) ))
+desarrollo( RQ, por_linea=2, ceros={0: (2,None), -1: (1,None)}, antes=r'\begin{bmatrix}\Mat{A}\\ \Mat{I}\end{bmatrix}=', despues=r'=\begin{bmatrix}\Mat{I}\\ \Mat{A}^{-1}\end{bmatrix}' )
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(desarrollo( RQ, por_linea=2, ceros={0: (2,None), -1: (1,None)}, antes=r'\begin{bmatrix}\Mat{A}\\ \Mat{I}\end{bmatrix}=', despues=r'=\begin{bmatrix}\Mat{I}\\ \Mat{A}^{-1}\end{bmatrix}' ))
 #+END_SRC
 
 #+RESULTS:
@@ -5754,8 +5860,12 @@ A = Matrix( [ [5,0], [2,-2] ] )
 
 El atributo ~tex~ de la inversa muestra el proceso sobre la matriz apilada:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( InvMat(A).tex ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+InvMat(A).tex
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(InvMat(A).tex)
 #+END_SRC
 
 #+RESULTS:
@@ -5763,8 +5873,12 @@ $$\left[ \begin{array}{cc}5&0\\2&-2\\ \hline 1&0\\0&1\\ \end{array} \right]\xrig
 
 La inversa es la matriz que ha quedado en la parte inferior
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( InvMat(A) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+InvMat(A)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(InvMat(A))
 #+END_SRC
 
 #+RESULTS:
@@ -5773,8 +5887,12 @@ $$\left[ \begin{array}{cc}\frac{1}{5}&0\\[0.6ex]\frac{1}{5}&- \frac{1}{2}\\ \end
 y, como con cualquier resultado de una eliminación, el atributo ~pasos~ guarda las transformaciones
 aplicadas (aquí todas son de las columnas):
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( InvMat(A).pasos ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+InvMat(A).pasos
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(InvMat(A).pasos)
 #+END_SRC
 
 #+RESULTS:
@@ -5782,8 +5900,12 @@ print(dprint( InvMat(A).pasos ))
 
 Efectivamente, el producto de la matriz por su inversa es la identidad:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( A*InvMat(A) == I(2) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+A*InvMat(A) == I(2)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(A*InvMat(A) == I(2))
 #+END_SRC
 
 #+RESULTS:
@@ -5791,8 +5913,12 @@ print(dprint( A*InvMat(A) == I(2) ))
 
 Operando con las filas, la inversa aparece a la derecha:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( InvMatF(A).tex ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+InvMatF(A).tex
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(InvMatF(A).tex)
 #+END_SRC
 
 #+RESULTS:
@@ -5801,8 +5927,12 @@ $$\left[ \begin{array}{cc|cc}5&0&1&0\\2&-2&0&1\\ \end{array} \right]\xrightarrow
 Y operando primero con las filas y después con las columnas, la inversa es el producto de la
 matriz de debajo por la matriz de la derecha (por ese orden):
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( InvMatFC(A).tex ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+InvMatFC(A).tex
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(InvMatFC(A).tex)
 #+END_SRC
 
 #+RESULTS:
@@ -5812,8 +5942,12 @@ Ninguno de los dos bloques es la inversa. Por eso, desde la versión 0.5.12, ~In
 muestra debajo de los pasos ese producto y su resultado. El código \LaTeX{} de esa línea se guarda
 en el atributo ~texProducto~ (el atributo ~tex~ solo contiene los pasos):
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( InvMatFC(A).texProducto ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+InvMatFC(A).texProducto
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(InvMatFC(A).texProducto)
 #+END_SRC
 
 #+RESULTS:
@@ -5822,15 +5956,34 @@ $$\left[ \begin{array}{cc}\frac{1}{5}&0\\[0.6ex]0&- \frac{1}{10}\\ \end{array} \
 Cuando la matriz es singular su rango es menor que su orden, y al intentar invertirla se produce un
 error:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+#+BEGIN_SRC jupyter-python :exports code :results none
 B = Matrix( [ [1,2], [2,4] ] )
-print(dprint( (B.rango(), B.es_singular()) ))
+B.rango()
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(B.rango())
 #+END_SRC
 
 #+RESULTS:
-=(1, True)=
+=1=
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+#+BEGIN_SRC jupyter-python :exports code :results none
+B.es_singular()
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(B.es_singular())
+#+END_SRC
+
+#+RESULTS:
+=True=
+
+#+BEGIN_SRC python :exports code
+B.inversa()
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
 try:
     B.inversa()
 except ValueError as error:
@@ -6382,8 +6535,12 @@ pasosB = [ T([ (BA**-1, 1), (BA**-1, 2) ]),  T( (-BB*BA**-1, 1, 2) ),  T([ (bb1,
 #+END_SRC
 
 #+LATEX: {\footnotesize
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( desarrollo( rprElim(MB, [[], pasosB], metodo=expand), por_linea=3, compacto=True ) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+desarrollo( rprElim(MB, [[], pasosB], metodo=expand), por_linea=3, compacto=True )
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(desarrollo( rprElim(MB, [[], pasosB], metodo=expand), por_linea=3, compacto=True ))
 #+END_SRC
 
 #+RESULTS:
@@ -6394,19 +6551,38 @@ $${\setlength{\arraycolsep}{2pt}\begin{aligned}{}&\left[ \begin{array}{cc|c}\bol
 Bajo la columna nula de la derecha se lee la solución, y se puede comprobar que lo es
 multiplicando la matriz de coeficientes por ella:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+#+BEGIN_SRC jupyter-python :exports code :results none
 RB   = aplicaPasos(MB, pasosB)
 solB = (3,4)|RB|3
-print(dprint( (solB,  Matrix([ [BA, BB], [0, BA] ])*solB) ))
+solB
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(solB)
 #+END_SRC
 
 #+RESULTS:
-=(Vector([A**(-1)*(-B*A**(-1)*b_2 + b_1), A**(-1)*b_2]), Vector([b_1, b_2]))=
+$$\begin{pmatrix}\boldsymbol{\mathsf{A}}^{-1} \left(- \boldsymbol{\mathsf{B}} \boldsymbol{\mathsf{A}}^{-1} \boldsymbol{b}_{2} + \boldsymbol{b}_{1}\right)\\ \boldsymbol{\mathsf{A}}^{-1} \boldsymbol{b}_{2}\end{pmatrix}$$
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Matrix([ [BA, BB], [0, BA] ])*solB
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(Matrix([ [BA, BB], [0, BA] ])*solB)
+#+END_SRC
+
+#+RESULTS:
+$$\begin{pmatrix}\boldsymbol{b}_{1}\\ \boldsymbol{b}_{2}\end{pmatrix}$$
 
 Y bajo la matriz identidad queda la inversa de la matriz de coeficientes:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( (3,4)|RB|(1,2) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+(3,4)|RB|(1,2)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath((3,4)|RB|(1,2))
 #+END_SRC
 
 #+RESULTS:
@@ -6445,8 +6621,12 @@ MBi = Matrix([ [BAi, BB], [0, BAi] ])
 #+END_SRC
 
 #+LATEX: {\footnotesize
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( InvMat(MBi).tex ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+InvMat(MBi).tex
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(InvMat(MBi).tex)
 #+END_SRC
 
 #+RESULTS:
@@ -6456,8 +6636,12 @@ $$\left[ \begin{array}{cc}\boldsymbol{\mathsf{A}}&\boldsymbol{\mathsf{B}}\\\bold
 
 Y lo mismo la solución del sistema:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( SEL(MBi, Vector([bb1, bb2])).solP ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+SEL(MBi, Vector([bb1, bb2])).solP
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(SEL(MBi, Vector([bb1, bb2])).solP)
 #+END_SRC
 
 #+RESULTS:
@@ -6475,16 +6659,24 @@ NB = Matrix([ [BAi, BB], [BC, BD] ])
 invertibles( BD - BC*BAi**-1*BB )
 #+END_SRC
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( NB.U().tex ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+NB.U().tex
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(NB.U().tex)
 #+END_SRC
 
 #+RESULTS:
 $$\left[ \begin{array}{cc}\boldsymbol{\mathsf{A}}&\boldsymbol{\mathsf{B}}\\\boldsymbol{\mathsf{C}}&\boldsymbol{\mathsf{D}}\\ \end{array} \right]\xrightarrow[\underset{\begin{subarray}{c} \left[\left(- \boldsymbol{\mathsf{C}} \boldsymbol{\mathsf{A}}^{-1}\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}]{}\left[ \begin{array}{cc}\boldsymbol{\mathsf{A}}&\boldsymbol{\mathsf{B}}\\\boldsymbol{\mathsf{0}}&- \boldsymbol{\mathsf{C}} \boldsymbol{\mathsf{A}}^{-1} \boldsymbol{\mathsf{B}} + \boldsymbol{\mathsf{D}}\\ \end{array} \right]$$
 
 #+LATEX: {\footnotesize
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( InvMat(NB) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+InvMat(NB)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(InvMat(NB))
 #+END_SRC
 
 #+RESULTS:
@@ -6496,13 +6688,20 @@ Dentro de una expresión el 1 sigue siendo el bloque $\Mat{I}$, aunque ahí se e
 número. Sin argumentos, ~invertibles()~ devuelve la lista de los bloques declarados, y con
 ~invertibles(None)~ se olvidan todos:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( invertibles() ))
-invertibles(None)
+#+BEGIN_SRC jupyter-python :exports code :results none
+invertibles()
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(invertibles())
 #+END_SRC
 
 #+RESULTS:
 =[-C*A**(-1)*B + D]=
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+invertibles(None)
+#+END_SRC
 
 Los bloques declarados con ~invertibles~ se guardan en la lista ~bloques_invertibles~ hasta que se
 olvidan; los símbolos creados con ~invertible=True~ llevan consigo esa propiedad (son de la subclase
@@ -7277,15 +7476,23 @@ Por semejanza, la matriz diagonal y la matriz de autovectores son
 D = A.diagonalizaS( [1,3] )
 #+END_SRC
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( D ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+D
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(D)
 #+END_SRC
 
 #+RESULTS:
 $$\left[ \begin{array}{cc}3&0\\0&1\\ \end{array} \right]$$
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( D.S ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+D.S
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(D.S)
 #+END_SRC
 
 #+RESULTS:
@@ -7293,8 +7500,12 @@ $$\left[ \begin{array}{cc}\frac{1}{2}&-1\\[0.6ex]\frac{1}{2}&1\\ \end{array} \ri
 
 y se verifica que $\Mat{S}^{-1}\Mat{A}\Mat{S}=\Mat{D}$:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( D.S.inversa() * A * D.S == D ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+D.S.inversa() * A * D.S == D
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(D.S.inversa() * A * D.S == D)
 #+END_SRC
 
 #+RESULTS:
@@ -7304,8 +7515,12 @@ El atributo ~tex~ muestra el proceso. Las flechas rotuladas con
 $(-)$ y $(+)$ indican que se resta o se suma el múltiplo de la
 identidad que aparece recuadrado; bajo la matriz se va formando =S=:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( desarrollo(D, por_linea=5) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+desarrollo(D, por_linea=5)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(desarrollo(D, por_linea=5))
 #+END_SRC
 
 #+RESULTS:
@@ -7318,15 +7533,23 @@ matriz ortogonal:
 O = A.diagonalizaO( [1,3] )
 #+END_SRC
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( O.Q ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+O.Q
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(O.Q)
 #+END_SRC
 
 #+RESULTS:
 $$\left[ \begin{array}{cc}\frac{\sqrt{2}}{2}&- \frac{\sqrt{2}}{2}\\[0.6ex]\frac{\sqrt{2}}{2}&\frac{\sqrt{2}}{2}\\ \end{array} \right]$$
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( ~O.Q * A * O.Q == O ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+~O.Q * A * O.Q == O
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(~O.Q * A * O.Q == O)
 #+END_SRC
 
 #+RESULTS:
@@ -7340,22 +7563,34 @@ autovalores:
 C = A.diagonalizaC()
 #+END_SRC
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( C.tex ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+C.tex
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(C.tex)
 #+END_SRC
 
 #+RESULTS:
 $$\left[ \begin{array}{cc}2&1\\1&2\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(2\right)\mathbf{2}\right]\\\left[\left(-1\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cc}2&0\\1&3\\ \end{array} \right]\xrightarrow[\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{1}+\mathbf{2} \right]\\\left[\left(2\right)\mathbf{2}\right]\end{subarray}}{\pmb{\tau}}]{}\left[ \begin{array}{cc}2&0\\0&6\\ \end{array} \right]$$
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( C.B ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+C.B
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(C.B)
 #+END_SRC
 
 #+RESULTS:
 $$\left[ \begin{array}{cc}1&-1\\0&2\\ \end{array} \right]$$
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( ~C.B * A * C.B == C ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+~C.B * A * C.B == C
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(~C.B * A * C.B == C)
 #+END_SRC
 
 #+RESULTS:
@@ -7363,8 +7598,12 @@ print(dprint( ~C.B * A * C.B == C ))
 
 Con ~variante=1~ no se evitan las fracciones:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( A.diagonalizaC(variante=1) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+A.diagonalizaC(variante=1)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(A.diagonalizaC(variante=1))
 #+END_SRC
 
 #+RESULTS:
@@ -7378,8 +7617,12 @@ El resultado es triangular por bloques:
 N = Matrix( [ [2,1,0], [0,2,0], [0,0,3] ] )
 #+END_SRC
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( N.diagonalizaS( [2,2,3] ) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+N.diagonalizaS( [2,2,3] )
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(N.diagonalizaS( [2,2,3] ))
 #+END_SRC
 
 #+RESULTS:
@@ -7388,7 +7631,11 @@ $$\left[ \begin{array}{ccc}3&0&0\\0&2&0\\0&1&2\\ \end{array} \right]$$
 Si algún número de la lista no es un autovalor, se produce un error
 que dice cuáles no lo son (desde la versión 0.5.37 en un solo mensaje):
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+#+BEGIN_SRC python :exports code
+A.diagonalizaS( [1,2] )
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
 try:
     A.diagonalizaS( [1,2] )
 except ValueError as error:
@@ -7400,7 +7647,11 @@ except ValueError as error:
 
 Y los métodos para matrices simétricas rechazan las que no lo son:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+#+BEGIN_SRC python :exports code
+Matrix( [ [1,2], [3,4] ] ).diagonalizaC()
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
 try:
     Matrix( [ [1,2], [3,4] ] ).diagonalizaC()
 except ValueError as error:
@@ -7804,8 +8055,12 @@ A = Matrix( [ [1,2,3], [4,5,6] ] )
 Sumamos a la tercera columna el doble de la primera (sobre una copia,
 para no modificar =A=):
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( Matrix(A) & T( (2,1,3) ) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+Matrix(A) & T( (2,1,3) )
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(Matrix(A) & T( (2,1,3) ))
 #+END_SRC
 
 #+RESULTS:
@@ -7814,8 +8069,12 @@ $$\left[ \begin{array}{ccc}1&2&5\\4&5&14\\ \end{array} \right]$$
 La misma abreviatura a la izquierda actúa sobre las filas. Aquí
 multiplicamos por 2 la primera fila:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( T( (2,1) ) & Matrix(A) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+T( (2,1) ) & Matrix(A)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(T( (2,1) ) & Matrix(A))
 #+END_SRC
 
 #+RESULTS:
@@ -7823,8 +8082,12 @@ $$\left[ \begin{array}{ccc}2&4&6\\4&5&6\\ \end{array} \right]$$
 
 Un intercambio de columnas y otro de filas:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( T( {1,2} ) & Matrix(A) & T( {1,3} ) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+T( {1,2} ) & Matrix(A) & T( {1,3} )
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(T( {1,2} ) & Matrix(A) & T( {1,3} ))
 #+END_SRC
 
 #+RESULTS:
@@ -7837,15 +8100,23 @@ componiendo transformaciones con =&=:
 t = T( [ (2,1,3), (5,2) ] )
 #+END_SRC
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( t == T( (2,1,3) ) & T( (5,2) ) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+t == T( (2,1,3) ) & T( (5,2) )
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(t == T( (2,1,3) ) & T( (5,2) ))
 #+END_SRC
 
 #+RESULTS:
 =True=
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( Matrix(A) & t ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+Matrix(A) & t
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(Matrix(A) & t)
 #+END_SRC
 
 #+RESULTS:
@@ -7854,8 +8125,12 @@ $$\left[ \begin{array}{ccc}1&10&5\\4&25&14\\ \end{array} \right]$$
 En \LaTeX{} una transformación se representa con la letra $\tau$ y,
 debajo, las abreviaturas en el orden en que se aplican:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( t ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+t
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(t)
 #+END_SRC
 
 #+RESULTS:
@@ -7864,15 +8139,23 @@ $$\underset{\begin{subarray}{c} \left[\left(2\right)\mathbf{1}+\mathbf{3} \right
 La inversa deshace la secuencia (las inversas de cada transformación,
 en orden inverso):
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( t**-1 ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+t**-1
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(t**-1)
 #+END_SRC
 
 #+RESULTS:
 =T([(1/5, 2), (-2, 1, 3)])=
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( Matrix(A) & t & t**-1 == A ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+Matrix(A) & t & t**-1 == A
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(Matrix(A) & t & t**-1 == A)
 #+END_SRC
 
 #+RESULTS:
@@ -7881,15 +8164,23 @@ print(dprint( Matrix(A) & t & t**-1 == A ))
 La transpuesta invierte el orden de la secuencia. Sirve para
 transponer un producto: la transpuesta de =A & t= es =~t & ~A=.
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( ~t ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+~t
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(~t)
 #+END_SRC
 
 #+RESULTS:
 =T([(5, 2), (2, 1, 3)])=
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( ~(Matrix(A) & t) == ~t & ~A ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+~(Matrix(A) & t) == ~t & ~A
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(~(Matrix(A) & t) == ~t & ~A)
 #+END_SRC
 
 #+RESULTS:
@@ -7898,8 +8189,12 @@ print(dprint( ~(Matrix(A) & t) == ~t & ~A ))
 La transformación espejo de =(a,i,j)= es =(a,j,i)=. Junto con la
 inversa permite las diagonalizaciones por semejanza:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( T( (2,1,3) ).espejo() ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+T( (2,1,3) ).espejo()
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(T( (2,1,3) ).espejo())
 #+END_SRC
 
 #+RESULTS:
@@ -7908,8 +8203,12 @@ print(dprint( T( (2,1,3) ).espejo() ))
 Aplicar una transformación a la matriz identidad da la matriz
 elemental correspondiente:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( I(3) & T( (2,1,3) ) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+I(3) & T( (2,1,3) )
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(I(3) & T( (2,1,3) ))
 #+END_SRC
 
 #+RESULTS:
@@ -7918,8 +8217,12 @@ $$\left[ \begin{array}{ccc}1&0&2\\0&1&0\\0&0&1\\ \end{array} \right]$$
 Las transformaciones también se aplican a vectores y a sistemas
 cualesquiera cuyos elementos se puedan sumar y multiplicar por números:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( Sistema( [ Vector([1,0]), Vector([0,1]), Vector([1,1]) ] ) & T( (2,1,3) ) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+Sistema( [ Vector([1,0]), Vector([0,1]), Vector([1,1]) ] ) & T( (2,1,3) )
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(Sistema( [ Vector([1,0]), Vector([0,1]), Vector([1,1]) ] ) & T( (2,1,3) ))
 #+END_SRC
 
 #+RESULTS:
@@ -7927,9 +8230,13 @@ $$\left[ \begin{array}{ccc}\begin{pmatrix}1\\ 0\end{pmatrix};& \begin{pmatrix}0\
 
 Sin copia, la transformación modifica la matriz:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+#+BEGIN_SRC jupyter-python :exports code :results none
 A & T( {1,3} )
-print(dmath( A ))
+A
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(A)
 #+END_SRC
 
 #+RESULTS:
@@ -7938,7 +8245,11 @@ $$\left[ \begin{array}{ccc}3&2&1\\6&5&4\\ \end{array} \right]$$
 Una abreviatura que no corresponde a una transformación elemental
 produce un error:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+#+BEGIN_SRC python :exports code
+T( (0,2) )
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
 try:
     T( (0,2) )
 except ValueError as error:
@@ -8671,8 +8982,12 @@ S = Sistema( [ Vector([0,1,0]), Vector([2,1,3]), Vector([2,10,3]) ] )
 A = SubEspacio(S)
 #+END_SRC
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( A ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+A
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(A)
 #+END_SRC
 
 #+RESULTS:
@@ -8682,15 +8997,23 @@ El tercer vector de =S= es combinación lineal de los otros dos, así
 que la dimensión es dos y el sistema generador que guarda el objeto
 solo tiene dos vectores:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( A.dim ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+A.dim
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(A.dim)
 #+END_SRC
 
 #+RESULTS:
 =2=
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( A.sgen ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+A.sgen
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(A.sgen)
 #+END_SRC
 
 #+RESULTS:
@@ -8698,8 +9021,12 @@ print(dprint( A.sgen ))
 
 La matriz de las ecuaciones cartesianas es
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( A.cart ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+A.cart
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(A.cart)
 #+END_SRC
 
 #+RESULTS:
@@ -8713,8 +9040,12 @@ M = Matrix( [ [-3,0,2], [6,0,-4] ] )
 B = SubEspacio(M)
 #+END_SRC
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( A == B ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+A == B
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(A == B)
 #+END_SRC
 
 #+RESULTS:
@@ -8723,8 +9054,12 @@ print(dprint( A == B ))
 En modo texto se muestra la expresión que crea el subespacio a partir
 de su sistema generador:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( B ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+B
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(B)
 #+END_SRC
 
 #+RESULTS:
@@ -8732,15 +9067,23 @@ print(dprint( B ))
 
 Para saber si un vector pertenece al subespacio se usa ~in~:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( Vector([2,5,3]) in A ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+Vector([2,5,3]) in A
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(Vector([2,5,3]) in A)
 #+END_SRC
 
 #+RESULTS:
 =True=
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( Vector([1,0,0]) in A ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+Vector([1,0,0]) in A
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(Vector([1,0,0]) in A)
 #+END_SRC
 
 #+RESULTS:
@@ -8749,8 +9092,12 @@ print(dprint( Vector([1,0,0]) in A ))
 El complemento ortogonal de =A= es la recta generada por la fila de la
 matriz de las ecuaciones cartesianas:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( ~A ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+~A
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(~A)
 #+END_SRC
 
 #+RESULTS:
@@ -8762,8 +9109,12 @@ Con otro subespacio =C= (una recta que no está contenida en =A=)
 C = SubEspacio( Sistema( [ Vector([1,0,0]) ] ) )
 #+END_SRC
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( C.contenido_en(A) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+C.contenido_en(A)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(C.contenido_en(A))
 #+END_SRC
 
 #+RESULTS:
@@ -8771,8 +9122,12 @@ print(dprint( C.contenido_en(A) ))
 
 la intersección solo contiene el vector nulo
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( A & C ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+A & C
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(A & C)
 #+END_SRC
 
 #+RESULTS:
@@ -8780,8 +9135,12 @@ $$\left\{\ \begin{pmatrix}0\\ 0\\ 0\end{pmatrix}\ \right\}$$
 
 y la suma es todo \R[3]:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( (A + C).dim ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+(A + C).dim
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint((A + C).dim)
 #+END_SRC
 
 #+RESULTS:
@@ -8790,8 +9149,12 @@ print(dprint( (A + C).dim ))
 Las ecuaciones paramétricas o las cartesianas se pueden obtener por
 separado:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( A.EcCartesianas() ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+A.EcCartesianas()
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(A.EcCartesianas())
 #+END_SRC
 
 #+RESULTS:
@@ -8809,8 +9172,12 @@ parámetro (un número real) por vector. Los nombres de los parámetros
 se indican en una cadena, separados por espacios o comas, o en una
 lista (de cadenas con código \LaTeX{} o de símbolos):
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( A.EcParametricas(parametros='a b') ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+A.EcParametricas(parametros='a b')
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(A.EcParametricas(parametros='a b'))
 #+END_SRC
 
 #+RESULTS:
@@ -8832,8 +9199,12 @@ lugar el cuantificador \(\exists\) (que era el valor por defecto hasta
 la versión 0.5.28). Este argumento vale también sin indicar
 =parametros=:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( A.EcParametricas(parametros=True, palabras=False) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+A.EcParametricas(parametros=True, palabras=False)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(A.EcParametricas(parametros=True, palabras=False))
 #+END_SRC
 
 #+RESULTS:
@@ -8847,8 +9218,12 @@ parámetros (en lugar de \(\boldsymbol{p}\)). Un nombre como ='x'= se
 escribe en negrita; si contiene una barra invertida, como
 =r'\Vect{x}'=, se escribe tal cual:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( A.EcParametricas(vector='x', vector_parametros='t') ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+A.EcParametricas(vector='x', vector_parametros='t')
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(A.EcParametricas(vector='x', vector_parametros='t'))
 #+END_SRC
 
 #+RESULTS:
@@ -8858,8 +9233,12 @@ $$\left\{ \boldsymbol{x}\in\mathbb{R}^3\ \left|\ \text{existe}\ \boldsymbol{t}\i
 El argumento =vector= vale con cualquiera de las escrituras anteriores,
 y también en ~EcCartesianas~ y en el método ~EcCombinacion~ de ~SEL~:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( A.EcParametricas(parametros='a b', vector='x') + '=' + A.EcCartesianas(vector='x') ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+A.EcParametricas(parametros='a b', vector='x') + '=' + A.EcCartesianas(vector='x')
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(A.EcParametricas(parametros='a b', vector='x') + '=' + A.EcCartesianas(vector='x'))
 #+END_SRC
 
 #+RESULTS:
@@ -8875,14 +9254,27 @@ las componentes del elemento del conjunto (\(v_1,v_2,\ldots\), o
 \(x_1,x_2,\ldots\) con ~vector='x'~), salvo que se indiquen otros
 nombres con =incognitas=:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+#+BEGIN_SRC jupyter-python :exports code :results none
 W = SubEspacio( Sistema([ Vector([1,1,2,0]), Vector([1,-1,0,2]) ]) )
-print(displaymath( W.EcCartesianas(desarrolladas=True) ))
-print(displaymath( W.EcCartesianas(desarrolladas='apiladas', incognitas='x y z w') ))
+W.EcCartesianas(desarrolladas=True)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(W.EcCartesianas(desarrolladas=True))
 #+END_SRC
 
 #+RESULTS:
 $$\left\{ \boldsymbol{v}\in\mathbb{R}^4\ \left|\ - v_{1} - v_{2} + v_{3}=0,\quad - v_{1} + v_{2} + v_{4}=0\right.\right\}$$
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+W.EcCartesianas(desarrolladas='apiladas', incognitas='x y z w')
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(W.EcCartesianas(desarrolladas='apiladas', incognitas='x y z w'))
+#+END_SRC
+
+#+RESULTS:
 $$\left\{ \boldsymbol{v}\in\mathbb{R}^4\ \left|\ \begin{alignedat}{4}- x&{}-{}&y&{}+{}&z&&&=0\\- x&{}+{}&y&&&{}+{}&w&=0\end{alignedat}\right.\right\}$$
 
 Todos estos argumentos son los mismos en el método ~EcParametricas~ (o
@@ -9394,8 +9786,12 @@ E = EAfin( S, Vector([1,1,1]) )
 #+END_SRC
 
 #+LATEX: {\small
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( E ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+E
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(E)
 #+END_SRC
 
 #+RESULTS:
@@ -9406,15 +9802,23 @@ $$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \text{existe}\ \boldsymbol{p}\i
 El vector que aparece en las ecuaciones paramétricas no es el que
 hemos indicado, pero ambos pertenecen al espacio afín:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( E.v ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+E.v
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(E.v)
 #+END_SRC
 
 #+RESULTS:
 =(0, 0, -1/2,)=
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( Vector([1,1,1]) in E ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+Vector([1,1,1]) in E
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(Vector([1,1,1]) in E)
 #+END_SRC
 
 #+RESULTS:
@@ -9423,8 +9827,12 @@ print(dprint( Vector([1,1,1]) in E ))
 Por eso, al crear el mismo espacio afín con otro de sus vectores se
 obtiene un objeto igual:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( E == EAfin( S, Vector([1,5,1]) ) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+E == EAfin( S, Vector([1,5,1]) )
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(E == EAfin( S, Vector([1,5,1]) ))
 #+END_SRC
 
 #+RESULTS:
@@ -9433,8 +9841,12 @@ print(dprint( E == EAfin( S, Vector([1,5,1]) ) ))
 En modo texto se muestra la expresión que crea el espacio afín (con el
 tercer argumento que conserva el vector):
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( E ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+E
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(E)
 #+END_SRC
 
 #+RESULTS:
@@ -9442,8 +9854,12 @@ print(dprint( E ))
 
 Un espacio afín que no es un subespacio no contiene el vector nulo:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( V0(3) in E ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+V0(3) in E
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(V0(3) in E)
 #+END_SRC
 
 #+RESULTS:
@@ -9455,8 +9871,12 @@ La intersección con una recta que no es paralela a =E= es un punto:
 F = EAfin( Sistema( [ Vector([1,0,0]) ] ), Vector([0,0,1]) )
 #+END_SRC
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( E & F ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+E & F
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(E & F)
 #+END_SRC
 
 #+RESULTS:
@@ -9469,8 +9889,12 @@ conjunto vacío:
 G = EAfin( S, Vector([2,0,1]) )
 #+END_SRC
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( E & G ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+E & G
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(E & G)
 #+END_SRC
 
 #+RESULTS:
@@ -9484,8 +9908,12 @@ M = Matrix( [ [-3,0,2], [6,0,-4] ] )
 #+END_SRC
 
 #+LATEX: {\small
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( SEL( M, Vector([3,-6]) ).eafin ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+SEL( M, Vector([3,-6]) ).eafin
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(SEL( M, Vector([3,-6]) ).eafin)
 #+END_SRC
 
 #+RESULTS:
@@ -10045,15 +10473,28 @@ Las variables se llaman \(v_1,v_2,\ldots\) salvo que se indiquen otros nombres c
 en el orden de sus índices. Los subespacios (~SubEspacio~) y los conjuntos de soluciones (~SEL~)
 tienen el mismo método.
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+#+BEGIN_SRC jupyter-python :exports code :results none
 A = Matrix([[1,2,4],[0,1,3],[1,3,7],[2,2,2]])
-print(displaymath( SubEspacio(A.sis()).EcDespejadas(libres=(1,2), incognitas='b') ))
-E = EAfin( Sistema([Vector([-4, 3, -1, 1])]), Vector([320, 0, 80, 0]), 1 )
-print(displaymath( E.EcDespejadas(libres=4, incognitas='x y z w', con_libres=True) ))
+SubEspacio(A.sis()).EcDespejadas(libres=(1,2), incognitas='b')
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(SubEspacio(A.sis()).EcDespejadas(libres=(1,2), incognitas='b'))
 #+END_SRC
 
 #+RESULTS:
 $$\left\{\begin{alignedat}{4}b_{3}&={}&&&b_{1}&{}+{}&b_{2}\\b_{4}&={}&&&2 b_{1}&{}-{}&2 b_{2}\end{alignedat}\right.$$
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+E = EAfin( Sistema([Vector([-4, 3, -1, 1])]), Vector([320, 0, 80, 0]), 1 )
+E.EcDespejadas(libres=4, incognitas='x y z w', con_libres=True)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(E.EcDespejadas(libres=4, incognitas='x y z w', con_libres=True))
+#+END_SRC
+
+#+RESULTS:
 $$\left\{\begin{alignedat}{3}x&={}&320&{}-{}&4 w\\y&={}&&&3 w\\z&={}&80&{}-{}&w\\w&={}&&&w\end{alignedat}\right.$$
 
 
@@ -10277,8 +10718,12 @@ H = Homogenea(A)
 
 Tras la eliminación quedan dos columnas nulas en la parte superior (la tercera y la cuarta):
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( H.tex ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+H.tex
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(H.tex)
 #+END_SRC
 
 #+RESULTS:
@@ -10286,8 +10731,12 @@ $$\left[ \begin{array}{cccc}1&2&0&1\\0&1&1&0\\1&2&0&1\\ \hline 1&0&0&0\\0&1&0&0\
 
 Así que las dos soluciones especiales son las columnas tercera y cuarta de la parte inferior
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( H.sgen ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+H.sgen
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(H.sgen)
 #+END_SRC
 
 #+RESULTS:
@@ -10295,8 +10744,12 @@ print(dprint( H.sgen ))
 
 y el conjunto de soluciones es el conjunto de combinaciones lineales de dichos vectores:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( H ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+H
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(H)
 #+END_SRC
 
 #+RESULTS:
@@ -10305,8 +10758,12 @@ $$\mathcal{L}\left(\ \left[ \begin{array}{cc}\begin{pmatrix}2\\ -1\\ 1\\ 0\end{p
 Efectivamente, al multiplicar la matriz por cada una de las soluciones especiales se obtiene el
 vector nulo:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( (A*Matrix(H.sgen)).es_nulo() ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+(A*Matrix(H.sgen)).es_nulo()
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint((A*Matrix(H.sgen)).es_nulo())
 #+END_SRC
 
 #+RESULTS:
@@ -10315,8 +10772,12 @@ print(dprint( (A*Matrix(H.sgen)).es_nulo() ))
 El atributo ~enulo~ es el espacio nulo como objeto de la clase ~SubEspacio~, cuya representación
 muestra tanto unas ecuaciones paramétricas como unas ecuaciones cartesianas:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( H.enulo ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+H.enulo
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(H.enulo)
 #+END_SRC
 
 #+RESULTS:
@@ -10325,16 +10786,35 @@ $$\left\{ \boldsymbol{v}\in\mathbb{R}^4\ \left|\ \text{existe}\ \boldsymbol{p}\i
 Cuando la forma pre-escalonada no tiene columnas nulas el sistema es determinado y la única solución
 es el vector nulo:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+#+BEGIN_SRC jupyter-python :exports code :results none
 D = Homogenea( Matrix( [ [1,2], [3,4] ] ) )
-print(dprint( (D.determinado, D.sgen) ))
+D.determinado
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(D.determinado)
 #+END_SRC
 
 #+RESULTS:
-=(True, Sistema([Vector([0, 0]);]))=
+=True=
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( D ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+D.sgen
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(D.sgen)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{c}\begin{pmatrix}0\\ 0\end{pmatrix};\end{array} \right]$$
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+D
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(D)
 #+END_SRC
 
 #+RESULTS:
@@ -10385,10 +10865,14 @@ primeras columnas son de una matriz ~A~ y las dos últimas de una matriz ~B~. Ba
 anula, las dos primeras componentes de la solución multiplican a las columnas de ~A~ y las dos
 últimas a las de ~B~:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+#+BEGIN_SRC jupyter-python :exports code :results none
 A = Matrix([ Vector([0,1,1]), Vector([0,-1,1]) ])
 B = Matrix([ Vector([1,0,2]), Vector([-1,0,2]) ])
-print(displaymath( desarrollo(Homogenea( A.concatena(B, 1) ), por_linea=2) ))
+desarrollo(Homogenea( A.concatena(B, 1) ), por_linea=2)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(desarrollo(Homogenea( A.concatena(B, 1) ), por_linea=2))
 #+END_SRC
 
 #+RESULTS:
@@ -10505,8 +10989,12 @@ S = Interseccion(A, B)
 La eliminación es la del ejemplo anterior (=S.tex=). Las dos primeras componentes de la única
 solución especial forman \Mat{X} y las dos últimas forman \Mat{Y}:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( Sistema([S.X, S.Y]) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+Sistema([S.X, S.Y])
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(Sistema([S.X, S.Y]))
 #+END_SRC
 
 #+RESULTS:
@@ -10515,8 +11003,12 @@ $$\left[ \begin{array}{cc}\left[ \begin{array}{c}-2\\-2\\ \end{array} \right];& 
 Las columnas de $\Mat{A}\Mat{X}$ generan la intersección (aquí son una base, pues las columnas de
 ~A~ son linealmente independientes y las de ~B~ también):
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( S ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+S
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(S)
 #+END_SRC
 
 #+RESULTS:
@@ -10525,12 +11017,38 @@ $$\mathcal{L}\left(\ \left[ \begin{array}{c}\begin{pmatrix}0\\ 0\\ -4\end{pmatri
 Se cumple que $\Mat{A}\Mat{X}=-\Mat{B}\Mat{Y}$, y el subespacio coincide con el que se obtiene con
 el operador ~&~ de la clase ~SubEspacio~:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( (A*S.X == -B*S.Y, S.dim, S.subespacio == A.span() & B.span()) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+A*S.X == -B*S.Y
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(A*S.X == -B*S.Y)
 #+END_SRC
 
 #+RESULTS:
-=(True, 1, True)=
+=True=
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+S.dim
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(S.dim)
+#+END_SRC
+
+#+RESULTS:
+=1=
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+S.subespacio == A.span() & B.span()
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(S.subespacio == A.span() & B.span())
+#+END_SRC
+
+#+RESULTS:
+=True=
 
 
 ** Resolución de sistemas de ecuaciones lineales. La clase  ~SEL~ 
@@ -10941,8 +11459,12 @@ El último paso divide la última columna para que su última componente sea un 
 contiene todo el proceso en una sola línea, que aquí no cabe en el ancho de la página; la función
 ~desarrollo~ lo reparte en varias líneas (en este caso, con dos matrices en cada una):
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( desarrollo(S, por_linea=2) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+desarrollo(S, por_linea=2)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(desarrollo(S, por_linea=2))
 #+END_SRC
 
 #+RESULTS:
@@ -10951,17 +11473,36 @@ $$\begin{aligned}{}&\left[ \begin{array}{ccc|c}7&-2&0&-4\\6&4&2&-12\\ \hline 1&0
 Sobre el 1 de la última columna se lee una solución, y bajo la columna nula de la matriz de
 coeficientes (la tercera) una solución especial del sistema homogéneo:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( (S.solP, S.sgen) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+S.solP
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(S.solP)
 #+END_SRC
 
 #+RESULTS:
-=(Vector([1, 3/2, 0]), Sistema([Vector([-2, -7, 20]);]))=
+$$\begin{pmatrix}1\\[0.6ex] \frac{3}{2}\\[0.6ex] 0\end{pmatrix}$$
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+S.sgen
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(S.sgen)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{c}\begin{pmatrix}-2\\ -7\\ 20\end{pmatrix};\end{array} \right]$$
 
 El conjunto de soluciones se representa mediante unas ecuaciones paramétricas:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( S ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+S
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(S)
 #+END_SRC
 
 #+RESULTS:
@@ -10970,25 +11511,59 @@ $$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \text{existe}\ \boldsymbol{p}\i
 El atributo ~eafin~ es dicho conjunto como objeto de la clase ~EAfin~. Podemos comprobar que
 ~solP~ es solución, y que también lo es al sumarle un múltiplo de la solución especial:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( (A*S.solP == b,  A*(S.solP + 3*(S.sgen|1)) == b) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+A*S.solP == b
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(A*S.solP == b)
 #+END_SRC
 
 #+RESULTS:
-=(True, True)=
+=True=
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+A*(S.solP + 3*(S.sgen|1)) == b
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(A*(S.solP + 3*(S.sgen|1)) == b)
+#+END_SRC
+
+#+RESULTS:
+=True=
 
 Cuando la matriz de coeficientes es de rango completo por columnas la solución es única:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+#+BEGIN_SRC jupyter-python :exports code :results none
 U = SEL( Matrix( [ [1,2], [3,4] ] ), Vector( [5,6] ) )
-print(dprint( (U.determinado, U.solP) ))
+U.determinado
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(U.determinado)
 #+END_SRC
 
 #+RESULTS:
-=(True, Vector([-4, 9/2]))=
+=True=
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( U ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+U.solP
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(U.solP)
+#+END_SRC
+
+#+RESULTS:
+$$\begin{pmatrix}-4\\[0.6ex] \frac{9}{2}\end{pmatrix}$$
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+U
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(U)
 #+END_SRC
 
 #+RESULTS:
@@ -10997,23 +11572,35 @@ $$\left\{\ \begin{pmatrix}-4\\[0.6ex] \frac{9}{2}\end{pmatrix}\ \right\}$$
 Y cuando tras la eliminación la parte superior de la última columna no es nula, el sistema no tiene
 solución. Los atributos ~solP~ y ~eafin~ son entonces el conjunto vacío:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+#+BEGIN_SRC jupyter-python :exports code :results none
 N = SEL( Matrix( [ [1,2], [2,4] ] ), Vector( [1,3] ) )
-print(displaymath( N.tex ))
+N.tex
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(N.tex)
 #+END_SRC
 
 #+RESULTS:
 $$\left[ \begin{array}{cc|c}1&2&-1\\2&4&-3\\ \hline 1&0&0\\0&1&0\\ \hline 0&0&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-2\right)\mathbf{1}+\mathbf{2} \right]\\\left[\left(1\right)\mathbf{1}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cc|c}1&0&0\\2&0&-1\\ \hline 1&-2&1\\0&1&0\\ \hline 0&0&1\\ \end{array} \right]$$
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( N.solP ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+N.solP
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(N.solP)
 #+END_SRC
 
 #+RESULTS:
 =set()=
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( N ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+N
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(N)
 #+END_SRC
 
 #+RESULTS:
@@ -11130,8 +11717,12 @@ En cada paso las dos columnas de la derecha reciben múltiplos de las columnas d
 coeficientes, pero ninguna de las dos se usa para modificar la otra:
 
 #+LATEX: {\footnotesize
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( desarrollo(S, por_linea=2) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+desarrollo(S, por_linea=2)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(desarrollo(S, por_linea=2))
 #+END_SRC
 
 #+RESULTS:
@@ -11142,8 +11733,12 @@ $$\begin{aligned}{}&\left[ \begin{array}{ccc|c|c}1&1&2&-5&-5\\2&2&4&-10&1\\3&1&4
 El primer sistema tiene solución (la cuarta columna es nula sobre la identidad) y el segundo no. El
 atributo ~soluciones~ guarda el conjunto de soluciones de cada uno:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( S.soluciones ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+S.soluciones
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(S.soluciones)
 #+END_SRC
 
 #+RESULTS:
@@ -11153,15 +11748,41 @@ Cuando todos los sistemas tienen solución, ~solP~ es una matriz $\Mat{X}$ tal q
 $\Mat{A}\Mat{X}=\Mat{B}$. En particular, si la matriz de coeficientes es invertible y los lados
 derechos son las columnas de la identidad, $\Mat{X}$ es la inversa:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+#+BEGIN_SRC jupyter-python :exports code :results none
 C = Matrix( [ [1,6,1], [0,2,3], [1,5,0] ] )
 D = Matrix( [ Vector([48,24,33]), Vector([44,28,33]), Vector([44,24,37]) ] )
 X = SEL(C, D).solP
-print(dprint( (X,  C*X == D,  SEL(C, I(3)).solP == InvMat(C)) ))
+X
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(X)
 #+END_SRC
 
 #+RESULTS:
-=(Matrix([Vector([-72, 21, -6]), Vector([8, 5, 6]), Vector([52, -3, 10])]), True, True)=
+$$\left[ \begin{array}{ccc}-72&8&52\\21&5&-3\\-6&6&10\\ \end{array} \right]$$
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+C*X == D
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(C*X == D)
+#+END_SRC
+
+#+RESULTS:
+=True=
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+SEL(C, I(3)).solP == InvMat(C)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(SEL(C, I(3)).solP == InvMat(C))
+#+END_SRC
+
+#+RESULTS:
+=True=
 
 *** Ejemplo: el conjunto de soluciones en función de unas variables
 
@@ -11178,8 +11799,12 @@ En las ecuaciones paramétricas que da ~SEL~ los parámetros son las variables s
 (\(y\) y \(w\)), pues las filas segunda y cuarta de la matriz son las de la identidad y las
 correspondientes componentes del vector son nulas:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( S ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+S
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(S)
 #+END_SRC
 
 #+RESULTS:
@@ -11193,8 +11818,12 @@ primera y la segunda (\(x\) e \(y\)):
 E = S.en_funcion_de( (1,2) )
 #+END_SRC
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( E.EcParametricas() ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+E.EcParametricas()
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(E.EcParametricas())
 #+END_SRC
 
 #+RESULTS:
@@ -11203,8 +11832,12 @@ $$\left\{ \boldsymbol{v}\in\mathbb{R}^4\ \left|\ \text{existe}\ \boldsymbol{p}\i
 Con el argumento =parametros= de ~EcParametricas~ (desde la versión 0.5.26) los parámetros se
 pueden llamar como esas variables:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( E.EcParametricas(parametros='x y') ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+E.EcParametricas(parametros='x y')
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(E.EcParametricas(parametros='x y'))
 #+END_SRC
 
 #+RESULTS:
@@ -11215,8 +11848,12 @@ del resultado muestra los pasos dados. Las dos primeras columnas de la matriz so
 especiales y la tercera la solución particular; bajo ellas está la fila \((0,0\,|\,1)\), y los
 números de las transformaciones se refieren a esas tres columnas:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( E.tex ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+E.tex
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(E.tex)
 #+END_SRC
 
 #+RESULTS:
@@ -11224,8 +11861,12 @@ $$\left[ \begin{array}{cc|c}-2&-4&4\\1&0&0\\0&-3&3\\0&1&0\\ \hline 0&0&1\\ \end{
 
 Es el mismo conjunto de soluciones:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( E == S.eafin ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+E == S.eafin
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(E == S.eafin)
 #+END_SRC
 
 #+RESULTS:
@@ -11234,8 +11875,12 @@ print(dprint( E == S.eafin ))
 El orden de la lista es el de los parámetros. Con la lista =(4,1)= el primer parámetro es \(w\) y
 el segundo \(x\):
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( S.en_funcion_de( (4,1) ).EcParametricas() ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+S.en_funcion_de( (4,1) ).EcParametricas()
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(S.en_funcion_de( (4,1) ).EcParametricas())
 #+END_SRC
 
 #+RESULTS:
@@ -11245,7 +11890,11 @@ No siempre es posible. Este conjunto de soluciones no se puede expresar en funci
 \(w\) (en todas las soluciones \(z+3w=3\), así que no se pueden elegir libremente los valores de
 ambas variables):
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+#+BEGIN_SRC python :exports code
+S.en_funcion_de( (3,4) )
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
 try:
     S.en_funcion_de( (3,4) )
 except ValueError as error:
@@ -11259,7 +11908,14 @@ Desde la versión 0.5.38 el error lleva la eliminación hasta donde se pudo lleg
 =tex= y =pasos= (los mismos que tendría el resultado). Con ella se ve por qué no es posible: queda
 una columna con ceros en las filas de esas variables.
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+#+BEGIN_SRC python :exports code
+try:
+    S.en_funcion_de( (3,4) )
+except ValueError as error:
+    display(Math(error.tex))      # en un Notebook dibuja la eliminación
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
 try:
     S.en_funcion_de( (3,4) )
 except ValueError as error:
@@ -11271,7 +11927,11 @@ $$\left[ \begin{array}{cc|c}-2&-4&4\\1&0&0\\0&-3&3\\0&1&0\\ \hline 0&0&1\\ \end{
 
 Tampoco si la lista no tiene tantos índices como parámetros:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+#+BEGIN_SRC python :exports code
+S.en_funcion_de( (1,) )
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
 try:
     S.en_funcion_de( (1,) )
 except ValueError as error:
@@ -11314,8 +11974,12 @@ sistema homogéneo). Como los elementos del sistema no son vectores de \R[n], la
 recuerda la ecuación de la que dichos vectores de coeficientes son solución:
 
 #+LATEX: {\scriptsize\setlength{\arraycolsep}{2pt}
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( solucion ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+solucion
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(solucion)
 #+END_SRC
 
 #+RESULTS:
@@ -11326,8 +11990,12 @@ $$\left\{ \boldsymbol{v}\in\mathbb{R}^4\ \left|\ \left[ \begin{array}{cccc}\left
 Efectivamente, cada solución es la lista de coeficientes de una combinación lineal de las matrices
 de ~S~ que es igual a ~B~:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( S*solucion.solP ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+S*solucion.solP
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(S*solucion.solP)
 #+END_SRC
 
 #+RESULTS:
@@ -11351,8 +12019,12 @@ de cada polinomio es el coeficiente de su término de menor grado (el primero qu
 con él se eliminan los términos del mismo grado de los polinomios que están a su derecha (de nuevo
 con dos matrices en cada línea):
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( desarrollo(solucion, por_linea=2) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+desarrollo(solucion, por_linea=2)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(desarrollo(solucion, por_linea=2))
 #+END_SRC
 
 #+RESULTS:
@@ -11361,8 +12033,12 @@ $$\begin{aligned}{}&\left[ \begin{array}{ccc|c}1&1 + x&1 + 2 x + x^{2}&-3 + 2 x 
 Como los polinomios no son vectores de \R[n], la representación recuerda la ecuación que se ha
 resuelto:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( solucion ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+solucion
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(solucion)
 #+END_SRC
 
 #+RESULTS:
@@ -11371,8 +12047,12 @@ $$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \left[ \begin{array}{ccc}1;& 1 
 Efectivamente, la combinación lineal cuyos coeficientes son los componentes de la solución es el
 polinomio buscado:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( S*solucion.solP ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+S*solucion.solP
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(S*solucion.solP)
 #+END_SRC
 
 #+RESULTS:
@@ -11381,16 +12061,24 @@ print(dprint( S*solucion.solP ))
 La clase ~Homogenea~ encuentra las relaciones de dependencia lineal entre polinomios. Por ejemplo,
 entre los polinomios $1+x$, $1-x$, $x$ y $x^2$, los tres primeros son linealmente dependientes:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+#+BEGIN_SRC jupyter-python :exports code :results none
 H = Homogenea( Sistema([ Polinomio(1+x), Polinomio(1-x), Polinomio(x), Polinomio(x**2) ]) )
-print(displaymath( H.tex ))
+H.tex
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(H.tex)
 #+END_SRC
 
 #+RESULTS:
 $$\left[ \begin{array}{cccc}1 + x&1 - x&x&x^{2}\\ \hline 1&0&0&0\\0&1&0&0\\0&0&1&0\\0&0&0&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cccc}1 + x&- 2 x&x&x^{2}\\ \hline 1&-1&0&0\\0&1&0&0\\0&0&1&0\\0&0&0&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(2\right)\mathbf{3}\right]\\\left[\left(1\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cccc}1 + x&- 2 x&0&x^{2}\\ \hline 1&-1&-1&0\\0&1&1&0\\0&0&2&0\\0&0&0&1\\ \end{array} \right]$$
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( H.sgen ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+H.sgen
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(H.sgen)
 #+END_SRC
 
 #+RESULTS:
@@ -11809,8 +12497,12 @@ incógnitas y la del punto. Tras la eliminación se anulan las columnas segunda 
 bajo ellas quedan las ecuaciones (en azul):
 
 #+LATEX: {\small
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( C.tex ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+C.tex
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(C.tex)
 #+END_SRC
 
 #+RESULTS:
@@ -11820,8 +12512,12 @@ $$\left[ \begin{array}{cccc}1&2&0&-2\\0&0&1&3\\ \hline\hline x&y&z&w\\ \hline 0&
 
 Las ecuaciones que se leen bajo las columnas nulas son
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( C.ecuaciones ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+C.ecuaciones
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(C.ecuaciones)
 #+END_SRC
 
 #+RESULTS:
@@ -11830,8 +12526,12 @@ $$\left\{\begin{aligned}- 2 x + y&=2\\2 x - 3 z + w&=5\end{aligned}\right.$$
 es decir, el sistema $\Mat{A}\Vect{x}=\Vect{b}$ cuya matriz de coeficientes y cuyo vector del lado
 derecho son los atributos =cart= y =b=:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( Sistema([C.cart, C.b]) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+Sistema([C.cart, C.b])
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(Sistema([C.cart, C.b]))
 #+END_SRC
 
 #+RESULTS:
@@ -11840,8 +12540,12 @@ $$\left[ \begin{array}{cc}\left[ \begin{array}{cccc}-2&1&0&0\\2&0&-3&1\\ \end{ar
 La representación del objeto es el conjunto escrito con esas ecuaciones (la que da su método
 ~EcCartesianas~):
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( C ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+C
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(C)
 #+END_SRC
 
 #+RESULTS:
@@ -11851,20 +12555,50 @@ Las ecuaciones son las mismas que calcula la clase ~EAfin~ (que obtiene su matri
 con la misma eliminación), el punto las cumple y los vectores generadores cumplen las ecuaciones
 homogéneas:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( (C.cart == EAfin(N, s).S.cart, C.cart*s == C.b, (C.cart*Matrix(N)).es_nulo()) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+C.cart == EAfin(N, s).S.cart
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(C.cart == EAfin(N, s).S.cart)
 #+END_SRC
 
 #+RESULTS:
-=(True, True, True)=
+=True=
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+C.cart*s == C.b
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(C.cart*s == C.b)
+#+END_SRC
+
+#+RESULTS:
+=True=
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+(C.cart*Matrix(N)).es_nulo()
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint((C.cart*Matrix(N)).es_nulo())
+#+END_SRC
+
+#+RESULTS:
+=True=
 
 *Nombres de las incógnitas y resaltado.* El siguiente ejemplo es la recta de \R[2] que pasa por el
 punto $(2,2,)$ con vector director $(3,-2,)$. Las incógnitas se llaman $x_1$ y $x_2$ (un solo
 nombre, que se completa con subíndices) y solo se resalta la ecuación:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+#+BEGIN_SRC jupyter-python :exports code :results none
 R = Cartesianas( Sistema([Vector([3,-2])]), Vector([2,2]), variables='x', resalta=(None, 'blue') )
-print(displaymath( R.tex + r'\qquad\Longrightarrow\qquad ' + R.ecuaciones ))
+R.tex + r'\qquad\Longrightarrow\qquad ' + R.ecuaciones
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(R.tex + r'\qquad\Longrightarrow\qquad ' + R.ecuaciones)
 #+END_SRC
 
 #+RESULTS:
@@ -11874,9 +12608,13 @@ $$\left[ \begin{array}{cc}3&-2\\ \hline\hline x_{1}&x_{2}\\ \hline 2&2\\ \end{ar
 este ejemplo el segundo generador es múltiplo del primero, y las incógnitas tienen los nombres que
 se indican:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+#+BEGIN_SRC jupyter-python :exports code :results none
 S = Cartesianas( Sistema([Vector([1,2,3]), Vector([2,4,6])]), variables=r'\alpha \beta \gamma' )
-print(displaymath( S.tex + r'\qquad\Longrightarrow\qquad ' + S.ecuaciones ))
+S.tex + r'\qquad\Longrightarrow\qquad ' + S.ecuaciones
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(S.tex + r'\qquad\Longrightarrow\qquad ' + S.ecuaciones)
 #+END_SRC
 
 #+RESULTS:
@@ -11889,17 +12627,25 @@ $\left[\begin{smallmatrix}0&1\\1&0\end{smallmatrix}\right]$. Llamamos
 $\left[\begin{smallmatrix}a&b\\c&d\end{smallmatrix}\right]$ a la matriz genérica; las columnas de la
 tabla corresponden a $a$, $c$, $b$ y $d$ (la matriz leída por columnas):
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+#+BEGIN_SRC jupyter-python :exports code :results none
 G = Sistema([ Matrix([[1,0],[0,1]]), Matrix([[0,1],[1,0]]) ])
 M = Cartesianas( G, Matrix([[1,2],[3,4]]), variables='a b c d' )
-print(displaymath( M.tex ))
+M.tex
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(M.tex)
 #+END_SRC
 
 #+RESULTS:
 $$\left[ \begin{array}{cccc}1&0&0&1\\0&1&1&0\\ \hline\hline a&c&b&d\\ \hline 1&3&2&4\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{1}+\mathbf{4} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cccc}1&0&0&{\color{red}{0}}\\0&1&1&{\color{red}{0}}\\ \hline\hline a&c&b&{\color{blue}{- a + d}}\\ \hline 1&3&2&{\color{blue}{3}}\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cccc}1&0&{\color{red}{0}}&{\color{red}{0}}\\0&1&{\color{red}{0}}&{\color{red}{0}}\\ \hline\hline a&c&{\color{blue}{- c + b}}&{\color{blue}{- a + d}}\\ \hline 1&3&{\color{blue}{-1}}&{\color{blue}{3}}\\ \end{array} \right]$$
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( M.ecuaciones + r'\qquad\qquad ' + M.EcCartesianas() ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+M.ecuaciones + r'\qquad\qquad ' + M.EcCartesianas()
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(M.ecuaciones + r'\qquad\qquad ' + M.EcCartesianas())
 #+END_SRC
 
 #+RESULTS:
@@ -11909,9 +12655,13 @@ $$\left\{\begin{aligned}- c + b&=-1\\- a + d&=3\end{aligned}\right.\qquad\qquad 
 $a_0+a_1x+a_2x^2+a_3x^3$ que son suma de $x^3$ y una combinación lineal de $1+x$ y $x+x^2$:
 
 #+LATEX: {\footnotesize
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+#+BEGIN_SRC jupyter-python :exports code :results none
 P = Cartesianas( Sistema([ Polinomio(1+x), Polinomio(x+x**2) ]), Polinomio(x**3) )
-print(displaymath( P.tex ))
+P.tex
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(P.tex)
 #+END_SRC
 
 #+RESULTS:
@@ -11919,8 +12669,12 @@ $$\left[ \begin{array}{cccc}1&1&0&{\color{red}{0}}\\0&1&1&{\color{red}{0}}\\ \hl
 
 #+LATEX: }
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( P.ecuaciones ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+P.ecuaciones
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(P.ecuaciones)
 #+END_SRC
 
 #+RESULTS:
@@ -11936,8 +12690,12 @@ alinean por incógnitas, como con el paquete =systeme= de \LaTeX{}, pero sin nec
 también en los Notebooks): se omiten los sumandos nulos, dejando su hueco, y los coeficientes $1$
 y $-1$. Si hay más de una ecuación, van dentro de una llave.
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( ecuaciones( Matrix([[1,0,-1],[2,1,0]]), Vector([0,3]) ) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+ecuaciones( Matrix([[1,0,-1],[2,1,0]]), Vector([0,3]) )
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(ecuaciones( Matrix([[1,0,-1],[2,1,0]]), Vector([0,3]) ))
 #+END_SRC
 
 #+RESULTS:
@@ -11948,21 +12706,38 @@ $x_1,x_2,\ldots$ si hay más de cuatro) y, con el argumento =incognitas=, como s
 cadena con un nombre (que lleva subíndices), una cadena con varios nombres separados por espacios
 o comas, o una lista. Los coeficientes y los lados derechos pueden ser símbolos:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+#+BEGIN_SRC jupyter-python :exports code :results none
 alpha = sympy.Symbol('alpha')
-print(displaymath( ecuaciones( Matrix([[1,-2,6],[-2,3,-11]]), Vector([1,-3]), 'a b c' ) ))
-print(displaymath( ecuaciones( Matrix([[1,0],[0,alpha]]), Vector([2*alpha,1]), 'x' ) ))
+ecuaciones( Matrix([[1,-2,6],[-2,3,-11]]), Vector([1,-3]), 'a b c' )
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(ecuaciones( Matrix([[1,-2,6],[-2,3,-11]]), Vector([1,-3]), 'a b c' ))
 #+END_SRC
 
 #+RESULTS:
 $$\left\{\begin{alignedat}{3}a&{}-{}&2 b&{}+{}&6 c&=1\\- 2 a&{}+{}&3 b&{}-{}&11 c&=-3\end{alignedat}\right.$$
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+ecuaciones( Matrix([[1,0],[0,alpha]]), Vector([2*alpha,1]), 'x' )
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(ecuaciones( Matrix([[1,0],[0,alpha]]), Vector([2*alpha,1]), 'x' ))
+#+END_SRC
+
+#+RESULTS:
 $$\left\{\begin{alignedat}{2}x_{1}&&&=2 \alpha\\&&\alpha x_{2}&=1\end{alignedat}\right.$$
 
 Sin lado derecho, el sistema es homogéneo. El método ~ecuaciones~ de ~SEL~ escribe el sistema que
 se resuelve:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( SEL( Matrix([[1,2,0],[0,1,-1]]), Vector([1,0]) ).ecuaciones() ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+SEL( Matrix([[1,2,0],[0,1,-1]]), Vector([1,0]) ).ecuaciones()
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(SEL( Matrix([[1,2,0],[0,1,-1]]), Vector([1,0]) ).ecuaciones())
 #+END_SRC
 
 #+RESULTS:
@@ -11980,16 +12755,38 @@ cada uno (código \LaTeX{} o cualquier objeto que escriba la función ~latex~), 
 omite el coeficiente $1$ y pone entre paréntesis los coeficientes que son una suma. Los sumandos
 de coeficiente nulo se omiten, salvo que se indique ~ceros=True~:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+#+BEGIN_SRC jupyter-python :exports code :results none
 a, b = sympy.symbols('a b')
-print(displaymath( combinacion_tex([3, -2, 0], [r'\Vect{v}_1', r'\Vect{v}_2', r'\Vect{v}_3']) ))
-print(displaymath( combinacion_tex([3, -2, 0], [r'\Vect{v}_1', r'\Vect{v}_2', r'\Vect{v}_3'], ceros=True) ))
-print(displaymath( combinacion_tex([a+b, -1, a], ['x', 'y', 'z']) ))
+combinacion_tex([3, -2, 0], [r'\Vect{v}_1', r'\Vect{v}_2', r'\Vect{v}_3'])
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(combinacion_tex([3, -2, 0], [r'\Vect{v}_1', r'\Vect{v}_2', r'\Vect{v}_3']))
 #+END_SRC
 
 #+RESULTS:
 $$3 \Vect{v}_1 - 2 \Vect{v}_2$$
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+combinacion_tex([3, -2, 0], [r'\Vect{v}_1', r'\Vect{v}_2', r'\Vect{v}_3'], ceros=True)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(combinacion_tex([3, -2, 0], [r'\Vect{v}_1', r'\Vect{v}_2', r'\Vect{v}_3'], ceros=True))
+#+END_SRC
+
+#+RESULTS:
 $$3 \Vect{v}_1 - 2 \Vect{v}_2 + 0 \Vect{v}_3$$
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+combinacion_tex([a+b, -1, a], ['x', 'y', 'z'])
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(combinacion_tex([a+b, -1, a], ['x', 'y', 'z']))
+#+END_SRC
+
+#+RESULTS:
 $$\left(a + b\right) x - y + a z$$
 
 *** Implementación de la función ~ecuaciones~
@@ -12289,8 +13086,12 @@ El atributo ~tex~ muestra el proceso sobre la matriz extendida. Bajo
 cada flecha aparece la transformación de la última fila que compensa
 las de las columnas, que aparecen sobre la flecha:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( Determinante(A).tex ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+Determinante(A).tex
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(Determinante(A).tex)
 #+END_SRC
 
 #+RESULTS:
@@ -12299,8 +13100,12 @@ $$\left[ \begin{array}{ccc|c}0&2&1&0\\9&6&3&0\\0&1&1&0\\ \hline 0&0&0&1\\ \end{a
 El determinante es el producto de los elementos de la diagonal de la
 última matriz, y se guarda en el atributo ~valor~:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( Determinante(A).valor ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+Determinante(A).valor
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(Determinante(A).valor)
 #+END_SRC
 
 #+RESULTS:
@@ -12308,8 +13113,12 @@ print(dprint( Determinante(A).valor ))
 
 Con el método ~determinante~ se obtiene solo el valor:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( A.determinante() ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+A.determinante()
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(A.determinante())
 #+END_SRC
 
 #+RESULTS:
@@ -12318,8 +13127,12 @@ print(dprint( A.determinante() ))
 En modo texto el objeto indica qué es (el rótulo depende del idioma de
 los textos de salida):
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( Determinante(A) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+Determinante(A)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(Determinante(A))
 #+END_SRC
 
 #+RESULTS:
@@ -12328,8 +13141,12 @@ print(dprint( Determinante(A) ))
 Si el desarrollo no cabe en una línea se puede partir con la función
 ~desarrollo~, como cualquier otro proceso de eliminación:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(displaymath( desarrollo(Determinante(A), por_linea=2) ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+desarrollo(Determinante(A), por_linea=2)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(desarrollo(Determinante(A), por_linea=2))
 #+END_SRC
 
 #+RESULTS:
@@ -12343,8 +13160,12 @@ a = sympy.symbols('a')
 B = Matrix( [ [1,a], [a,4] ] )
 #+END_SRC
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( Determinante(B).valor ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+Determinante(B).valor
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(Determinante(B).valor)
 #+END_SRC
 
 #+RESULTS:
@@ -12352,8 +13173,12 @@ print(dprint( Determinante(B).valor ))
 
 y con ~sust~ se calcula para valores concretos de los símbolos:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dprint( Determinante(B, sust=[(a,2)]).valor ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+Determinante(B, sust=[(a,2)]).valor
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(Determinante(B, sust=[(a,2)]).valor)
 #+END_SRC
 
 #+RESULTS:
@@ -12361,7 +13186,11 @@ print(dprint( Determinante(B, sust=[(a,2)]).valor ))
 
 Si la matriz no es cuadrada se produce un error:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+#+BEGIN_SRC python :exports code
+Determinante( Matrix( [ [1,2,3], [4,5,6] ] ) )
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
 try:
     Determinante( Matrix( [ [1,2,3], [4,5,6] ] ) )
 except ValueError as error:
@@ -12470,13 +13299,39 @@ lineal, se muestra la eliminación que lo prueba y se produce un error. Los atri
 ~preimagen_de~ el espacio afín de los vectores con una imagen dada, ~es_invertible~ si la función
 es inyectiva e ~inversa~ la función inversa, definida sobre la imagen:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+#+BEGIN_SRC jupyter-python :exports code :results none
 F = FuncionLineal( Sistema([Vector([1,0]), Vector([0,1])]), Sistema([Vector([1,1]), Vector([0,2])]) )
-print(dprint( (F.imagen_de(Vector([1,1])), F.preimagen_de(Vector([1,3])), F.es_invertible()) ))
+F.imagen_de(Vector([1,1]))
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(F.imagen_de(Vector([1,1])))
 #+END_SRC
 
 #+RESULTS:
-=(Vector([1, 3]), EAfin(Sistema([Vector([0, 0])]), Vector([1, 1]), 1), True)=
+$$\begin{pmatrix}1\\ 3\end{pmatrix}$$
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+F.preimagen_de(Vector([1,3]))
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(F.preimagen_de(Vector([1,3])))
+#+END_SRC
+
+#+RESULTS:
+$$\left\{\ \begin{pmatrix}1\\ 1\end{pmatrix}\ \right\}$$
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+F.es_invertible()
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(F.es_invertible())
+#+END_SRC
+
+#+RESULTS:
+=True=
 
 **** Método de inicialización
 
@@ -13503,24 +14358,36 @@ def salto_de_fila(elementos):
 A = Matrix( [ [fracc(1,2), 0], [fracc(1,2), fracc(9,10)] ] )
 #+END_SRC
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
-print(dmath( A ))
+#+BEGIN_SRC jupyter-python :exports code :results none
+A
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(A)
 #+END_SRC
 
 #+RESULTS:
 $$\left[ \begin{array}{cc}\frac{1}{2}&0\\[0.6ex]\frac{1}{2}&\frac{9}{10}\\ \end{array} \right]$$
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+#+BEGIN_SRC jupyter-python :exports code :results none
 fracciones('normal')
-print(dmath( A ))
+A
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(A)
 #+END_SRC
 
 #+RESULTS:
 $$\left[ \begin{array}{cc}\frac{1}{2}&0\\\frac{1}{2}&\frac{9}{10}\\ \end{array} \right]$$
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+#+BEGIN_SRC jupyter-python :exports code :results none
 fracciones('inclinadas')
-print(dmath( A ))
+A
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(A)
 #+END_SRC
 
 #+RESULTS:
@@ -13528,9 +14395,13 @@ $$\left[ \begin{array}{cc}1 / 2&0\\1 / 2&9 / 10\\ \end{array} \right]$$
 
 Para volver a la presentación por defecto:
 
-#+BEGIN_SRC jupyter-python :exports both :results raw :results output replace
+#+BEGIN_SRC jupyter-python :exports code :results none
 fracciones('separadas')
-print(dprint( fracciones() ))
+fracciones()
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(fracciones())
 #+END_SRC
 
 #+RESULTS:
