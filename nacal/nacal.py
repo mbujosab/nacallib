@@ -4758,9 +4758,10 @@ class Homogenea:
         try:
             if any(isinstance(e, Polinomio) for e in sistema):
                 raise TypeError('los polinomios no se sustituyen por sus coeficientes')
-            A = Matrix(sistema).subs(sust)
+            A0 = Matrix(sistema)
         except Exception:
-            A = BlockM([sistema]).subs(sust)
+            A0 = BlockM([sistema])
+        A = A0.subs(sust)       # se elimina con las sustituciones hechas; A0 es lo que se dibuja
 
         
         cortesC = {j for j in getattr(sistema, 'corteSistema',   set()) if 0 < j < A.n}
@@ -4768,7 +4769,7 @@ class Homogenea:
         if A.n != sistema.n:    # el sistema no se ha podido escribir como Matrix
             cortesC, cortesF = set(), set()
         
-        MA = A.fullcopy().csis(cortesC).cele(cortesF).apila(I(A.n),1) if (cortesC or cortesF) else A.apila(I(A.n),1)
+        MA = A0.fullcopy().csis(cortesC).cele(cortesF).apila(I(A.n),1) if (cortesC or cortesF) else A0.apila(I(A.n),1)
         MA.cele( MA.corteElementos.union({A.m + j for j in cortesC}) )
 
         K    = A.K(0, sust)  
@@ -4896,6 +4897,9 @@ class SEL:
             derecho de un sistema de ecuaciones y se resuelven todos a la vez
         rep (bool): si es cierto se muestran en Jupyter los pasos dados
         sust (list): reglas de sustitución de variables simbólicas
+        repsust (bool): si es cierto los pasos se muestran tras la
+            sustitución; si no, se muestran con los símbolos (la
+            eliminación se hace siempre con la sustitución hecha)
 
     Atributos:
         solP  (Vector): una solución particular (set() si no hay solución)
@@ -4955,12 +4959,13 @@ class SEL:
             try:
                 if any(isinstance(e, Polinomio) for e in sistema.amplia(lados)):
                     raise TypeError('los polinomios no se sustituyen por sus coeficientes')
-                A = Matrix(sistema.amplia(lados)).subs(sust)
+                A0 = Matrix(sistema.amplia(lados))
             except Exception:
-                A = BlockM([sistema.amplia(lados)]).subs(sust)
-            A.csis(set(range(n, n+k)))
+                A0 = BlockM([sistema.amplia(lados)])
+            A0.csis(set(range(n, n+k)))
+            A = A0.subs(sust)       # se elimina con las sustituciones hechas; A0 es lo que se dibuja
             
-            MA = A.apila(I(A.n),1)
+            MA = A0.apila(I(A.n),1)
             MA.corteElementos.update({A.m+i for i in range(n, n+k)})
             
             testigos  = I(A.n) & T(operaciones)
@@ -4996,11 +5001,12 @@ class SEL:
         try:
             if any(isinstance(e, Polinomio) for e in sistema.amplia(-b)):
                 raise TypeError('los polinomios no se sustituyen por sus coeficientes')
-            A = Matrix(sistema.amplia(-b)).subs(sust).csis({sistema.n})
+            A0 = Matrix(sistema.amplia(-b)).csis({sistema.n})
         except Exception:
-            A = BlockM([sistema.amplia(-b)]).subs(sust).csis({sistema.n})
+            A0 = BlockM([sistema.amplia(-b)]).csis({sistema.n})
+        A = A0.subs(sust)       # se elimina con las sustituciones hechas; A0 es lo que se dibuja
             
-        MA = A.apila(I(A.n),1)
+        MA = A0.apila(I(A.n),1)
         MA.corteElementos.update({sistema.n+A.m})
         operaciones = A.elim(0,False,sust).pasos[1]
         
@@ -5319,7 +5325,8 @@ class Cartesianas:
             raise ValueError(texto_de_salida('resalta_de_cartesianas'))
 
         k  = len(elementos)
-        Z  = Matrix([coordenadas(e) for e in elementos]).subs(sust)
+        Z0 = Matrix([coordenadas(e) for e in elementos])
+        Z  = Z0.subs(sust)      # se elimina con las sustituciones hechas; Z0 es lo que se dibuja
         K  = Z.K(0, sust)
         E  = I(n) & T(K.pasos[1])
 
@@ -5357,7 +5364,7 @@ class Cartesianas:
             return tex, [ (abajo[j-1], latex((k+1)|W|j) if v is not None else '0') for j in nulas ]
         
         sust_rep = sust if repsust else []
-        W        = (Z.apila(Matrix([coordenadas(v)])) if v is not None else Z.fullcopy()).subs(sust_rep)
+        W        = (Z0.apila(Matrix([coordenadas(v)])) if v is not None else Z0.fullcopy()).subs(sust_rep)
         E        = I(n)
         inicial, pares = sistema_tex(W, E)
         eslabones      = []

@@ -1551,3 +1551,30 @@ def test_errores_de_quien_empieza():
         idioma('es')
     assert T((2, 1, 3)).abreviaturas == [(2, 1, 3)]
     assert T([(2, 1), {1, 2}]).abreviaturas == [(2, 1), {1, 2}]
+
+
+def test_repsust_hace_lo_mismo_en_todas_las_ordenes_con_sust():
+    """Con `sust`, el desarrollo conserva los símbolos salvo que se pida `repsust=1`
+
+    Hasta la 0.5.45, `Homogenea`, `SEL`, `Interseccion` y `Cartesianas`
+    dibujaban siempre el desarrollo con la sustitución hecha y `repsust`
+    no tenía efecto, al contrario que en `K`, `Elim` e `InvMat`.
+    """
+    z = sympy.symbols('zeta')
+    B, b = Matrix([[1, z], [1, 2]]), Vector([1, z])
+    ordenes = [lambda **k: B.K(sust=[(z, 2)], **k),
+               lambda **k: InvMat(B, sust=[(z, 3)], **k),
+               lambda **k: Homogenea(B, sust=[(z, 2)], **k),
+               lambda **k: SEL(B, b, sust=[(z, 3)], **k),
+               lambda **k: SEL(B, Matrix([b, 2*b]), sust=[(z, 3)], **k),
+               lambda **k: Interseccion(B, B, sust=[(z, 2)], **k),
+               lambda **k: Cartesianas(Sistema([Vector([1, z, 0])]), Vector([1, 1, z]), sust=[(z, 2)], **k)]
+    for orden in ordenes:
+        assert 'zeta' in str(orden().tex)
+        assert 'zeta' not in str(orden(repsust=1).tex)
+    # el resultado no depende de repsust
+    assert SEL(B, b, sust=[(z, 3)]).solP == SEL(B, b, sust=[(z, 3)], repsust=1).solP == SEL(B.subs((z, 3)), b.subs((z, 3))).solP
+    assert Homogenea(B, sust=[(z, 2)]).sgen == Homogenea(B.subs((z, 2))).sgen
+    # con repsust=1 el desarrollo es el de la matriz ya sustituida
+    assert str(SEL(B, b, sust=[(z, 3)], repsust=1).tex) == str(SEL(B.subs((z, 3)), b.subs((z, 3))).tex)
+    assert str(Homogenea(B, sust=[(z, 2)], repsust=1).tex) == str(Homogenea(B.subs((z, 2))).tex)
