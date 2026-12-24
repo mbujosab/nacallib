@@ -1367,7 +1367,8 @@ dprint(G.rango())
 
 
 *Quiero saber si una matriz es invertible.* ~M.es_invertible()~ (o su contrario,
-~M.es_singular()~). Pedir la inversa de una matriz singular da un error.
+~M.es_singular()~). Pedir la inversa de una matriz singular da un error. Las tres órdenes son
+solo para matrices cuadradas: con una que no lo sea se detienen con un error que lo dice.
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 M.es_invertible()
@@ -3198,7 +3199,8 @@ $$\left(\lambda - 6\right) \left(\lambda - 1\right)$$
 *Quiero los autovalores.* Son las raíces del polinomio característico. La función
 ~sympy.real_roots~ da la lista de las raíces reales, cada una repetida tantas veces como indica su
 multiplicidad; es la lista que se usa después para diagonalizar. (Si el polinomio tiene además
-un parámetro, ~real_roots~ da un error; entonces se usa ~sympy.solve(p, lam)~.)
+un parámetro, ~real_roots~ da un error; entonces se usa ~sympy.solve(p, lam)~, que da todas las
+raíces, también las que no son números reales, y cada una una sola vez.)
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 sympy.real_roots(p.as_poly(lam))
@@ -3255,7 +3257,8 @@ $$\left[ \begin{array}{cc}2&4\\1&5\\ \end{array} \right]$$
 *Quiero diagonalizar una matriz por semejanza.* ~DiagonalizaS(F, espectro)~, donde el espectro es
 la lista de los autovalores, cada uno repetido tantas veces como indica su multiplicidad
 algebraica ({{{libro(target:DiagonalizacionPorSemejanza,diagonalización por semejanza)}}}; {{{doc(diagonalizacion-resumen,Diagonalización de matrices: resumen de los tres métodos)}}}). El resultado es la
-matriz diagonal:
+matriz diagonal. La lista ha de tener tantos números como el orden de la matriz, y todos han de
+ser autovalores; si no, la orden se detiene con un error que lo dice.
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 Ds = DiagonalizaS(F, [6, 1], 1)
@@ -3385,7 +3388,8 @@ $$\left[ \begin{array}{cc}\frac{\sqrt{3}}{3}&- \frac{\sqrt{2}}{2}\\[0.6ex]\frac{
 
 *Quiero diagonalizar ortogonalmente una matriz simétrica.* ~DiagonalizaO(X, espectro)~; su
 atributo ~Q~ es una matriz ortogonal tal que $\Mat{Q}^\intercal\Mat{X}\Mat{Q}$ es diagonal
-({{{libro(target:DiagonalizacionOrtogonal,diagonalización ortogonal)}}}).
+({{{libro(target:DiagonalizacionOrtogonal,diagonalización ortogonal)}}}). Si la matriz no es simétrica, la orden se detiene con un error que
+lo dice.
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 Do = DiagonalizaO(X, [3, -1])
@@ -3428,7 +3432,9 @@ $$\left[ \begin{array}{cc}1&2\\2&1\\ \end{array} \right]$$
 
 *Quiero diagonalizar por congruencia una matriz simétrica.* ~DiagonalizaC(X)~ (no necesita los
 autovalores); su atributo ~B~ es una matriz invertible tal que $\Mat{B}^\intercal\Mat{X}\Mat{B}$
-es diagonal ({{{libro(target:DiagonalizacionPorCongruencia,diagonalización por congruencia)}}}).
+es diagonal ({{{libro(target:DiagonalizacionPorCongruencia,diagonalización por congruencia)}}}). Si la matriz tiene una letra, los pasos pueden
+dividir por una expresión que la contenga: el resultado vale para los valores que no anulan
+esos denominadores, que se ven en el desarrollo (principio 10).
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 Dc = DiagonalizaC(X, 1)
