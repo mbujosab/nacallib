@@ -135,7 +135,8 @@ larga, lo habitual es que se esté rehaciendo a mano algo que una orden ya hace.
     eliminación correspondiente (el de ~K~, ~SEL~, ~Homogenea~ o ~Cartesianas~; un ~SubEspacio~ no
     guarda desarrollo): son los que anulan un pivote, un denominador o lo que queda en la parte
     de arriba de la columna del lado derecho. Cada uno se comprueba después dando el valor con
-    ~sust~, o con ~subs~ en la matriz o en los vectores antes de crear el subespacio.
+    ~sust~, o con ~subs~ en la matriz o en los vectores antes de crear el subespacio. Para las
+    preguntas a un subespacio, véase la última entrada de la lección 10.
 
 ** Los principios, con ejemplos
 :PROPERTIES:
@@ -2372,6 +2373,115 @@ dprint((S1 + S2).dim)
 #+RESULTS:
 =3=
 
+*Hay una letra en los datos y pregunto algo a un subespacio.* Un ~SubEspacio~ se calcula eliminando,
+así que con una letra todo lo que responde (~dim~, ~base~, ~cart~, ~in~, ~==~, ~+~, ~&~) vale para
+casi todos los valores de la letra (principio 10), y un ~SubEspacio~ no guarda el desarrollo en el
+que se verían los demás. Hay que ir a la eliminación de la que sale:
+- Si el subespacio es el generado por unos vectores, se pre-escalona la matriz que los tiene por
+  columnas y se miran los pivotes que contienen la letra. Para comparar o sumar dos subespacios,
+  se hace con la matriz que tiene los generadores de los dos.
+- Si es el espacio nulo de una matriz, para saber si un vector está en él basta multiplicar la
+  matriz por el vector.
+- Cada valor encontrado se comprueba aparte. Un ~SubEspacio~ no tiene ~subs~: el valor se da a los
+  vectores o a la matriz (que sí lo tienen) antes de crear el subespacio.
+
+Por ejemplo, estos dos vectores generan, para casi todos los valores de $k$, un subespacio de
+dimensión 2:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+k = sympy.symbols('k')
+Zk = Sistema([Vector([1, k, 0]), Vector([k, 1, 0])])
+SubEspacio(Zk).dim
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(SubEspacio(Zk).dim)
+#+END_SRC
+
+#+RESULTS:
+=2=
+
+Al pre-escalonar la matriz de los generadores se ve cuándo no:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Kk = Matrix(Zk).K(1)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(Kk.tex)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cc}1&k\\k&1\\0&0\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(- k\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cc}1&0\\k&- \left(k - 1\right) \left(k + 1\right)\\0&0\\ \end{array} \right]$$
+
+El segundo pivote, $-(k-1)(k+1)$, se anula con $k=1$ y con $k=-1$. Con esos valores la segunda
+columna es nula y la dimensión es 1:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+SubEspacio(Zk.subs((k, 1))).dim
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(SubEspacio(Zk.subs((k, 1))).dim)
+#+END_SRC
+
+#+RESULTS:
+=1=
+
+Con un espacio nulo: ¿para qué valores de $c$ está el vector $(1,0,-1,)$ en el espacio nulo de esta
+matriz?
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+c = sympy.symbols('c')
+Ac = Matrix([[1, 1, c], [1, 1, 1]])
+Ac
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(Ac)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}1&1&c\\1&1&1\\ \end{array} \right]$$
+
+La pregunta directa responde por casi todos los valores:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+w = Vector([1, 0, -1])
+w in SubEspacio(Ac)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(w in SubEspacio(Ac))
+#+END_SRC
+
+#+RESULTS:
+=False=
+
+Multiplicando se ve cuál es la excepción: el producto es nulo solo si $c=1$.
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Ac * w
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(Ac * w)
+#+END_SRC
+
+#+RESULTS:
+$$\begin{pmatrix}1 - c\\ 0\end{pmatrix}$$
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+w in SubEspacio(Ac.subs((c, 1)))
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(w in SubEspacio(Ac.subs((c, 1))))
+#+END_SRC
+
+#+RESULTS:
+=True=
+
 ** Lección 11. Vectores ortogonales. Subespacios ortogonales
 
 *Quiero la norma de un vector, o un vector unitario.* Con los métodos ~norma()~ y ~normalizado()~
@@ -3294,6 +3404,37 @@ dprint(latex(v))
 
 #+RESULTS:
 =\begin{pmatrix}1\\ 2\\ 3\end{pmatrix}=
+
+*Quiero los textos en inglés.* ~idioma('en')~ pone en inglés las palabras que NAcAL escribe en las
+representaciones (como «existe… tal que») y buena parte de sus mensajes de error; ~idioma('es')~
+vuelve al español. No cambia los nombres de las órdenes.
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+idioma('en')
+SubEspacio(Sistema([Vector([1, 0, 1])]))
+#+END_SRC
+
+#+LATEX: {\footnotesize
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(SubEspacio(Sistema([Vector([1, 0, 1])])))
+#+END_SRC
+
+#+RESULTS:
+$$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \text{there exists}\ \boldsymbol{p}\in\mathbb{R}^1\ \text{such that}\ \boldsymbol{v}= \left[ \begin{array}{c}1\\0\\1\\ \end{array} \right]\boldsymbol{p}\right. \right\}\; = \;\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \left[ \begin{array}{ccc}0&1&0\\-1&0&1\\ \end{array} \right]\boldsymbol{v}=\begin{pmatrix}0\\ 0\end{pmatrix}\right.\right\}$$
+
+#+LATEX: }
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+idioma('es')
+idioma()
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(idioma())
+#+END_SRC
+
+#+RESULTS:
+=es=
 
 *Quiero que una orden muestre sus pasos al ejecutarla.* En un Notebook se añade ~1~ como último
 argumento (o ~rep=1~): ~G.K(1)~, ~InvMat(M, 1)~, ~Homogenea(B, 1)~, ~SEL(P, d, 1)~,
