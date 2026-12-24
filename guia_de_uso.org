@@ -114,8 +114,8 @@ larga, lo habitual es que se esté rehaciendo a mano algo que una orden ya hace.
    transformaciones que se han aplicado; ~K.TrC**-1~, sus inversas; e ~I(n) & K.TrC~, la matriz
    $\Mat{E}$ tal que $\Mat{A}\Mat{E}=\Mat{K}$.
 7. *El valor de un parámetro se da en la propia orden*, con ~sust=[(c, 3)]~, en las órdenes que
-   calculan por eliminación y dibujan el desarrollo (el valor puede ser también otra letra o una
-   expresión). El desarrollo se dibuja con la letra, o con el valor ya puesto si se añade
+   calculan por eliminación y muestran el desarrollo (el valor puede ser también otra letra o una
+   expresión). El desarrollo se escribe con la letra, o con el valor ya puesto si se añade
    ~repsust=1~; este último argumento lo admiten las formas escalonadas (~K~, ~L~, ~R~, ~U~),
    ~InvMat~, ~Homogenea~, ~SEL~, ~Cartesianas~, ~Interseccion~, ~Determinante~, ~DiagonalizaS~,
    ~DiagonalizaC~ y ~aplicaPasos~. En lo demás
@@ -145,10 +145,10 @@ cada entrada dice qué se escribe para hacer una tarea y qué se obtiene. Entre 
 dónde se explica en el libro y en la [[https://mbujosab.github.io/nacallib/nacal_src.pdf][documentación del código]] del módulo.
 
 *Cómo leer los ejemplos.* Cada recuadro de código es lo que se escribe en una celda de un Notebook
-de Jupyter. Al ejecutar la celda, Jupyter dibuja el objeto escrito en su última línea. Ese dibujo
-es lo que aparece debajo de cada recuadro. Cuando la respuesta es un número, una lista o las
+de Jupyter. Al ejecutar la celda, Jupyter muestra el objeto escrito en su última línea. Esa
+representación es lo que aparece debajo de cada recuadro. Cuando la respuesta es un número, una lista o las
 palabras =True= (cierto) o =False= (falso), aparece tal cual. Una celda que termina guardando el
-resultado en un nombre (como ~K = G.K(1)~) no dibuja ese resultado; si lleva algo debajo es el
+resultado en un nombre (como ~K = G.K(1)~) no muestra ese resultado; si lleva algo debajo es el
 desarrollo, que se muestra por el ~1~.
 
 Cada lección empieza escribiendo los vectores y las matrices que usa, de modo que se puede leer (y
@@ -393,7 +393,7 @@ $$\left[ \begin{array}{ccc}0&0&0\\0&0&0\\ \end{array} \right]$$
 
 *Quiero una lista ordenada de objetos (un sistema).* El libro llama /sistema/ a una lista ordenada
 de objetos, y NAcAL tiene para ello la clase ~Sistema~ ({{{doc(clase-sistema,La clase ~Sistema~)}}}). Se crea con una lista, cuyos
-elementos pueden ser de cualquier tipo (números, vectores, matrices…), y se dibuja como en el
+elementos pueden ser de cualquier tipo (números, vectores, matrices…), y se representa como en el
 libro: entre corchetes y con cada elemento seguido de un punto y coma.
 
 #+BEGIN_SRC jupyter-python :exports code :results none
@@ -630,7 +630,7 @@ dmath((1,2)|A|(1,2))
 $$\left[ \begin{array}{cc}1&2\\4&5\\ \end{array} \right]$$
 
 *Quiero juntar dos matrices en una.* ~A.amplia(B)~ pone ~B~ a la derecha de ~A~, y ~A.apila(B)~
-la pone debajo. Con un ~1~ como segundo argumento se dibuja una raya entre las dos.
+la pone debajo. Con un ~1~ como segundo argumento se pone una raya entre las dos.
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 A.amplia(V1(2), 1)
@@ -665,7 +665,7 @@ Para operar con matrices cuyos elementos son bloques de los que solo se conoce e
 - ~T((5,1))~ multiplica por 5 el vector 1 (Tipo II);
 - ~T({1,3})~ intercambia los vectores 1 y 3.
 Fíjese en los dobles paréntesis: la abreviatura es una tupla de Python, que va entre paréntesis,
-dentro de los paréntesis de ~T~. Con una lista de abreviaturas se escribe una sucesión de
+dentro de los paréntesis de ~T~. Con una lista de abreviaturas se escribe una secuencia de
 transformaciones:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
@@ -805,7 +805,7 @@ documento (véase [[#ver-y-copiar-los-resultados][Cómo ver y copiar los resulta
 punto, sin paréntesis.
 
 *Quiero las transformaciones que se han aplicado.* El resultado de la eliminación guarda la
-sucesión de transformaciones de las columnas en su atributo ~TrC~ (y la de las filas en ~TrF~).
+secuencia de transformaciones de las columnas en su atributo ~TrC~ (y la de las filas en ~TrF~).
 Con la forma pre-escalonada de ~G~:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
@@ -1102,7 +1102,7 @@ dprint(Ak.subs((k, 2)).rango())
 #+RESULTS:
 =2=
 
-*Quiero deshacer unas transformaciones elementales.* Con el exponente $-1$ se obtiene la sucesión
+*Quiero deshacer unas transformaciones elementales.* Con el exponente $-1$ se obtiene la secuencia
 inversa: las inversas de cada transformación, en orden contrario
 ({{{doc(potencias-e-inversa-de-t,Potencias e inversa de transformaciones elementales)}}}).
 
@@ -1132,8 +1132,7 @@ dprint(Matrix(G) & t & t**-1 == G)
 ** Lección 6. Espacios vectoriales y subespacios
 
 *Quiero el subespacio generado por unos vectores.* Se escriben los vectores en un ~Sistema~ y se
-da ese sistema a ~SubEspacio~ ({{{libro(SubEspacio,subespacio)}}}, {{{libro(target:EjCombinacionesLinealesSonSubespacio,las combinaciones lineales forman un subespacio)}}}; {{{doc(ejemplos-de-subespacios,Ejemplos de subespacios)}}}). El dibujo muestra unas
-ecuaciones paramétricas y unas cartesianas del subespacio (lección 12).
+da ese sistema a ~SubEspacio~ ({{{libro(SubEspacio,subespacio)}}}, {{{libro(target:EjCombinacionesLinealesSonSubespacio,las combinaciones lineales forman un subespacio)}}}; {{{doc(ejemplos-de-subespacios,Ejemplos de subespacios)}}}).
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 Z = Sistema([Vector([1, 0, 1]), Vector([1, 1, 0]), Vector([2, 1, 1])])
@@ -1147,6 +1146,12 @@ dmath(S)
 
 #+RESULTS:
 $$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \text{existe}\ \boldsymbol{p}\in\mathbb{R}^2\ \text{tal que}\ \boldsymbol{v}= \left[ \begin{array}{cc}1&1\\0&1\\1&0\\ \end{array} \right]\boldsymbol{p}\right. \right\}\; = \;\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \left[ \begin{array}{ccc}-1&1&1\\ \end{array} \right]\boldsymbol{v}=\begin{pmatrix}0,\end{pmatrix}\right.\right\}$$
+
+La representación describe el mismo conjunto de dos maneras (lección 12). A la izquierda, con unas
+ecuaciones paramétricas: los vectores que son combinación lineal de las columnas de esa matriz. Son
+solo dos columnas, porque el tercer vector de ~Z~ es la suma de los otros dos y no hace falta para
+generar el subespacio. A la derecha, con unas ecuaciones cartesianas: los vectores que cumplen la
+ecuación $-x+y+z=0$. Esta representación aparece cada vez que se muestra un subespacio.
 
 *Quiero el subespacio generado por las columnas de una matriz.* Es el subespacio generado por el
 sistema de sus columnas: ~SubEspacio(N.sis())~, que se puede abreviar ~N.span()~. Atención:
@@ -1266,7 +1271,7 @@ $$\left\{ \boldsymbol{v}\in\mathbb{R}^4\ \left|\ \text{existe}\ \boldsymbol{p}\i
 
 *Quiero ver un sistema escrito con sus ecuaciones.* Con la función ~ecuaciones~
 ({{{doc(funcion-ecuaciones,Escritura de un sistema de ecuaciones. La función ~ecuaciones~)}}}). Esta función
-devuelve el código \LaTeX{} de las ecuaciones como un texto; para que el Notebook lo dibuje, se
+devuelve el código \LaTeX{} de las ecuaciones como un texto; para que el Notebook muestre las ecuaciones, se
 escribe dentro de ~Math(...)~. Lo mismo ocurre con las demás órdenes que escriben ecuaciones
 (~EcCartesianas~, ~EcParametricas~, ~EcDespejadas~ y el atributo ~ecuaciones~ de ~Cartesianas~):
 
@@ -1299,6 +1304,18 @@ displaymath(R.tex)
 $$\left[ \begin{array}{ccc|c}7&-2&0&-4\\6&4&2&-12\\ \hline 1&0&0&0\\0&1&0&0\\0&0&1&0\\ \hline 0&0&0&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(7\right)\mathbf{2}\right]\\\left[\left(2\right)\mathbf{1}+\mathbf{2} \right]\\\left[\left(7\right)\mathbf{4}\right]\\\left[\left(4\right)\mathbf{1}+\mathbf{4} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc|c}7&0&0&0\\6&40&2&-60\\ \hline 1&2&0&4\\0&7&0&0\\0&0&1&0\\ \hline 0&0&0&7\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(20\right)\mathbf{3}\right]\\\left[\left(-1\right)\mathbf{2}+\mathbf{3} \right]\\\left[\left(2\right)\mathbf{4}\right]\\\left[\left(3\right)\mathbf{2}+\mathbf{4} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc|c}7&0&0&0\\6&40&0&0\\ \hline 1&2&-2&14\\0&7&-7&21\\0&0&20&0\\ \hline 0&0&0&14\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(\frac{1}{14}\right)\mathbf{4}\right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc|c}7&0&0&0\\[0.6ex]6&40&0&0\\[0.6ex] \hline 1&2&-2&1\\[0.6ex]0&7&-7&\frac{3}{2}\\[0.6ex]0&0&20&0\\[0.6ex] \hline 0&0&0&1\\ \end{array} \right]$$
 
 #+LATEX: }
+
+Qué hay que mirar en el desarrollo:
+- La primera matriz tiene arriba la matriz ~P~ y, a su derecha, el lado derecho *cambiado de
+  signo* (por eso aparecen $-4$ y $-12$). Debajo está la identidad, con una fila más que termina en
+  un 1.
+- Solo se transforman las columnas. Los pasos que multiplican una columna por un número (por 7, por
+  20…) sirven para evitar las fracciones.
+- Se elimina hasta que la columna del lado derecho es nula en la parte de arriba. El último paso la
+  divide para que abajo vuelva a haber un 1. Entonces, entre las dos líneas horizontales, esa
+  columna contiene una solución: $(1,\frac{3}{2},0,)$.
+- Debajo de cada columna nula de la parte de arriba (aquí, la tercera) queda una solución especial
+  del sistema homogéneo: $(-2,-7,20,)$.
 
 Su atributo ~solP~ es una solución particular, ~sgen~ es un sistema generador de las soluciones
 del sistema homogéneo, ~eafin~ es el conjunto de todas las soluciones y ~determinado~ dice si la
@@ -1435,7 +1452,7 @@ no para $k=2$.
 La misma condición se obtiene sin resolver el sistema. Hay solución cuando el lado derecho está
 en el espacio columna de ~Q~, y un subespacio se puede describir de dos maneras: con unos
 vectores que lo generan (ecuaciones paramétricas) o con las ecuaciones que cumplen sus vectores
-(ecuaciones cartesianas; lección 12). NAcAL dibuja las dos:
+(ecuaciones cartesianas; lección 12). NAcAL escribe las dos:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 SubEspacio(Q.sis())
@@ -1482,7 +1499,7 @@ dprint(sympy.solve(condicion|1, k))
 
 Para resolver el sistema con ese valor no hace falta escribirlo de nuevo: se indica con el
 argumento ~sust~ (una lista de pares: el símbolo y su valor). Con ~repsust=1~ el desarrollo se
-dibuja con el valor ya puesto; sin él, se dibujaría con la letra $k$.
+escribe con el valor ya puesto; sin él, se escribiría con la letra $k$.
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 R2 = SEL(Q, bk, 1, sust=[(k, 2)], repsust=1)
@@ -1864,7 +1881,7 @@ $$\left[ \begin{array}{cc}\begin{pmatrix}2\\ -1\\ 1\\ 0\end{pmatrix};& \begin{pm
 *Me dan ya la eliminación hecha (una forma pre-escalonada y la matriz* $\Mat{E}$ *): ¿qué leo en ellas?*
 Algunos ejercicios no dan la matriz $\Mat{A}$, sino una forma pre-escalonada suya, $\Mat{K}$, y la
 matriz $\Mat{E}$ tal que $\Mat{A}\Mat{E}=\Mat{K}$. Con la matriz ~B~ de esta lección son estas
-(se dibujan apiladas, $\Mat{K}$ arriba y $\Mat{E}$ debajo, como en el desarrollo de ~Homogenea~):
+(se muestran apiladas, $\Mat{K}$ arriba y $\Mat{E}$ debajo, como en el desarrollo de ~Homogenea~):
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 Kb = B.K()
@@ -2270,6 +2287,68 @@ dprint(Vector([2, 1, 2]) in Ea)
 #+RESULTS:
 =True=
 
+*Quiero la recta o el plano que dan unas ecuaciones.* Es el conjunto de soluciones del sistema que
+forman esas ecuaciones: el atributo ~eafin~ de ~SEL~. El plano $x+y+z=2$:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Pl = SEL(Matrix([[1, 1, 1]]), Vector([2])).eafin
+Pl
+#+END_SRC
+
+#+LATEX: {\footnotesize
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(Pl)
+#+END_SRC
+
+#+RESULTS:
+$$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \text{existe}\ \boldsymbol{p}\in\mathbb{R}^2\ \text{tal que}\ \boldsymbol{v}= \begin{pmatrix}2\\ 0\\ 0\end{pmatrix}+\left[ \begin{array}{cc}-1&-1\\1&0\\0&1\\ \end{array} \right]\boldsymbol{p}\right. \right\}\; = \;\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \left[ \begin{array}{ccc}1&1&1\\ \end{array} \right]\boldsymbol{v}=\begin{pmatrix}2,\end{pmatrix}\right.\right\}$$
+
+#+LATEX: }
+
+Y la recta en la que se cumplen a la vez $x-z=0$ e $y+z=1$:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Rt = SEL(Matrix([[1, 0, -1], [0, 1, 1]]), Vector([0, 1])).eafin
+Rt
+#+END_SRC
+
+#+LATEX: {\footnotesize
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(Rt)
+#+END_SRC
+
+#+RESULTS:
+$$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \text{existe}\ \boldsymbol{p}\in\mathbb{R}^1\ \text{tal que}\ \boldsymbol{v}= \begin{pmatrix}0\\ 1\\ 0\end{pmatrix}+\left[ \begin{array}{c}1\\-1\\1\\ \end{array} \right]\boldsymbol{p}\right. \right\}\; = \;\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \left[ \begin{array}{ccc}1&1&0\\-1&0&1\\ \end{array} \right]\boldsymbol{v}=\begin{pmatrix}1\\ 0\end{pmatrix}\right.\right\}$$
+
+#+LATEX: }
+
+*Quiero la intersección de dos rectas o planos.* Con ~&~, como en los subespacios. La recta y el
+plano anteriores se cortan en un punto:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Pl & Rt
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(Pl & Rt)
+#+END_SRC
+
+#+RESULTS:
+$$\left\{\ \begin{pmatrix}1\\ 0\\ 1\end{pmatrix}\ \right\}$$
+
+Si no tienen ningún punto en común, el resultado es el conjunto vacío. Dos planos paralelos:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Pl & SEL(Matrix([[1, 1, 1]]), Vector([5])).eafin
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(Pl & SEL(Matrix([[1, 1, 1]]), Vector([5])).eafin)
+#+END_SRC
+
+#+RESULTS:
+=set()=
+
 *Quiero las soluciones en función de unas variables que elijo yo.* Con el
 método ~EcDespejadas~, al que se le dice en ~libres~ qué variables se quieren libres; han de ser
 tantas como la dimensión del conjunto de soluciones ({{{libro(target:DespejandoVariables,despejando variables)}}}; {{{doc(ejemplo-en-funcion-de,Ejemplo: el conjunto de soluciones en función de unas variables)}}}). Con el sistema de la lección 8:
@@ -2359,8 +2438,37 @@ dmath(W * Rn.solP)
 #+RESULTS:
 $$\begin{pmatrix}5\\ 2\\ -1\end{pmatrix}$$
 
+Las ecuaciones normales sirven también cuando las columnas de la matriz son linealmente
+dependientes. Entonces tienen infinitas soluciones (~determinado~ es =False=), pero la proyección
+es la misma con cualquiera de ellas:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+W2 = Matrix([[1, 2], [1, 2], [0, 0]])
+Rd = SEL(~W2*W2, ~W2*y)
+Rd.determinado
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(Rd.determinado)
+#+END_SRC
+
+#+RESULTS:
+=False=
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+W2 * Rd.solP
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(W2 * Rd.solP)
+#+END_SRC
+
+#+RESULTS:
+$$\begin{pmatrix}3\\ 3\\ 0\end{pmatrix}$$
+
 *Quiero la matriz proyección.* Si las columnas de $\Mat{W}$ son linealmente independientes, es
-$\Mat{W}(\Mat{W}^\intercal\Mat{W})^{-1}\Mat{W}^\intercal$ ({{{libro(target:MatrizProyeccion,matriz proyección)}}}):
+$\Mat{W}(\Mat{W}^\intercal\Mat{W})^{-1}\Mat{W}^\intercal$ ({{{libro(target:MatrizProyeccion,matriz proyección)}}}). Si no lo son, la fórmula se aplica a la matriz
+formada por una base de su espacio columna, ~Matrix(SubEspacio(W.sis()).base)~:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 Pr = W * (~W*W)**-1 * ~W
@@ -2415,6 +2523,25 @@ displaymath(Determinante(D).tex)
 #+RESULTS:
 $$\left[ \begin{array}{ccc|c}1&-1&0&0\\1&1&1&0\\2&0&3&0\\ \hline 0&0&0&1\\ \end{array} \right]\xrightarrow[ ]{\underset{\begin{subarray}{c} \left[\left(1\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc|c}1&0&0&0\\1&2&1&0\\2&2&3&0\\ \hline 0&0&0&1\\ \end{array} \right]\xrightarrow[\underset{\begin{subarray}{c} \left[\left(\frac{1}{2}\right)\mathbf{4}\right]\end{subarray}}{\pmb{\tau}}]{\underset{\begin{subarray}{c} \left[\left(2\right)\mathbf{3}\right]\\\left[\left(-1\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc|c}1&0&0&0\\[0.6ex]1&2&0&0\\[0.6ex]2&2&4&0\\[0.6ex] \hline 0&0&0&\frac{1}{2}\\ \end{array} \right]$$
 
+La matriz se amplía con una fila y una columna que solo tienen un 1 en la esquina. Sumar a una
+columna un múltiplo de otra no cambia el determinante. Multiplicar una columna por un número (aquí
+la tercera por 2, para evitar fracciones) lo multiplica por ese número, y se compensa dividiendo
+por él la última fila: es la transformación escrita debajo de la flecha, que se aplica a las filas.
+Al final la matriz es triangular y su determinante, que es el de ~D~, es el producto de los
+elementos de la diagonal: $1\cdot2\cdot4\cdot\frac{1}{2}=4$. El valor queda en el atributo
+~valor~:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Dt.valor
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(Dt.valor)
+#+END_SRC
+
+#+RESULTS:
+=4=
+
 *Quiero comprobar las propiedades del determinante* ({{{libro(target:PropiedadesDelDeterminante,lección 14 del libro)}}}). Por ejemplo, un
 intercambio de columnas le cambia el signo:
 
@@ -2429,8 +2556,9 @@ dprint((Matrix(D) & T({1,2})).determinante())
 #+RESULTS:
 =-4=
 
-*Quiero saber para qué valores de un parámetro una matriz es singular.* En el curso se hace por
-eliminación, mirando los pivotes (lección 5). Sabiendo ya qué es el determinante, son también sus
+*Quiero hallar con el determinante los valores de un parámetro que hacen singular una matriz.* En
+el curso se hace por eliminación, mirando los pivotes (lección 5). Sabiendo ya qué es el
+determinante, son también sus
 raíces, que da ~sympy.solve~ (en una lista):
 
 #+BEGIN_SRC jupyter-python :exports code :results none
@@ -2767,8 +2895,8 @@ dmath(sympy.expand(xs*X*xs))
 $$x_{1}^{2} + 4 x_{1} x_{2} + x_{2}^{2}$$
 
 *Quiero clasificar una forma cuadrática.* Con los signos de la diagonal obtenida por congruencia:
-es definida positiva si todos son positivos, semidefinida positiva si ninguno es negativo,
-definida negativa si todos son negativos, semidefinida negativa si ninguno es positivo, e
+es definida positiva si todos son positivos, semi-definida positiva si ninguno es negativo,
+definida negativa si todos son negativos, semi-definida negativa si ninguno es positivo, e
 indefinida si los hay positivos y negativos ({{{libro(target:TiposDeFormasCuadraticas,tipos de formas cuadráticas)}}}, {{{libro(target:LeyDeInercia,ley de inercia)}}}). Esta es indefinida:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
@@ -2781,6 +2909,39 @@ dmath(Dc.diag())
 
 #+RESULTS:
 $$\begin{pmatrix}1\\ -3\end{pmatrix}$$
+
+*Quiero escribir una forma cuadrática como suma de cuadrados.* La diagonalización por congruencia
+da una matriz $\Mat{B}$ (el atributo ~B~) tal que $\Mat{B}^\intercal\Mat{X}\Mat{B}$ es diagonal. Con
+las variables nuevas $\Vect{y}=\Mat{B}^{-1}\Vect{x}$, la forma cuadrática es la suma de los
+cuadrados de las componentes de $\Vect{y}$, cada uno multiplicado por el elemento correspondiente
+de la diagonal. Las variables nuevas son:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+ys = Dc.B**-1 * xs
+ys
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(ys)
+#+END_SRC
+
+#+RESULTS:
+$$\begin{pmatrix}x_{1} + 2 x_{2}\\ x_{2}\end{pmatrix}$$
+
+Como la diagonal es $(1,-3,)$, la forma cuadrática es $(x_1+2x_2)^2-3\,x_2^2$. Se comprueba
+desarrollando la diferencia, que da cero:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+suma = (Dc.diag()|1)*(ys|1)**2 + (Dc.diag()|2)*(ys|2)**2
+sympy.expand(suma - xs*X*xs)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(sympy.expand(suma - xs*X*xs))
+#+END_SRC
+
+#+RESULTS:
+=0=
 
 * Cómo ver y copiar los resultados
 :PROPERTIES:
@@ -2805,9 +2966,9 @@ dprint(latex(v))
 *Quiero que una orden muestre sus pasos al ejecutarla.* En un Notebook se añade ~1~ como último
 argumento (o ~rep=1~): ~G.K(1)~, ~InvMat(M, 1)~, ~Homogenea(B, 1)~, ~SEL(P, d, 1)~,
 ~Determinante(D, 1)~, ~DiagonalizaS(F, [6, 1], 1)~. Fuera de un Notebook no se muestra nada; el
-dibujo está en el atributo ~tex~.
+desarrollo está en el atributo ~tex~.
 
-*Quiero menos pasos en el dibujo, o resaltar algo.* Véanse {{{doc(agrupacion-de-los-pasos,Cómo se reparten los pasos en las flechas: ~agrupaPasos~)}}} y
+*Quiero menos pasos en el desarrollo, o resaltar algo.* Véanse {{{doc(agrupacion-de-los-pasos,Cómo se reparten los pasos en las flechas: ~agrupaPasos~)}}} y
 {{{doc(ceros-y-resaltado,Matrices sin ceros y componentes resaltadas)}}}.
 
 

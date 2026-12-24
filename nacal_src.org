@@ -65,7 +65,7 @@
 Módulo nacal: Notación Asociativa para un curso de Álgebra Lineal (NAcAL).
 """
 
-__version__ = "0.5.48"
+__version__ = "0.5.49"
 __author__  = "Marcos Bujosa"
 __name__    = "nacal"
 
@@ -2783,7 +2783,7 @@ def rprElim(data, pasos, TexPasosPrev=[], sust=[], metodo=factor):
 def rprElimCF(data, pasos, TexPasosPrev=[], sust=[], metodo=factor):
     """Escribe en LaTeX los pasos efectivos y los sucesivos arreglos rectangulares
 
-    Dibuja dos flechas por paso: primero la de las columnas y después
+    Pone dos flechas por paso: primero la de las columnas y después
     la de las filas. Exige el mismo número de pasos en las filas y en
     las columnas.
     """
@@ -2813,7 +2813,7 @@ def rprElimCF(data, pasos, TexPasosPrev=[], sust=[], metodo=factor):
 def rprElimFyC(data, pasos, TexPasosPrev=[], sust=[], metodo=factor):
     """Escribe en LaTeX los pasos efectivos y los sucesivos arreglos rectangulares
 
-    Dibuja una flecha por paso, con la transformación de las filas
+    Pone una flecha por paso, con la transformación de las filas
     debajo y la de las columnas encima. Exige el mismo número de pasos
     en las filas y en las columnas.
     """
@@ -2843,15 +2843,15 @@ Estos procedimientos son para ``mostrar'' en los Jupyter notebooks los pasos de 
 #+BEGIN_SRC python
 
 def dispElim(self, pasos, TexPasosPrev=[], sust=[], metodo=factor):
-    """Muestra en Jupyter la eliminación con los pasos indicados (el dibujo de rprElim)"""
+    """Muestra en Jupyter la eliminación con los pasos indicados (el desarrollo de rprElim)"""
     display(Math(rprElim(self, pasos, TexPasosPrev, sust, metodo)))
 
 def dispElimFyC(self, pasos, TexPasosPrev=[], sust=[], metodo=factor):
-    """Muestra en Jupyter la eliminación por filas y columnas con los pasos indicados (el dibujo de rprElimFyC)"""
+    """Muestra en Jupyter la eliminación por filas y columnas con los pasos indicados (el desarrollo de rprElimFyC)"""
     display(Math(rprElimFyC(self, pasos, TexPasosPrev, sust, metodo)))
 
 def dispElimCF(self, pasos, TexPasosPrev=[], sust=[], metodo=factor):
-    """Muestra en Jupyter la eliminación por columnas y, después, por filas (el dibujo de rprElimCF)"""
+    """Muestra en Jupyter la eliminación por columnas y, después, por filas (el desarrollo de rprElimCF)"""
     display(Math(rprElimCF(self, pasos, TexPasosPrev, sust, metodo)))
 
 #+END_SRC
@@ -3102,7 +3102,7 @@ dprint(E2.pasos)
 #+RESULTS:
 =[[], [T([(-2, 1, 2), (-4, 1, 3)]), T([(-3, 2, 3)]), T([(b_1, 1, 4)]), T([(b_2, 2, 4)])]]=
 
-Con ~agrupaPasos~ se decide después cuántas flechas se dibujan. Aquí, una con las tres
+Con ~agrupaPasos~ se decide después cuántas flechas se ponen. Aquí, una con las tres
 transformaciones que reducen la matriz de coeficientes y otra con las dos del lado derecho:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
@@ -6074,7 +6074,7 @@ def determinante(self, rep = False, sust = [], repsust = False):
     Parámetros:
         rep (bool): si es cierto se muestran en Jupyter los pasos dados
         sust (list): reglas de sustitución de variables simbólicas
-        repsust (bool): si es cierto, el desarrollo se dibuja con los valores
+        repsust (bool): si es cierto, el desarrollo se escribe con los valores
             de sust ya puestos; si no, con los símbolos
 
     Ejemplos:
@@ -6099,7 +6099,7 @@ def determinante(self, rep = False, sust = [], repsust = False):
 def diagonalizaS(self, espectro, rep=False, sust=[], repsust=False):
     <<Texto de ayuda para la clase DiagonalizaS>>
     D            = Matrix(self).copy().subs(sust)
-    # Dd es la matriz que se dibuja: con los símbolos, salvo que se pida
+    # Dd es la matriz que se muestra en el desarrollo: con los símbolos, salvo que se pida
     # repsust (como en la eliminación). El cálculo se hace con D.
     sustd        = sust if (repsust or not sust) else []
     Dd           = Matrix(self).copy().subs(sustd)
@@ -6254,7 +6254,7 @@ def diagonalizaC(self, rep=False, sust=[], variante=0, repsust=False):
             <<Aplicación de las transformaciones a las columnas y a las filas>>
            
     D.pasos     = pasosPrevios
-    # se dibuja con los símbolos, salvo que se pida repsust
+    # el desarrollo se escribe con los símbolos, salvo que se pida repsust
     D.tex       = rprElimCF(Matrix(self).subs(sust), D.pasos, [], sust) if (repsust or not sust) \
                   else rprElimCF(Matrix(self), D.pasos, [], [])
     D.TrF       = filtradopasos(T(D.pasos[0]))
@@ -7774,7 +7774,7 @@ class DiagonalizaS(Matrix):
             su multiplicidad algebraica
         rep (bool): si es cierto se muestran en Jupyter los pasos dados
         sust (list): reglas de sustitución de variables simbólicas
-        repsust (bool): si es cierto, el desarrollo se dibuja con los valores
+        repsust (bool): si es cierto, el desarrollo se escribe con los valores
             de sust ya puestos; si no, con los símbolos
 
     Atributos:
@@ -7877,7 +7877,7 @@ class DiagonalizaC(Matrix):
         sistema (Matrix): matriz simétrica
         rep (bool): si es cierto se muestran en Jupyter los pasos dados
         sust (list): reglas de sustitución de variables simbólicas
-        repsust (bool): si es cierto, el desarrollo se dibuja con los valores
+        repsust (bool): si es cierto, el desarrollo se escribe con los valores
             de sust ya puestos; si no, con los símbolos
         variante (int): con 1 no se evitan las fracciones
 
@@ -10324,9 +10324,9 @@ método ~EcCombinacion~ de ~SEL~.
 Desde la versión 0.5.48 la letra del elemento se puede fijar también en
 el propio objeto, con el método ~repre~ de ~EAfin~ y de ~SubEspacio~:
 ~E.repre('x')~ es el mismo conjunto, pero su representación (la que
-dibuja un Notebook, la de ~latex~ y la de ~EcParametricas~ y
+muestra un Notebook, la de ~latex~ y la de ~EcParametricas~ y
 ~EcCartesianas~ cuando no se les indica =vector=) usa esa letra. Así,
-~SEL(A, b).eafin.repre('x')~ en la última línea de una celda dibuja el
+~SEL(A, b).eafin.repre('x')~ en la última línea de una celda muestra el
 conjunto de soluciones con \(\boldsymbol{x}\).
 
 #+name: Letra de un vector en las ecuaciones de un conjunto
@@ -10794,7 +10794,7 @@ class Homogenea:
             A0 = Matrix(sistema)
         except Exception:
             A0 = BlockM([sistema])
-        A = A0.subs(sust)       # se elimina con las sustituciones hechas; A0 es lo que se dibuja
+        A = A0.subs(sust)       # se elimina con las sustituciones hechas; A0 es lo que se muestra
 
         <<Marcas de corte de la matriz apilada de la clase ~Homogenea~>>
 
@@ -11330,7 +11330,7 @@ class SEL:
             A0 = Matrix(sistema.amplia(-b)).csis({sistema.n})
         except Exception:
             A0 = BlockM([sistema.amplia(-b)]).csis({sistema.n})
-        A = A0.subs(sust)       # se elimina con las sustituciones hechas; A0 es lo que se dibuja
+        A = A0.subs(sust)       # se elimina con las sustituciones hechas; A0 es lo que se muestra
             
         MA = A0.apila(I(A.n),1)
         MA.corteElementos.update({sistema.n+A.m})
@@ -11467,7 +11467,7 @@ try:
 except Exception:
     A0 = BlockM([sistema.amplia(lados)])
 A0.csis(set(range(n, n+k)))
-A = A0.subs(sust)       # se elimina con las sustituciones hechas; A0 es lo que se dibuja
+A = A0.subs(sust)       # se elimina con las sustituciones hechas; A0 es lo que se muestra
 
 MA = A0.apila(I(A.n),1)
 MA.corteElementos.update({A.m+i for i in range(n, n+k)})
@@ -12087,7 +12087,7 @@ una columna con ceros en las filas de esas variables.
 try:
     S.en_funcion_de( (3,4) )
 except ValueError as error:
-    display(Math(error.tex))      # en un Notebook dibuja la eliminación
+    display(Math(error.tex))      # en un Notebook muestra la eliminación
 #+END_SRC
 
 #+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
@@ -12515,7 +12515,7 @@ class Cartesianas:
 
         k  = len(elementos)
         Z0 = Matrix([coordenadas(e) for e in elementos])
-        Z  = Z0.subs(sust)      # se elimina con las sustituciones hechas; Z0 es lo que se dibuja
+        Z  = Z0.subs(sust)      # se elimina con las sustituciones hechas; Z0 es lo que se muestra
         K  = Z.K(0, sust)
         E  = I(n) & T(K.pasos[1])
 
@@ -13171,7 +13171,7 @@ class Determinante:
        rep (bool): si es cierto se muestran en Jupyter los pasos dados
            (disp es otro nombre de este mismo argumento)
        sust (list): reglas de sustitución de variables simbólicas
-       repsust (bool): si es cierto, el desarrollo se dibuja con los valores
+       repsust (bool): si es cierto, el desarrollo se escribe con los valores
            de sust ya puestos; si no, con los símbolos
 
    Atributos:
@@ -13201,10 +13201,10 @@ class Determinante:
       
       if no_conmuta(A):        raise ValueError(texto_de_salida('determinante_por_bloques'))
       
-      # el cálculo se hace con los valores de sust; el dibujo, con los
+      # el cálculo se hace con los valores de sust; el desarrollo, con los
       # símbolos salvo que se pida repsust (como en la eliminación)
       A0 = A if (repsust or not sust) else Matrix(data)
-      self.tex, self.valor, self.pasos = calculoDet( A, dibujo=A0 )
+      self.tex, self.valor, self.pasos = calculoDet( A, desarrollo=A0 )
       
       if disp:
          muestra_tex(self.tex)
@@ -13216,7 +13216,7 @@ class Determinante:
 #+name: Cálculo del determinante
 #+BEGIN_SRC python
 
-def calculoDet(A, sust=[], dibujo=None):
+def calculoDet(A, sust=[], desarrollo=None):
     
     producto  = lambda x: 1 if not x else x[0] * producto(x[1:])
     
@@ -13233,7 +13233,7 @@ def calculoDet(A, sust=[], dibujo=None):
     
     determinante          = sympy.sympify( producto( matrixExtendida.diag() ) ).simplify()
     
-    tex                   = rprElimFyC( (A if dibujo is None else dibujo).extDiag(I(1),1), pasos)
+    tex                   = rprElimFyC( (A if desarrollo is None else desarrollo).extDiag(I(1),1), pasos)
     
     return [tex, determinante, pasos]
     

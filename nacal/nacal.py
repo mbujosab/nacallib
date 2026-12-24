@@ -634,7 +634,7 @@ def rprElim(data, pasos, TexPasosPrev=[], sust=[], metodo=factor):
 def rprElimFyC(data, pasos, TexPasosPrev=[], sust=[], metodo=factor):
     """Escribe en LaTeX los pasos efectivos y los sucesivos arreglos rectangulares
 
-    Dibuja una flecha por paso, con la transformación de las filas
+    Pone una flecha por paso, con la transformación de las filas
     debajo y la de las columnas encima. Exige el mismo número de pasos
     en las filas y en las columnas.
     """
@@ -660,7 +660,7 @@ def rprElimFyC(data, pasos, TexPasosPrev=[], sust=[], metodo=factor):
 def rprElimCF(data, pasos, TexPasosPrev=[], sust=[], metodo=factor):
     """Escribe en LaTeX los pasos efectivos y los sucesivos arreglos rectangulares
 
-    Dibuja dos flechas por paso: primero la de las columnas y después
+    Pone dos flechas por paso: primero la de las columnas y después
     la de las filas. Exige el mismo número de pasos en las filas y en
     las columnas.
     """
@@ -700,15 +700,15 @@ def texYpasos(data, pasos, rep=0, sust=[], repsust=0):
 
 
 def dispElim(self, pasos, TexPasosPrev=[], sust=[], metodo=factor):
-    """Muestra en Jupyter la eliminación con los pasos indicados (el dibujo de rprElim)"""
+    """Muestra en Jupyter la eliminación con los pasos indicados (el desarrollo de rprElim)"""
     display(Math(rprElim(self, pasos, TexPasosPrev, sust, metodo)))
 
 def dispElimFyC(self, pasos, TexPasosPrev=[], sust=[], metodo=factor):
-    """Muestra en Jupyter la eliminación por filas y columnas con los pasos indicados (el dibujo de rprElimFyC)"""
+    """Muestra en Jupyter la eliminación por filas y columnas con los pasos indicados (el desarrollo de rprElimFyC)"""
     display(Math(rprElimFyC(self, pasos, TexPasosPrev, sust, metodo)))
 
 def dispElimCF(self, pasos, TexPasosPrev=[], sust=[], metodo=factor):
-    """Muestra en Jupyter la eliminación por columnas y, después, por filas (el dibujo de rprElimCF)"""
+    """Muestra en Jupyter la eliminación por columnas y, después, por filas (el desarrollo de rprElimCF)"""
     display(Math(rprElimCF(self, pasos, TexPasosPrev, sust, metodo)))
 
 
@@ -3314,7 +3314,7 @@ class Matrix(BlockM):
         Parámetros:
             rep (bool): si es cierto se muestran en Jupyter los pasos dados
             sust (list): reglas de sustitución de variables simbólicas
-            repsust (bool): si es cierto, el desarrollo se dibuja con los valores
+            repsust (bool): si es cierto, el desarrollo se escribe con los valores
                 de sust ya puestos; si no, con los símbolos
     
         Ejemplos:
@@ -3333,7 +3333,7 @@ class Matrix(BlockM):
     def diagonalizaS(self, espectro, rep=False, sust=[], repsust=False):
         """Inicializa la diagonalización (véase el texto de ayuda de la clase)"""
         D            = Matrix(self).copy().subs(sust)
-        # Dd es la matriz que se dibuja: con los símbolos, salvo que se pida
+        # Dd es la matriz que se muestra en el desarrollo: con los símbolos, salvo que se pida
         # repsust (como en la eliminación). El cálculo se hace con D.
         sustd        = sust if (repsust or not sust) else []
         Dd           = Matrix(self).copy().subs(sustd)
@@ -3486,7 +3486,7 @@ class Matrix(BlockM):
                 
                
         D.pasos     = pasosPrevios
-        # se dibuja con los símbolos, salvo que se pida repsust
+        # el desarrollo se escribe con los símbolos, salvo que se pida repsust
         D.tex       = rprElimCF(Matrix(self).subs(sust), D.pasos, [], sust) if (repsust or not sust) \
                       else rprElimCF(Matrix(self), D.pasos, [], [])
         D.TrF       = filtradopasos(T(D.pasos[0]))
@@ -4819,7 +4819,7 @@ class Homogenea:
             A0 = Matrix(sistema)
         except Exception:
             A0 = BlockM([sistema])
-        A = A0.subs(sust)       # se elimina con las sustituciones hechas; A0 es lo que se dibuja
+        A = A0.subs(sust)       # se elimina con las sustituciones hechas; A0 es lo que se muestra
 
         
         cortesC = {j for j in getattr(sistema, 'corteSistema',   set()) if 0 < j < A.n}
@@ -5021,7 +5021,7 @@ class SEL:
             except Exception:
                 A0 = BlockM([sistema.amplia(lados)])
             A0.csis(set(range(n, n+k)))
-            A = A0.subs(sust)       # se elimina con las sustituciones hechas; A0 es lo que se dibuja
+            A = A0.subs(sust)       # se elimina con las sustituciones hechas; A0 es lo que se muestra
             
             MA = A0.apila(I(A.n),1)
             MA.corteElementos.update({A.m+i for i in range(n, n+k)})
@@ -5062,7 +5062,7 @@ class SEL:
             A0 = Matrix(sistema.amplia(-b)).csis({sistema.n})
         except Exception:
             A0 = BlockM([sistema.amplia(-b)]).csis({sistema.n})
-        A = A0.subs(sust)       # se elimina con las sustituciones hechas; A0 es lo que se dibuja
+        A = A0.subs(sust)       # se elimina con las sustituciones hechas; A0 es lo que se muestra
             
         MA = A0.apila(I(A.n),1)
         MA.corteElementos.update({sistema.n+A.m})
@@ -5384,7 +5384,7 @@ class Cartesianas:
 
         k  = len(elementos)
         Z0 = Matrix([coordenadas(e) for e in elementos])
-        Z  = Z0.subs(sust)      # se elimina con las sustituciones hechas; Z0 es lo que se dibuja
+        Z  = Z0.subs(sust)      # se elimina con las sustituciones hechas; Z0 es lo que se muestra
         K  = Z.K(0, sust)
         E  = I(n) & T(K.pasos[1])
 
@@ -5579,7 +5579,7 @@ class Determinante:
        rep (bool): si es cierto se muestran en Jupyter los pasos dados
            (disp es otro nombre de este mismo argumento)
        sust (list): reglas de sustitución de variables simbólicas
-       repsust (bool): si es cierto, el desarrollo se dibuja con los valores
+       repsust (bool): si es cierto, el desarrollo se escribe con los valores
            de sust ya puestos; si no, con los símbolos
 
    Atributos:
@@ -5602,7 +5602,7 @@ class Determinante:
       if rep is not None:
           disp = rep
       
-      def calculoDet(A, sust=[], dibujo=None):
+      def calculoDet(A, sust=[], desarrollo=None):
           
           producto  = lambda x: 1 if not x else x[0] * producto(x[1:])
           
@@ -5619,7 +5619,7 @@ class Determinante:
           
           determinante          = sympy.sympify( producto( matrixExtendida.diag() ) ).simplify()
           
-          tex                   = rprElimFyC( (A if dibujo is None else dibujo).extDiag(I(1),1), pasos)
+          tex                   = rprElimFyC( (A if desarrollo is None else desarrollo).extDiag(I(1),1), pasos)
           
           return [tex, determinante, pasos]
           
@@ -5630,10 +5630,10 @@ class Determinante:
       
       if no_conmuta(A):        raise ValueError(texto_de_salida('determinante_por_bloques'))
       
-      # el cálculo se hace con los valores de sust; el dibujo, con los
+      # el cálculo se hace con los valores de sust; el desarrollo, con los
       # símbolos salvo que se pida repsust (como en la eliminación)
       A0 = A if (repsust or not sust) else Matrix(data)
-      self.tex, self.valor, self.pasos = calculoDet( A, dibujo=A0 )
+      self.tex, self.valor, self.pasos = calculoDet( A, desarrollo=A0 )
       
       if disp:
          muestra_tex(self.tex)
@@ -6029,7 +6029,7 @@ class DiagonalizaS(Matrix):
             su multiplicidad algebraica
         rep (bool): si es cierto se muestran en Jupyter los pasos dados
         sust (list): reglas de sustitución de variables simbólicas
-        repsust (bool): si es cierto, el desarrollo se dibuja con los valores
+        repsust (bool): si es cierto, el desarrollo se escribe con los valores
             de sust ya puestos; si no, con los símbolos
 
     Atributos:
@@ -6124,7 +6124,7 @@ class DiagonalizaC(Matrix):
         sistema (Matrix): matriz simétrica
         rep (bool): si es cierto se muestran en Jupyter los pasos dados
         sust (list): reglas de sustitución de variables simbólicas
-        repsust (bool): si es cierto, el desarrollo se dibuja con los valores
+        repsust (bool): si es cierto, el desarrollo se escribe con los valores
             de sust ya puestos; si no, con los símbolos
         variante (int): con 1 no se evitan las fracciones
 
