@@ -4269,14 +4269,14 @@ class SubEspacio:
     
         Los argumentos son los de EcParametricas de EAfin.
         """
-        return EAfin(self.sgen, self.vector_nulo()).EcParametricas(d, parametros, palabras, vector, vector_parametros)
+        return EAfin(self.sgen, self.vector_nulo()).EcParametricas(d, parametros, palabras, vector or getattr(self, '_vector', None), vector_parametros)
     
     def EcCartesianas(self, d=0, vector=None, desarrolladas=False, incognitas=None):
         """Representación cartesiana del SubEspacio
     
         Los argumentos son los de EcCartesianas de EAfin.
         """
-        return EAfin(self.sgen, self.vector_nulo()).EcCartesianas(d, vector, desarrolladas, incognitas)
+        return EAfin(self.sgen, self.vector_nulo()).EcCartesianas(d, vector or getattr(self, '_vector', None), desarrolladas, incognitas)
     
     def EcDespejadas(self, d=0, libres=None, incognitas=None, con_libres=False):
         """Ecuaciones del SubEspacio con las variables dependientes despejadas
@@ -4287,9 +4287,30 @@ class SubEspacio:
         """
         return EAfin(self.sgen, self.vector_nulo()).EcDespejadas(d, libres, incognitas, con_libres)
     
-    def latex(self):
-        """ Construye el comando LaTeX para un SubEspacio de Rn"""
-        return EAfin(self.sgen, self.vector_nulo()).latex()       
+    def latex(self, vector=None):
+        """ Construye el comando LaTeX para un SubEspacio de Rn
+    
+        Con vector se elige la letra del elemento del conjunto, en lugar
+        de v (también se puede fijar con el método repre).
+        """
+        if vector is None: vector = getattr(self, '_vector', None)
+        return EAfin(self.sgen, self.vector_nulo()).latex(vector)
+    
+    def repre(self, vector=None):
+        """Devuelve el SubEspacio con la letra indicada para el elemento del
+        conjunto en su representación (en lugar de v)
+    
+        Ejemplos:
+        >>> S = SubEspacio(Sistema([Vector([1,0,1])]))
+        >>> 'boldsymbol{x}' in latex(S.repre('x')), 'boldsymbol{x}' in latex(S)
+        (True, False)
+        >>> S.repre('x') == S
+        True
+        """
+        from copy import copy
+        S = copy(self)
+        S._vector = vector
+        return S
     
 
 
@@ -4559,11 +4580,11 @@ class EAfin:
         # (las dos maneras de escribir la M son las de las versiones
         # anteriores; se conservan para no cambiar el código LaTeX generado)
         if isinstance(self.S.Rn,int):
-            elemento = igualado = letra_en_negrita(vector, r'\boldsymbol{v}')
+            elemento = igualado = letra_en_negrita(vector or getattr(self, '_vector', None), r'\boldsymbol{v}')
             espacio  = r'\mathbb{R}^' + latex(self.S.Rn)
         else:
-            elemento = letra_en_negrita(vector, r'\pmb{\mathsf{M}}', True)
-            igualado = letra_en_negrita(vector, r'\mathsf{\pmb{M}}', True)
+            elemento = letra_en_negrita(vector or getattr(self, '_vector', None), r'\pmb{\mathsf{M}}', True)
+            igualado = letra_en_negrita(vector or getattr(self, '_vector', None), r'\mathsf{\pmb{M}}', True)
             espacio  = r'\mathbb{R}^{' + latex(self.S.Rn[0]) + r'\times' + latex(self.S.Rn[1]) + '}'
     
         punto = [latex(self.v)] if (self.v != 0*self.v) else []
@@ -4617,12 +4638,12 @@ class EAfin:
         if desarrolladas not in (False, True, 'apiladas'):
             raise ValueError(texto_de_salida('desarrolladas_no_valido'))
         if isinstance(self.S.Rn,int):
-            x       = letra_en_negrita(vector, r'\boldsymbol{v}')
+            x       = letra_en_negrita(vector or getattr(self, '_vector', None), r'\boldsymbol{v}')
             espacio = r'\mathbb{R}^' + latex(self.S.Rn)
             izda    = latex(self.S.cart) + x
             lado    = self.S.cart*self.v
         else:
-            x       = letra_en_negrita(vector, r'\mathsf{\pmb{M}}', True)
+            x       = letra_en_negrita(vector or getattr(self, '_vector', None), r'\mathsf{\pmb{M}}', True)
             espacio = r'\mathbb{R}^{' + latex(self.S.Rn[0]) + r'\times' + latex(self.S.Rn[1]) + '}'
             izda    = latex(self.S.cart) + 'vec(' + x + ')'
             lado    = self.S.cart*self.v.vec()
@@ -4708,12 +4729,33 @@ class EAfin:
         if d: muestra_tex(tex)
         return tex
     
-    def latex(self):
-        """ Construye el comando LaTeX para un EAfin de Rn"""
+    def latex(self, vector=None):
+        """ Construye el comando LaTeX para un EAfin de Rn
+    
+        Con vector se elige la letra del elemento del conjunto, en lugar
+        de v (también se puede fijar con el método repre).
+        """
+        if vector is None: vector = getattr(self, '_vector', None)
         if self.S.sgen.es_nulo():
             return r'\left\{\ ' + latex(self.v) + r'\ \right\}'
         else:
-            return self.EcParametricas() + '\\; = \\;' + self.EcCartesianas()
+            return self.EcParametricas(vector=vector) + '\\; = \\;' + self.EcCartesianas(vector=vector)
+    
+    def repre(self, vector=None):
+        """Devuelve el EAfin con la letra indicada para el elemento del
+        conjunto en su representación (en lugar de v)
+    
+        Ejemplos:
+        >>> E = EAfin(Sistema([Vector([1,0,1])]), Vector([1,2,3]))
+        >>> 'boldsymbol{x}' in latex(E.repre('x')), 'boldsymbol{x}' in latex(E)
+        (True, False)
+        >>> E.repre('x') == E
+        True
+        """
+        from copy import copy
+        E = copy(self)
+        E._vector = vector
+        return E
     
     
 

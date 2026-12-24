@@ -1600,3 +1600,18 @@ def test_repsust_en_determinante_y_diagonalizaciones():
         assert getattr(simbolo, 'valor', simbolo) == getattr(valor, 'valor', valor)
     assert A.determinante(sust=[(z, 2)]) == 0
     assert A.determinante(sust=[(z, 2)], repsust=1) == 0
+
+
+def test_repre_elige_la_letra_del_vector_en_subespacios_y_espacios_afines():
+    A = Matrix([[1, 1, 1], [1, 2, 3]])
+    E = SEL(A, Vector([1, 2])).eafin
+    S = SubEspacio(A)
+    x, v = r'boldsymbol{x}', r'boldsymbol{v}'
+    for C in (E, S):
+        X = C.repre('x')
+        for tex in (latex(X), X.latex(), X.EcParametricas(), X.EcCartesianas(), C.latex(vector='x')):
+            assert x in tex and v not in tex
+        for tex in (latex(C), C.EcParametricas(), C.EcCartesianas(), latex(X.repre())):
+            assert v in tex and x not in tex
+        assert X == C
+        assert 'boldsymbol{y}' in X.EcParametricas(vector='y')
