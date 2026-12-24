@@ -113,6 +113,8 @@ def latex(a, ceros=True, resalta=None):
         return a.latex()
     elif fracciones_en_uso[0] == 'inclinadas':
         return sympy.latex(a, fold_short_frac=True)
+    elif fracciones_en_uso[0] == 'pequeñas':
+        return sympy.latex(a).replace('\\frac{', '\\tfrac{')
     else:
         return sympy.latex(a)
     
@@ -491,9 +493,13 @@ def fracciones(modo=None, separacion=None):
                       vectores que contienen alguna fracción (por defecto)
         'normal':     sin espacio añadido
         'inclinadas': fracciones con barra inclinada, como 1/2
+        'pequeñas':   como 'separadas', pero con las fracciones en tamaño
+                      de texto (\\tfrac) también en las fórmulas que no
+                      son matrices, como las de ecuaciones y EcDespejadas
+                      (se admite también 'pequenas')
 
-    separacion es la longitud LaTeX que se añade entre filas en el modo
-    'separadas' (por defecto '0.6ex'). Sin argumentos devuelve el modo
+    separacion es la longitud LaTeX que se añade entre filas en los modos
+    'separadas' y 'pequeñas' (por defecto '0.6ex'). Sin argumentos devuelve el modo
     en uso.
 
     >>> fracciones()
@@ -501,14 +507,15 @@ def fracciones(modo=None, separacion=None):
     """
     if modo is None:
         return fracciones_en_uso[0]
-    if modo not in ('normal', 'separadas', 'inclinadas'):
-        raise ValueError("Modos disponibles: 'normal', 'separadas' e 'inclinadas'")
+    if modo == 'pequenas': modo = 'pequeñas'
+    if modo not in ('normal', 'separadas', 'inclinadas', 'pequeñas'):
+        raise ValueError("Modos disponibles: 'normal', 'separadas', 'inclinadas' y 'pequeñas'")
     fracciones_en_uso[0] = modo
     fracciones_en_uso[1] = '0.6ex' if separacion is None else str(separacion)
 
 def salto_de_fila(elementos):
     """Código LaTeX del salto de fila de un arreglo con dichos elementos"""
-    if fracciones_en_uso[0] == 'separadas' and any('\\frac' in latex(e) for e in elementos):
+    if fracciones_en_uso[0] in ('separadas', 'pequeñas') and any('frac{' in latex(e) for e in elementos):
         return '\\\\[' + fracciones_en_uso[1] + ']'
     return '\\\\'
 
@@ -5256,7 +5263,10 @@ def combinacion_tex(coeficientes, nombres, ceros=False):
         if nombre is None:       # término independiente
             numero, nombre = (r'\left(' + latex(c) + r'\right)' if c.is_Add and tex else latex(c)), ''
         else:
-            numero = '' if c == 1 else (r'\left(' + latex(c) + r'\right) ' if c.is_Add else latex(c) + ' ')
+            # con paréntesis si es una suma o si, con barra inclinada, se podría
+            # leer el nombre dentro del denominador (3 / 4 x)
+            entre_parentesis = c.is_Add or (fracciones_en_uso[0] == 'inclinadas' and '/' in latex(c))
+            numero = '' if c == 1 else (r'\left(' + latex(c) + r'\right) ' if entre_parentesis else latex(c) + ' ')
         signo    = ('- ' if negativo else '') if not tex else (' - ' if negativo else ' + ')
         tex     += signo + numero + nombre
     return tex if tex else '0'

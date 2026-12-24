@@ -1615,3 +1615,27 @@ def test_repre_elige_la_letra_del_vector_en_subespacios_y_espacios_afines():
             assert v in tex and x not in tex
         assert X == C
         assert 'boldsymbol{y}' in X.EcParametricas(vector='y')
+
+
+def test_fracciones_pequenas_y_parentesis_con_barra_inclinada():
+    Ae = Matrix([[1, 2, -1, 1], [-1, -2, 3, 5], [-1, -2, -1, -7]])
+    be = Vector([1, 5, -7])
+    A  = Matrix([[fracc(1, 2), 0], [fracc(1, 2), fracc(9, 10)]])
+    despejadas = lambda: SEL(Ae, be).EcDespejadas(libres=(1, 4), incognitas='x y z w')
+    antes, matriz = despejadas(), latex(A)
+    try:
+        for nombre in ('pequeñas', 'pequenas'):
+            fracciones(nombre)
+            assert fracciones() == 'pequeñas'
+            assert r'\tfrac{1}{2} x' in despejadas() and r'\frac{' not in despejadas()
+            assert ecuaciones(Matrix([[fracc(3, 4), 1]]), Vector([fracc(1, 2)])) == r'\tfrac{3}{4} x + y=\tfrac{1}{2}'
+            assert latex(A) == matriz.replace(r'\frac{', r'\tfrac{')      # conserva la separación de filas
+            assert r'\frac{' not in SEL(A, Vector([1, fracc(1, 3)])).tex
+        fracciones('inclinadas')
+        assert r'\left(1 / 2\right) x' in despejadas()
+        assert combinacion_tex([fracc(1, 2), 2], ['x', None]) == r'\left(1 / 2\right) x + 2'
+        with pytest.raises(ValueError):
+            fracciones('enormes')
+    finally:
+        fracciones('separadas')
+    assert despejadas() == antes and latex(A) == matriz
