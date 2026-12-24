@@ -135,6 +135,235 @@ larga, lo habitual es que se esté rehaciendo a mano algo que una orden ya hace.
     parte de arriba de la columna del lado derecho. Cada uno se comprueba después con ~sust~ o con
     ~subs~.
 
+** Los principios, con ejemplos
+:PROPERTIES:
+:CUSTOM_ID: los-principios-con-ejemplos
+:END:
+
+Cada ejemplo sale de un ejercicio o de un examen del curso. Primero se muestra un rodeo (código
+que funciona, pero que rehace a mano lo que NAcAL ya hace) y después la manera natural, con su
+resultado. El rodeo no hace falta entenderlo: basta ver cuánto más largo es.
+
+*Principios 1 y 2: primero el libro; se crea el objeto y se le pregunta.* Ecuaciones cartesianas
+de la recta que pasa por $(1,0,3,)$ y $(-\frac{1}{3},0,-1,)$. El rodeo monta a mano la matriz de
+la eliminación y busca en ella las columnas nulas:
+
+/Rodeo:/
+#+BEGIN_SRC python :eval no :exports code
+M = ~Matrix([3*(a-b)]).amplia(v, True).amplia(3*b, True) & T((~Matrix([a])).elim().pasos[1])
+eq = [latex(2|M|j) + '=' + latex(3|M|j) for j, c in enumerate((1,)|M, 1) if c.es_nulo()]
+#+END_SRC
+
+El libro lo hace con la eliminación de la lección 12, que es la orden ~Cartesianas~: se le dan un
+sistema generador de la dirección de la recta y un punto.
+
+/Lo natural:/
+#+BEGIN_SRC jupyter-python :exports code :results none
+a = Vector([1, 0, 3])
+b = Vector([-fracc(1, 3), 0, -1])
+Cr = Cartesianas(Sistema([b - a]), a)
+Math(Cr.ecuaciones)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(Cr.ecuaciones)
+#+END_SRC
+
+#+RESULTS:
+$$\left\{\begin{aligned}y&=0\\- 3 x + z&=0\end{aligned}\right.$$
+
+*Principio 3: los pasos se guardan, y su escritura también.* Un desarrollo que no cabe en una
+línea. El rodeo parte a mano el código \LaTeX{}:
+
+/Rodeo:/
+#+BEGIN_SRC python :eval no :exports code
+cadena = F.tex.split(r'\xrightarrow')
+linea1 = r'\xrightarrow'.join(cadena[:2])
+linea2 = r'\xrightarrow' + r'\xrightarrow'.join(cadena[2:])
+#+END_SRC
+
+Basta pedir que se reparta, con dos pasos en cada línea:
+
+/Lo natural:/
+#+BEGIN_SRC python :eval no :exports code
+desarrollo(F, por_linea=2)
+#+END_SRC
+
+*Principio 4: se piden vectores y subespacios, no posiciones.* Una base del subespacio que generan
+cuatro vectores. El rodeo elimina, busca qué columnas no son nulas y vuelve con esas posiciones a
+la lista:
+
+/Rodeo:/
+#+BEGIN_SRC python :eval no :exports code
+sis = [a, b, c, d]
+L = Elim(Matrix(sis))
+noNulas = [j for j in range(1, L.n+1) if (L|j).no_es_nulo()]
+base = [sis[j-1] for j in noNulas]
+#+END_SRC
+
+/Lo natural:/
+#+BEGIN_SRC jupyter-python :exports code :results none
+a = Vector([1, 2, 1])
+b = Vector([3, 2, 1])
+c = Vector([2, 2, 1])
+d = Vector([1, 2, -1])
+SubEspacio(Sistema([a, b, c, d])).base
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(SubEspacio(Sistema([a, b, c, d])).base)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}\begin{pmatrix}1\\ 2\\ 1\end{pmatrix};& \begin{pmatrix}3\\ 2\\ 1\end{pmatrix};& \begin{pmatrix}1\\ 2\\ -1\end{pmatrix};\end{array} \right]$$
+
+*Principios 5 y 10: se pregunta al subespacio; con una letra, la respuesta vale para casi todos los
+valores.* ¿Para qué valores de $a$ está el vector $(1,2a,a,)$ en el espacio columna de una matriz?
+El rodeo compara rangos después de dar un valor a la letra:
+
+/Rodeo:/
+#+BEGIN_SRC python :eval no :exports code
+A.concatena(Matrix([Vector(b).subs([(a, a0)])])).rango() == A.rango()
+#+END_SRC
+
+La pregunta se hace al subespacio. Pero, con la letra, la respuesta es la de casi todos los
+valores de $a$:
+
+/Lo natural:/
+#+BEGIN_SRC jupyter-python :exports code :results none
+A = Matrix([[1, 2, 1, 2], [2, 4, 2, 5], [1, 2, 1, 1]])
+a = sympy.symbols('a')
+b = Vector([1, 2*a, a])
+b in SubEspacio(A.sis())
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(b in SubEspacio(A.sis()))
+#+END_SRC
+
+#+RESULTS:
+=False=
+
+Los valores que hay que estudiar aparte se ven multiplicando por la matriz de las ecuaciones
+cartesianas del subespacio, ~cart~: el vector está en el subespacio cuando el resultado es nulo.
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+SubEspacio(A.sis()).cart * b
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(SubEspacio(A.sis()).cart * b)
+#+END_SRC
+
+#+RESULTS:
+$$\begin{pmatrix}3 \left(a - 1\right),\end{pmatrix}$$
+
+Solo se anula con $a=1$, y con ese valor la respuesta es la contraria:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+b.subs((a, 1)) in SubEspacio(A.sis())
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(b.subs((a, 1)) in SubEspacio(A.sis()))
+#+END_SRC
+
+#+RESULTS:
+=True=
+
+*Principio 6: las transformaciones se piden a la eliminación.* La matriz $\Mat{B}$ tal que
+$\Mat{B}^\intercal\Mat{Q}\Mat{B}$ es diagonal. El rodeo la reconstruye con la lista de pasos:
+
+/Rodeo:/
+#+BEGIN_SRC python :eval no :exports code
+D = DiagonalizaC(Q)
+U = I(3) & T(D.pasos[1])
+#+END_SRC
+
+/Lo natural:/
+#+BEGIN_SRC jupyter-python :exports code :results none
+Q = Matrix([[2, 4, 0], [4, 0, 8], [0, 8, -1]])
+D = DiagonalizaC(Q)
+D.B
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(D.B)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}1&-2&-2\\0&1&1\\0&0&1\\ \end{array} \right]$$
+
+*Principio 7: el valor de un parámetro se da en la propia orden.* El sistema de lado derecho
+$(a,b,c,)$ solo tiene solución si $b=a$; se pide la solución en ese caso. El rodeo escribe otro
+sistema, con el lado derecho cambiado a mano; lo natural es decírselo a la orden:
+
+/Rodeo:/
+#+BEGIN_SRC python :eval no :exports code
+SEL(A, Vector([a, a, c])).solP
+#+END_SRC
+
+/Lo natural:/
+#+BEGIN_SRC jupyter-python :exports code :results none
+a, b, c = sympy.symbols('a b c')
+A = Matrix([[0, 1, -1], [0, 1, -1], [0, 1, 0]])
+SEL(A, Vector([a, b, c]), sust=[(b, a)]).solP
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(SEL(A, Vector([a, b, c]), sust=[(b, a)]).solP)
+#+END_SRC
+
+#+RESULTS:
+$$\begin{pmatrix}0\\ c\\ - a + c\end{pmatrix}$$
+
+*Principio 8: el orden de los pasos es el de NAcAL.* Pre-escalonar una matriz con un parámetro. El
+rodeo escribe a mano las transformaciones, que resultan ser, una por una, las que aplica NAcAL:
+
+/Rodeo:/
+#+BEGIN_SRC python :eval no :exports code
+Tr = T([(-2, 1, 2), (-c, 2, 3)])
+rprElim(A, [[], [Tr[0], Tr[1]]])
+#+END_SRC
+
+/Lo natural:/
+#+BEGIN_SRC jupyter-python :exports code :results none
+c = sympy.symbols('c')
+A = Matrix([[1, 2, 0], [2, 5, c], [1, 1, 1]])
+K = A.K(1)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(K.tex)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}1&2&0\\2&5&c\\1&1&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-2\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}1&0&0\\2&1&c\\1&-1&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(- c\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}1&0&0\\2&1&0\\1&-1&c + 1\\ \end{array} \right]$$
+
+*Principio 9: lo que NAcAL no tiene se escribe como dice el libro.* Proyección de un vector sobre
+la recta que genera otro. El rodeo usa la fórmula de la matriz proyección, con una inversa; el
+libro resuelve las ecuaciones normales (lección 13):
+
+/Rodeo:/
+#+BEGIN_SRC python :eval no :exports code
+p = A * (~A*A).inversa() * ~A * c
+#+END_SRC
+
+/Lo natural:/
+#+BEGIN_SRC jupyter-python :exports code :results none
+A = Matrix([Vector([1, 0, 3])])
+c = Vector([2, 2, 2])
+Rn = SEL(~A*A, ~A*c)
+A * Rn.solP
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(A * Rn.solP)
+#+END_SRC
+
+#+RESULTS:
+$$\begin{pmatrix}\frac{4}{5}\\[0.6ex] 0\\[0.6ex] \frac{12}{5}\end{pmatrix}$$
+
 * NAcAL por tareas
 :PROPERTIES:
 :CUSTOM_ID: nacal-por-tareas
@@ -804,6 +1033,14 @@ código \LaTeX{} de ese desarrollo en su atributo ~tex~ (~G.L().tex~), para incl
 documento (véase [[#ver-y-copiar-los-resultados][Cómo ver y copiar los resultados]]). Un atributo se escribe tras el objeto y un
 punto, sin paréntesis.
 
+*Quiero saber en qué columnas hay pivote.* En las columnas no nulas de una forma pre-escalonada
+({{{libro(targ:posicionPivote,posición de pivote)}}}); el pivote de cada una es su primera componente no nula. En la matriz ~K~ de
+arriba hay pivote en la primera columna (en la segunda fila) y en la segunda columna (en la
+primera fila). Como ~K()~ no cambia las columnas de sitio, esas son también las posiciones de las
+columnas de ~G~ que forman una base de su espacio columna. Casi nunca hace falta buscar esas
+posiciones: lo que se suele querer (una base, el rango, las soluciones de un sistema) se pide
+directamente, como se ve en las lecciones 5, 7 y 9.
+
 *Quiero las transformaciones que se han aplicado.* El resultado de la eliminación guarda la
 secuencia de transformaciones de las columnas en su atributo ~TrC~ (y la de las filas en ~TrF~).
 Con la forma pre-escalonada de ~G~:
@@ -871,14 +1108,6 @@ dprint(G*E == K)
 
 #+RESULTS:
 =True=
-
-*Quiero saber en qué columnas hay pivote.* En las columnas no nulas de una forma pre-escalonada
-({{{libro(targ:posicionPivote,posición de pivote)}}}); el pivote de cada una es su primera componente no nula. En la matriz ~K~ de
-arriba hay pivote en la primera columna (en la segunda fila) y en la segunda columna (en la
-primera fila). Como ~K()~ no cambia las columnas de sitio, esas son también las posiciones de las
-columnas de ~G~ que forman una base de su espacio columna. Casi nunca hace falta buscar esas
-posiciones: lo que se suele querer (una base, el rango, las soluciones de un sistema) se pide
-directamente, como se ve en las lecciones 5, 7 y 9.
 
 *Quiero elegir yo los pasos.* NAcAL elimina siempre en el mismo orden, que es el del libro. A
 veces, mirando la matriz, se ve otro camino más corto o más cómodo. La función ~aplicaPasos~
@@ -961,6 +1190,57 @@ dmath(G)
 #+RESULTS:
 $$\left[ \begin{array}{ccc}0&1&1\\2&-2&2\\2&-8&-4\\ \end{array} \right]$$
 
+*Quiero el rango.* Es el número de columnas no nulas de una forma pre-escalonada
+({{{libro(target:RangoDeUnaMatriz,rango)}}}; {{{doc(rango-de-una-matrix,Rango de una Matrix)}}}). La de ~G~ tiene dos:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Kg = G.K(1)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(G.K().tex)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}0&1&1\\2&-2&2\\2&-8&-4\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(1\right)\mathbf{1}+\mathbf{2} \right]\\\left[\left(-1\right)\mathbf{1}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}0&1&1\\2&0&0\\2&-6&-6\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}0&1&0\\2&0&0\\2&-6&0\\ \end{array} \right]$$
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+G.rango()
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(G.rango())
+#+END_SRC
+
+#+RESULTS:
+=2=
+
+
+*Quiero saber si una matriz es invertible.* ~M.es_invertible()~ (o su contrario,
+~M.es_singular()~). Pedir la inversa de una matriz singular da un error.
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+M.es_invertible()
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(M.es_invertible())
+#+END_SRC
+
+#+RESULTS:
+=True=
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+G.es_invertible()
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(G.es_invertible())
+#+END_SRC
+
+#+RESULTS:
+=False=
+
 *Quiero la inversa de una matriz.* ~M**-1~ ({{{libro(target:InversaPorEliminacion,inversa por eliminación)}}}; {{{doc(calculo-de-la-matriz-inversa,Cálculo de la matriz inversa)}}}):
 
 #+BEGIN_SRC jupyter-python :exports code :results none
@@ -988,57 +1268,6 @@ displaymath(InvMat(M).tex)
 
 #+RESULTS:
 $$\left[ \begin{array}{ccc}1&1&1\\1&2&2\\1&2&3\\ \hline 1&0&0\\0&1&0\\0&0&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{1}+\mathbf{2} \right]\\\left[\left(-1\right)\mathbf{1}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}1&0&0\\1&1&1\\1&1&2\\ \hline 1&-1&-1\\0&1&0\\0&0&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{2}+\mathbf{1} \right]\\\left[\left(-1\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}1&0&0\\0&1&0\\0&1&1\\ \hline 2&-1&0\\-1&1&-1\\0&0&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{3}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}1&0&0\\0&1&0\\0&0&1\\ \hline 2&-1&0\\-1&2&-1\\0&-1&1\\ \end{array} \right]$$
-
-*Quiero saber si una matriz es invertible.* ~M.es_invertible()~ (o su contrario,
-~M.es_singular()~). Pedir la inversa de una matriz singular da un error.
-
-#+BEGIN_SRC jupyter-python :exports code :results none
-M.es_invertible()
-#+END_SRC
-
-#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
-dprint(M.es_invertible())
-#+END_SRC
-
-#+RESULTS:
-=True=
-
-#+BEGIN_SRC jupyter-python :exports code :results none
-G.es_invertible()
-#+END_SRC
-
-#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
-dprint(G.es_invertible())
-#+END_SRC
-
-#+RESULTS:
-=False=
-
-*Quiero el rango.* Es el número de columnas no nulas de una forma pre-escalonada
-({{{libro(target:RangoDeUnaMatriz,rango)}}}; {{{doc(rango-de-una-matrix,Rango de una Matrix)}}}). La de ~G~ tiene dos:
-
-#+BEGIN_SRC jupyter-python :exports code :results none
-G.K(1)
-#+END_SRC
-
-#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
-displaymath(G.K().tex)
-#+END_SRC
-
-#+RESULTS:
-$$\left[ \begin{array}{ccc}0&1&1\\2&-2&2\\2&-8&-4\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(1\right)\mathbf{1}+\mathbf{2} \right]\\\left[\left(-1\right)\mathbf{1}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}0&1&1\\2&0&0\\2&-6&-6\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}0&1&0\\2&0&0\\2&-6&0\\ \end{array} \right]$$
-
-#+BEGIN_SRC jupyter-python :exports code :results none
-G.rango()
-#+END_SRC
-
-#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
-dprint(G.rango())
-#+END_SRC
-
-#+RESULTS:
-=2=
-
 
 *Quiero saber para qué valores de un parámetro una matriz es singular.* Se elimina con el
 parámetro como una letra más (un símbolo, como en la lección 1) y se mira qué valores anulan algún
@@ -2101,7 +2330,7 @@ dmath(fracc(u1*u2, u1.norma()*u2.norma()))
 #+RESULTS:
 $$\frac{4 \sqrt{5}}{15}$$
 
-*Quiero el complemento ortogonal de un subespacio.* Con la tilde delante: =~S= ({{{libro(target:ComplementoOrtogonal,lección 11 del libro)}}}, sección «Subespacios ortogonales en $\R[n]$»). Con el subespacio generado por el sistema ~Z~ de
+*Quiero el complemento ortogonal de un subespacio.* Con la tilde delante: =~S= ({{{libro(target:ComplementoOrtogonal,complemento ortogonal)}}}). Con el subespacio generado por el sistema ~Z~ de
 la lección 6:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
@@ -2156,34 +2385,6 @@ dmath(S)
 #+RESULTS:
 $$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \text{existe}\ \boldsymbol{p}\in\mathbb{R}^2\ \text{tal que}\ \boldsymbol{v}= \left[ \begin{array}{cc}1&1\\0&1\\1&0\\ \end{array} \right]\boldsymbol{p}\right. \right\}\; = \;\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \left[ \begin{array}{ccc}-1&1&1\\ \end{array} \right]\boldsymbol{v}=\begin{pmatrix}0,\end{pmatrix}\right.\right\}$$
 
-*Quiero unas ecuaciones cartesianas de un subespacio.* El atributo ~cart~ es la matriz de
-coeficientes de unas ecuaciones cartesianas
-({{{libro(target:DeParametricasACartesianas,de paramétricas a cartesianas)}}}; {{{doc(de-parametricas-a-cartesianas,De las ecuaciones paramétricas a las cartesianas. La clase ~Cartesianas~)}}}):
-
-#+BEGIN_SRC jupyter-python :exports code :results none
-S.cart
-#+END_SRC
-
-#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
-dmath(S.cart)
-#+END_SRC
-
-#+RESULTS:
-$$\left[ \begin{array}{ccc}-1&1&1\\ \end{array} \right]$$
-
-*Quiero ver las ecuaciones escritas.* Con los métodos ~EcParametricas()~ y ~EcCartesianas()~:
-
-#+BEGIN_SRC jupyter-python :exports code :results none
-Math(S.EcCartesianas())
-#+END_SRC
-
-#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
-displaymath(S.EcCartesianas())
-#+END_SRC
-
-#+RESULTS:
-$$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \left[ \begin{array}{ccc}-1&1&1\\ \end{array} \right]\boldsymbol{v}=\begin{pmatrix}0,\end{pmatrix}\right.\right\}$$
-
 *Quiero ver cómo se obtienen las ecuaciones cartesianas.* Con la clase ~Cartesianas~, que hace la
 eliminación de la {{{libro(target:DeParametricasACartesianas,Sección 12.1 del libro)}}}: los vectores, en filas, sobre una fila con las
 incógnitas. Bajo cada columna que se anula queda una ecuación.
@@ -2235,6 +2436,34 @@ displaymath(Cp.ecuaciones)
 
 #+RESULTS:
 $$- x - y + z=-1$$
+
+*Quiero unas ecuaciones cartesianas de un subespacio.* El atributo ~cart~ es la matriz de
+coeficientes de unas ecuaciones cartesianas
+({{{libro(target:DeParametricasACartesianas,de paramétricas a cartesianas)}}}; {{{doc(de-parametricas-a-cartesianas,De las ecuaciones paramétricas a las cartesianas. La clase ~Cartesianas~)}}}):
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+S.cart
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(S.cart)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}-1&1&1\\ \end{array} \right]$$
+
+*Quiero ver las ecuaciones escritas.* Con los métodos ~EcParametricas()~ y ~EcCartesianas()~:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Math(S.EcCartesianas())
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(S.EcCartesianas())
+#+END_SRC
+
+#+RESULTS:
+$$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \left[ \begin{array}{ccc}-1&1&1\\ \end{array} \right]\boldsymbol{v}=\begin{pmatrix}0,\end{pmatrix}\right.\right\}$$
 
 *Quiero un espacio afín (una recta o un plano que no pasan por el origen).* ~EAfin(Z, p)~ es el
 conjunto de los vectores que son ~p~ más una combinación lineal de los vectores de ~Z~. Sus
@@ -2542,7 +2771,7 @@ dprint(Dt.valor)
 #+RESULTS:
 =4=
 
-*Quiero comprobar las propiedades del determinante* ({{{libro(target:PropiedadesDelDeterminante,lección 14 del libro)}}}). Por ejemplo, un
+*Quiero comprobar las propiedades del determinante* ({{{libro(target:PropiedadesDelDeterminante,propiedades del determinante)}}}). Por ejemplo, un
 intercambio de columnas le cambia el signo:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
