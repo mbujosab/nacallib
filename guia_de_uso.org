@@ -459,7 +459,8 @@ dmath(Vector([fracc(1,3), 0.75, sympy.sqrt(2)]))
 $$\begin{pmatrix}\frac{1}{3}\\[0.6ex] \frac{3}{4}\\[0.6ex] \sqrt{2}\end{pmatrix}$$
 
 *Quiero una letra en lugar de un número.* Con ~sympy.symbols~ se crea un símbolo, que se puede
-usar como un número más:
+usar como un número más. Con varios nombres separados por espacios se crean varios a la vez:
+~a, b = sympy.symbols('a b')~.
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 k = sympy.symbols('k')
@@ -627,7 +628,7 @@ dmath(M0(2,3))
 $$\left[ \begin{array}{ccc}0&0&0\\0&0&0\\ \end{array} \right]$$
 
 *Quiero una lista ordenada de objetos (un sistema).* El libro llama /sistema/ a una lista ordenada
-de objetos, y NAcAL tiene para ello la clase ~Sistema~ ({{{doc(clase-sistema,La clase ~Sistema~)}}}). Se crea con una lista, cuyos
+de objetos, y NAcAL tiene para ello la clase (el tipo de objeto) ~Sistema~ ({{{doc(clase-sistema,La clase ~Sistema~)}}}). Se crea con una lista, cuyos
 elementos pueden ser de cualquier tipo (números, vectores, matrices…), y se representa como en el
 libro: entre corchetes y con cada elemento seguido de un punto y coma.
 
@@ -919,7 +920,8 @@ Para operar con matrices cuyos elementos son bloques de los que solo se conoce e
 - ~T((5,1))~ multiplica por 5 el vector 1 (Tipo II);
 - ~T({1,3})~ intercambia los vectores 1 y 3.
 Fíjese en los dobles paréntesis: la abreviatura es una tupla de Python, que va entre paréntesis,
-dentro de los paréntesis de ~T~. Con una lista de abreviaturas se escribe una secuencia de
+dentro de los paréntesis de ~T~. El intercambio va entre llaves (un conjunto de Python, en el
+que el orden de los dos números no importa). Con una lista de abreviaturas se escribe una secuencia de
 transformaciones:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
@@ -1583,6 +1585,19 @@ S == N.span()
 
 #+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
 dprint(S == N.span())
+#+END_SRC
+
+#+RESULTS:
+=True=
+
+La recta generada por $(1,0,1,)$ está contenida en ~S~:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+SubEspacio(Sistema([Vector([1, 0, 1])])).contenido_en(S)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(SubEspacio(Sistema([Vector([1, 0, 1])])).contenido_en(S))
 #+END_SRC
 
 #+RESULTS:
@@ -2649,6 +2664,19 @@ dmath(fracc(u1*u2, u1.norma()*u2.norma()))
 #+RESULTS:
 $$\frac{4 \sqrt{5}}{15}$$
 
+El producto punto de estos dos vectores no es cero, así que no son perpendiculares:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+u1*u2
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(u1*u2)
+#+END_SRC
+
+#+RESULTS:
+=4=
+
 *Quiero el complemento ortogonal de un subespacio.* Es el conjunto de los vectores perpendiculares
 a todos los del subespacio, y se escribe con la tilde delante: =~S= ({{{libro(target:ComplementoOrtogonal,complemento ortogonal)}}}). Con el subespacio generado por el sistema ~Z~ de
 la lección 6:
@@ -2791,11 +2819,23 @@ displaymath(S.EcCartesianas())
 #+RESULTS:
 $$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \left[ \begin{array}{ccc}-1&1&1\\ \end{array} \right]\boldsymbol{v}=\begin{pmatrix}0,\end{pmatrix}\right.\right\}$$
 
+#+BEGIN_SRC jupyter-python :exports code :results none
+Math(S.EcParametricas())
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(S.EcParametricas())
+#+END_SRC
+
+#+RESULTS:
+$$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \text{existe}\ \boldsymbol{p}\in\mathbb{R}^2\ \text{tal que}\ \boldsymbol{v}= \left[ \begin{array}{cc}1&1\\0&1\\1&0\\ \end{array} \right]\boldsymbol{p}\right. \right\}$$
+
 *Quiero un espacio afín (una recta o un plano que no pasan por el origen).* ~EAfin(Z, p)~ es el
 conjunto de los vectores que son ~p~ más una combinación lineal de los vectores de ~Z~. Sus
 ecuaciones se piden como las de un subespacio (~EcCartesianas~, ~EcParametricas~), e ~in~ dice si
 un vector pertenece a él. No tiene ~base~, ~dim~ ni ~cart~: se piden a su atributo ~S~, que es el
-subespacio de las combinaciones de ~Z~; el punto es su atributo ~v~ ({{{doc(ejemplos-de-espacios-afines,Ejemplos de espacios afines)}}}).
+subespacio de las combinaciones de ~Z~; el punto es su atributo ~v~. En lugar del sistema ~Z~ se
+puede dar un ~SubEspacio~, o una ~Matrix~, que se entiende como en ~SubEspacio~: su espacio nulo ({{{doc(ejemplos-de-espacios-afines,Ejemplos de espacios afines)}}}).
 Con el plano que pasa por $(1,1,1,)$ y tiene las direcciones $(1,0,1,)$ y $(0,1,1,)$:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
@@ -3244,7 +3284,8 @@ NAcAL no calcula los autovalores: se obtienen como dice la {{{libro(target:Calcu
 del polinomio característico.
 
 *Quiero el polinomio característico.* Es el determinante de $\Mat{F}-\lambda\Mat{I}$. Hay que
-escribir la identidad: ~F - lam*I(2)~ (con ~F - lam~ se obtiene un error).
+escribir la identidad: ~F - lam*I(2)~ (con ~F - lam~ se obtiene un error). La función
+~sympy.factor~ lo escribe como producto de factores, donde se ven las raíces.
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 F = Matrix([[2, 4], [1, 5]])
@@ -3386,6 +3427,20 @@ diagonal (si la matriz tiene una letra, la respuesta vale para casi todos sus va
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 J = Matrix([[2, 1, 0], [0, 2, 0], [0, 0, 3]])
+DiagonalizaS(J, [2, 2, 3])
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(DiagonalizaS(J, [2, 2, 3]))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}3&0&0\\0&2&0\\0&1&2\\ \end{array} \right]$$
+
+Queda un 1 fuera de la diagonal: el autovalor 2 está repetido y solo tiene una dirección de
+autovectores, así que la matriz no es diagonalizable.
+
+#+BEGIN_SRC jupyter-python :exports code :results none
 DiagonalizaS(J, [2, 2, 3]).es_diagonal()
 #+END_SRC
 
@@ -3617,7 +3672,8 @@ dmath(sympy.expand(xs*X*xs))
 #+RESULTS:
 $$x_{1}^{2} + 4 x_{1} x_{2} + x_{2}^{2}$$
 
-*Quiero clasificar una forma cuadrática.* Con los signos de la diagonal obtenida por congruencia:
+*Quiero clasificar una forma cuadrática.* Con los signos de la diagonal obtenida por congruencia
+(el método ~diag()~ da la diagonal de una matriz como un vector):
 es definida positiva si todos son positivos, semi-definida positiva si ninguno es negativo,
 definida negativa si todos son negativos, semi-definida negativa si ninguno es positivo, e
 indefinida si los hay positivos y negativos ({{{libro(target:TiposDeFormasCuadraticas,tipos de formas cuadráticas)}}}, {{{libro(target:LeyDeInercia,ley de inercia)}}}). Esta es indefinida:
@@ -3661,6 +3717,33 @@ sympy.expand(suma - xs*X*xs)
 
 #+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
 dprint(sympy.expand(suma - xs*X*xs))
+#+END_SRC
+
+#+RESULTS:
+=0=
+
+También sirve la diagonalización ortogonal de la lección 18. Entonces las variables nuevas son
+$\Vect{y}=\Mat{Q}^\intercal\Vect{x}$ y los coeficientes de los cuadrados son los autovalores, en el
+orden de ~Do.espectro~ (aquí, $-1$ y $3$):
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+yo = ~Do.Q * xs
+yo
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(yo)
+#+END_SRC
+
+#+RESULTS:
+$$\begin{pmatrix}\frac{\sqrt{2} \left(x_{1} - x_{2}\right)}{2}\\[0.6ex] \frac{\sqrt{2} \left(x_{1} + x_{2}\right)}{2}\end{pmatrix}$$
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+sympy.expand(-(yo|1)**2 + 3*(yo|2)**2 - xs*X*xs)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(sympy.expand(-(yo|1)**2 + 3*(yo|2)**2 - xs*X*xs))
 #+END_SRC
 
 #+RESULTS:
