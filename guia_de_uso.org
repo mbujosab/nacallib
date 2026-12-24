@@ -3426,7 +3426,9 @@ $$\left[ \begin{array}{cc}1&2\\2&1\\ \end{array} \right]$$
 
 *Quiero una base ortogonal u ortonormal.* El método ~GS()~ aplica el método de Gram-Schmidt a las
 columnas de una matriz, y ~normalizada()~ las hace unitarias ({{{libro(target:GramSchmidt,Gram-Schmidt)}}};
-{{{doc(gram-schmidt,Método de Gram-Schmidt)}}}):
+{{{doc(gram-schmidt,Método de Gram-Schmidt)}}}). El método consiste en transformaciones elementales de izquierda a derecha:
+a cada columna se le resta el múltiplo de cada una de las anteriores que la deja perpendicular a
+ella. Las columnas siguen generando el mismo subespacio.
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 W.GS()
@@ -3438,6 +3440,34 @@ dmath(W.GS())
 
 #+RESULTS:
 $$\left[ \begin{array}{cc}1&-1\\1&0\\1&1\\ \end{array} \right]$$
+
+~GS()~ no guarda los pasos. Aquí solo hay uno: a la segunda columna se le resta la primera
+multiplicada por el cociente entre el producto punto de las dos y el de la primera consigo misma,
+que es 1.
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+fracc((W|1)*(W|2), (W|1)*(W|1))
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(fracc((W|1)*(W|2), (W|1)*(W|1)))
+#+END_SRC
+
+#+RESULTS:
+=1=
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Matrix(W) & T((-1, 1, 2))
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(Matrix(W) & T((-1, 1, 2)))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cc}1&-1\\1&0\\1&1\\ \end{array} \right]$$
+
+Con ~normalizada()~ cada columna se divide por su norma:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 W.GS().normalizada()
@@ -3455,6 +3485,36 @@ atributo ~Q~ es una matriz ortogonal tal que $\Mat{Q}^\intercal\Mat{X}\Mat{Q}$ e
 ({{{libro(target:DiagonalizacionOrtogonal,diagonalización ortogonal)}}}). Si la matriz no es simétrica, la orden se detiene con un error que
 lo dice.
 
+Las columnas de $\Mat{Q}$ son autovectores de norma uno y perpendiculares entre sí. Los de
+autovalores distintos ya son perpendiculares por ser la matriz simétrica; a los de un mismo
+autovalor se les aplica Gram-Schmidt, y todos se normalizan. La orden no guarda el desarrollo.
+Los autovectores de cada autovalor se ven como en la lección 16:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Homogenea(X - 3*I(2)).sgen
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(Homogenea(X - 3*I(2)).sgen)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{c}\begin{pmatrix}1\\ 1\end{pmatrix};\end{array} \right]$$
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Homogenea(X + I(2)).sgen
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(Homogenea(X + I(2)).sgen)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{c}\begin{pmatrix}-1\\ 1\end{pmatrix};\end{array} \right]$$
+
+Divididos por su norma, $\sqrt{2}$, son las columnas de $\Mat{Q}$ (el del autovalor $-1$, que
+queda en la primera columna, con el signo cambiado; sigue siendo un autovector):
+
 #+BEGIN_SRC jupyter-python :exports code :results none
 Do = DiagonalizaO(X, [3, -1])
 Do.Q
@@ -3466,6 +3526,9 @@ dmath(Do.Q)
 
 #+RESULTS:
 $$\left[ \begin{array}{cc}\frac{\sqrt{2}}{2}&\frac{\sqrt{2}}{2}\\[0.6ex]- \frac{\sqrt{2}}{2}&\frac{\sqrt{2}}{2}\\ \end{array} \right]$$
+
+En la diagonal quedan los autovalores, en el orden de las columnas de $\Mat{Q}$ (está en
+~Do.espectro~):
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 ~Do.Q * X * Do.Q
