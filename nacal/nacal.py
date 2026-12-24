@@ -3305,7 +3305,7 @@ class Matrix(BlockM):
         return Inversa
     
     
-    def determinante(self, rep = False, sust = []):
+    def determinante(self, rep = False, sust = [], repsust = False):
         """Determinante de una Matrix cuadrada, calculado por eliminación
     
         Da el mismo valor que Determinante(A).valor (la clase Determinante
@@ -3314,6 +3314,8 @@ class Matrix(BlockM):
         Parámetros:
             rep (bool): si es cierto se muestran en Jupyter los pasos dados
             sust (list): reglas de sustitución de variables simbólicas
+            repsust (bool): si es cierto, el desarrollo se dibuja con los valores
+                de sust ya puestos; si no, con los símbolos
     
         Ejemplos:
         >>> A = Matrix([[1,-1,0],[1,1,1],[2,0,3]])
@@ -3326,11 +3328,18 @@ class Matrix(BlockM):
         """
         if not self.es_cuadrada(): raise ValueError(error_no_cuadrada(self))
         
-        return Determinante(self.subs(sust),rep).valor
+        return Determinante(self, rep, sust, repsust=repsust).valor
                            
-    def diagonalizaS(self, espectro, rep=False, sust=[]):
+    def diagonalizaS(self, espectro, rep=False, sust=[], repsust=False):
         """Inicializa la diagonalización (véase el texto de ayuda de la clase)"""
         D            = Matrix(self).copy().subs(sust)
+        # Dd es la matriz que se dibuja: con los símbolos, salvo que se pida
+        # repsust (como en la eliminación). El cálculo se hace con D.
+        sustd        = sust if (repsust or not sust) else []
+        Dd           = Matrix(self).copy().subs(sustd)
+        if isinstance(espectro, list):   # si no lo es, lo dicen las comprobaciones
+            espectrod = [sympy.S(l).subs(sustd) for l in espectro]
+            espectro  = [sympy.S(l).subs(sust) for l in espectro]
         
         def no_son_autovalores(A, L):
             return [l for l in L if (A-l*I(A.n)).es_invertible()]
@@ -3359,31 +3368,33 @@ class Matrix(BlockM):
         if not espectro_correcto(D, espectro):
             raise ValueError(texto_de_salida('espectro_incorrecto'))
         
-        espectro     = [sympy.S(l).subs(sust) for l in espectro]    
         S            = I(D.n)
-        Tex          = latex( D.apila(S,1) )
+        Tex          = latex( Dd.apila(S,1) )
         pasosPrevios = [[],[]]
         selecc       = list(range(1, D.n+1))
     
-        for landa in espectro:
+        for landa, landad in zip(espectro, espectrod):
             m = selecc.pop()
             
-            D = (D-(landa*I(D.n))).subs(sust)
-            Tex += r'\xrightarrow[\boxed{' + latex(landa) + r'\mathbf{I}}]{(-)}' + latex((D.apila(S,1)).subs(sust))
+            D  = (D-(landa*I(D.n))).subs(sust)
+            Dd = (Dd-(landad*I(D.n))).subs(sustd)
+            Tex += r'\xrightarrow[\boxed{' + latex(landad) + r'\mathbf{I}}]{(-)}' + latex((Dd.apila(S,1)).subs(sustd))
             
             # eliminamos elementos superiores de la columna con elim de izda a dcha
             TrCol = filtradopasos((slice(None,m)|D|slice(None,m)).elim(20).pasos[1])
             
             if T(TrCol):
-                Tex             = rprElim( D.apila(S,1),  [[], TrCol], Tex, sust) if TrCol else Tex
+                Tex             = rprElim( Dd.apila(S,1),  [[], TrCol], Tex, sustd) if TrCol else Tex
                 D               = (D & T(TrCol)).subs(sust)
+                Dd              = (Dd & T(TrCol)).subs(sustd)
                 S               = (S & T(TrCol)).subs(sust)
                 pasosPrevios[1] = pasosPrevios[1] + TrCol
                 
                 TrFilas         = [ T( [op.Tinversa().espejo() for op in TrCol[::-1]] ) ]
                 
-                Tex             = rprElim( D.apila(S,1), [TrFilas, []], Tex, sust) if TrCol else Tex
+                Tex             = rprElim( Dd.apila(S,1), [TrFilas, []], Tex, sustd) if TrCol else Tex
                 D               = (T(TrFilas) & D).subs(sust)
+                Dd              = (T(TrFilas) & Dd).subs(sustd)
                 pasosPrevios[0] = TrFilas + pasosPrevios[0]
             
             
@@ -3392,20 +3403,23 @@ class Matrix(BlockM):
                     TrCol = filtradopasos([ T([(-fracc(i|D|m, i|D|i), i, m)]) ]) if i|D|i else [T([])]
                     
                     if T(TrCol):
-                        Tex             = rprElim( D.apila(S,1),  [[], TrCol], Tex, sust) if TrCol else Tex
+                        Tex             = rprElim( Dd.apila(S,1),  [[], TrCol], Tex, sustd) if TrCol else Tex
                         D               = (D & T(TrCol)).subs(sust)
+                        Dd              = (Dd & T(TrCol)).subs(sustd)
                         S               = (S & T(TrCol)).subs(sust)
                         pasosPrevios[1] = pasosPrevios[1] + TrCol
                         
                         TrFilas         = [ T( [op.Tinversa().espejo() for op in TrCol[::-1]] ) ]
                         
-                        Tex             = rprElim( D.apila(S,1), [TrFilas, []], Tex, sust) if TrCol else Tex
+                        Tex             = rprElim( Dd.apila(S,1), [TrFilas, []], Tex, sustd) if TrCol else Tex
                         D               = (T(TrFilas) & D).subs(sust)
+                        Dd              = (T(TrFilas) & Dd).subs(sustd)
                         pasosPrevios[0] = TrFilas + pasosPrevios[0]
                          
             
-            D = (D+(landa*I(D.n))).subs(sust)
-            Tex += r'\xrightarrow[\boxed{' + latex(landa) + r'\mathbf{I}}]{(+)}' + latex((D.apila(S,1)).subs(sust))
+            D  = (D+(landa*I(D.n))).subs(sust)
+            Dd = (Dd+(landad*I(D.n))).subs(sustd)
+            Tex += r'\xrightarrow[\boxed{' + latex(landad) + r'\mathbf{I}}]{(+)}' + latex((Dd.apila(S,1)).subs(sustd))
             
                         
         if rep: muestra_tex(Tex)
@@ -3417,7 +3431,7 @@ class Matrix(BlockM):
         D.pasos = [D.TrF, D.TrC]
         return D
         
-    def diagonalizaC(self, rep=False, sust=[], variante=0):
+    def diagonalizaC(self, rep=False, sust=[], variante=0, repsust=False):
         """Inicializa la diagonalización (véase el texto de ayuda de la clase)"""
         
         def BuscaPrimerNoNuloEnLaDiagonal(self, i=1):
@@ -3472,7 +3486,9 @@ class Matrix(BlockM):
                 
                
         D.pasos     = pasosPrevios
-        D.tex       = rprElimCF(Matrix(self).subs(sust), D.pasos, [], sust) 
+        # se dibuja con los símbolos, salvo que se pida repsust
+        D.tex       = rprElimCF(Matrix(self).subs(sust), D.pasos, [], sust) if (repsust or not sust) \
+                      else rprElimCF(Matrix(self), D.pasos, [], [])
         D.TrF       = filtradopasos(T(D.pasos[0]))
         D.TrC       = filtradopasos(T(D.pasos[1]))
         D.B         = I(self.n) & D.TrC
@@ -5521,6 +5537,8 @@ class Determinante:
        rep (bool): si es cierto se muestran en Jupyter los pasos dados
            (disp es otro nombre de este mismo argumento)
        sust (list): reglas de sustitución de variables simbólicas
+       repsust (bool): si es cierto, el desarrollo se dibuja con los valores
+           de sust ya puestos; si no, con los símbolos
 
    Atributos:
        valor: valor del determinante
@@ -5537,12 +5555,12 @@ class Determinante:
    >>> D.valor == A.determinante() == A.det()
    True
    """
-   def __init__(self, data, disp=0, sust=[], rep=None):
+   def __init__(self, data, disp=0, sust=[], rep=None, repsust=0):
       # rep es otro nombre para disp (el que usan las demás clases)
       if rep is not None:
           disp = rep
       
-      def calculoDet(A, sust=[]):
+      def calculoDet(A, sust=[], dibujo=None):
           
           producto  = lambda x: 1 if not x else x[0] * producto(x[1:])
           
@@ -5559,7 +5577,7 @@ class Determinante:
           
           determinante          = sympy.sympify( producto( matrixExtendida.diag() ) ).simplify()
           
-          tex                   = rprElimFyC( A.extDiag(I(1),1), pasos)
+          tex                   = rprElimFyC( (A if dibujo is None else dibujo).extDiag(I(1),1), pasos)
           
           return [tex, determinante, pasos]
           
@@ -5570,7 +5588,10 @@ class Determinante:
       
       if no_conmuta(A):        raise ValueError(texto_de_salida('determinante_por_bloques'))
       
-      self.tex, self.valor, self.pasos = calculoDet( A.subs(sust) )
+      # el cálculo se hace con los valores de sust; el dibujo, con los
+      # símbolos salvo que se pida repsust (como en la eliminación)
+      A0 = A if (repsust or not sust) else Matrix(data)
+      self.tex, self.valor, self.pasos = calculoDet( A, dibujo=A0 )
       
       if disp:
          muestra_tex(self.tex)
@@ -5966,6 +5987,8 @@ class DiagonalizaS(Matrix):
             su multiplicidad algebraica
         rep (bool): si es cierto se muestran en Jupyter los pasos dados
         sust (list): reglas de sustitución de variables simbólicas
+        repsust (bool): si es cierto, el desarrollo se dibuja con los valores
+            de sust ya puestos; si no, con los símbolos
 
     Atributos:
         S (Matrix): matriz invertible tal que S**-1 * A * S == D
@@ -5983,14 +6006,12 @@ class DiagonalizaS(Matrix):
     >>> D.S**-1 * A * D.S == D
     True
     """
-    def __init__(self, sistema, espectro, rep=0, repType=0, sust=[]):
+    def __init__(self, sistema, espectro, rep=0, repType=0, sust=[], repsust=0):
         """Inicializa la diagonalización (véase el texto de ayuda de la clase)"""
         A = Matrix(sistema)
-        if sust:
+        D = A.diagonalizaS(espectro, sust=sust, repsust=repsust)
+        if sust and repsust:
             A = A.fullcopy().subs(sust)
-            D = A.diagonalizaS(espectro, sust=sust)
-        else:
-            D = A.diagonalizaS(espectro)
         
         if rep:
             nan   = sympy.symbols(r'\ ')
@@ -6061,6 +6082,8 @@ class DiagonalizaC(Matrix):
         sistema (Matrix): matriz simétrica
         rep (bool): si es cierto se muestran en Jupyter los pasos dados
         sust (list): reglas de sustitución de variables simbólicas
+        repsust (bool): si es cierto, el desarrollo se dibuja con los valores
+            de sust ya puestos; si no, con los símbolos
         variante (int): con 1 no se evitan las fracciones
 
     Atributos:
@@ -6077,10 +6100,10 @@ class DiagonalizaC(Matrix):
     >>> ~D.B * A * D.B == D
     True
     """
-    def __init__(self, sistema, rep=False, sust=[], variante=0):
+    def __init__(self, sistema, rep=False, sust=[], variante=0, repsust=False):
         """Inicializa la diagonalización (véase el texto de ayuda de la clase)"""
         A = Matrix(sistema)
-        D = A.diagonalizaC(rep, sust, variante)
+        D = A.diagonalizaC(rep, sust, variante, repsust)
             
         self.__dict__.update(D.__dict__)
         self.__class__ = type(sistema)

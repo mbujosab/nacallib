@@ -1,4 +1,4 @@
-"""Los enlaces de la documentación (nacal_src.org) al libro deben existir.
+"""Los enlaces de la documentación (nacal_src.org y guia_de_uso.org) al libro deben existir.
 
 Cada enlace `{{{libro(ancla,texto)}}}` apunta a un ancla del PDF del libro.
 Se comprueba contra el repositorio del libro, si está junto a este:
@@ -16,13 +16,14 @@ import pytest
 
 RAIZ  = pathlib.Path(__file__).resolve().parent.parent
 ORG   = RAIZ / 'nacal_src.org'
+GUIA  = RAIZ / 'guia_de_uso.org'
 LIBRO = RAIZ.parent / 'CursoDeAlgebraLineal-SRC'
 
 NUMERICA = re.compile(r'^(chapter|section|subsection|subsubsection|appendix)\.')
 
 
 def anclas_usadas():
-    texto = ORG.read_text(encoding='utf-8')
+    texto = ORG.read_text(encoding='utf-8') + GUIA.read_text(encoding='utf-8')
     usadas = set(re.findall(r'\{\{\{libro\(([^,)]+),', texto))
     return sorted(usadas - {'ancla del pdf'})
 
@@ -48,3 +49,13 @@ def test_las_anclas_existen_en_el_libro():
         elif ancla not in con_nombre:
             faltan.append(ancla)
     assert not faltan, 'anclas que no existen en el libro: ' + ', '.join(faltan)
+
+
+def test_los_enlaces_de_la_guia_a_la_documentacion_del_codigo_existen():
+    """Cada `{{{doc(nombre,texto)}}}` de guia_de_uso.org apunta a una sección de
+    nacal_src.org con ese `CUSTOM_ID` (que es el nombre del destino en el PDF)"""
+    nombres = set(re.findall(r'^\s*:CUSTOM_ID: +(\S+)', ORG.read_text(encoding='utf-8'), re.M))
+    usados = set(re.findall(r'\{\{\{doc\(([^,)]+),', GUIA.read_text(encoding='utf-8'))) - {'nombre'}
+    assert usados
+    assert not usados - nombres, 'secciones que no existen en nacal_src.org: ' + ', '.join(sorted(usados - nombres))
+    assert re.search(r'^#\+LATEX_CLASS_OPTIONS: \[.*destlabel.*\]', ORG.read_text(encoding='utf-8'), re.M)

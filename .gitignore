@@ -17,3 +17,9 @@ nacal_src.out.pyg
 nacal_src.pyg
 nacal_src.toc
 _minted-nacal_src/
+guia_de_uso.aux
+guia_de_uso.log
+guia_de_uso.out
+guia_de_uso.toc
+guia_de_uso.tex
+_minted-guia_de_uso/

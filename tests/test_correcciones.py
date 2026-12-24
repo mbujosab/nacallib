@@ -1578,3 +1578,25 @@ def test_repsust_hace_lo_mismo_en_todas_las_ordenes_con_sust():
     # con repsust=1 el desarrollo es el de la matriz ya sustituida
     assert str(SEL(B, b, sust=[(z, 3)], repsust=1).tex) == str(SEL(B.subs((z, 3)), b.subs((z, 3))).tex)
     assert str(Homogenea(B, sust=[(z, 2)], repsust=1).tex) == str(Homogenea(B.subs((z, 2))).tex)
+
+
+def test_repsust_en_determinante_y_diagonalizaciones():
+    """Con sust se calcula con el valor; el desarrollo se dibuja con el
+    símbolo salvo que se pida repsust (como en la eliminación)."""
+    z = sympy.symbols('zeta')
+    A = Matrix([[1, z], [z, 4]])
+    S = Matrix([[z, 0], [1, 3]])
+    ordenes = [
+        (lambda **k: Determinante(A, **k),         lambda: Determinante(A.subs([(z, 2)]))),
+        (lambda **k: DiagonalizaC(A, **k),         lambda: DiagonalizaC(A.subs([(z, 2)]))),
+        (lambda **k: DiagonalizaS(S, [z, 3], **k), lambda: DiagonalizaS(S.subs([(z, 2)]), [2, 3])),
+    ]
+    for orden, con_el_valor in ordenes:
+        simbolo = orden(sust=[(z, 2)])
+        valor   = orden(sust=[(z, 2)], repsust=1)
+        assert 'zeta' in simbolo.tex
+        assert 'zeta' not in valor.tex
+        assert valor.tex == con_el_valor().tex
+        assert getattr(simbolo, 'valor', simbolo) == getattr(valor, 'valor', valor)
+    assert A.determinante(sust=[(z, 2)]) == 0
+    assert A.determinante(sust=[(z, 2)], repsust=1) == 0

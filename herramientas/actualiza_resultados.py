@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Vuelve a ejecutar los ejemplos de nacal_src.org y pone al día sus resultados
+"""Vuelve a ejecutar los ejemplos de nacal_src.org y de guia_de_uso.org y pone al día sus resultados
 
-Ejecuta, en el orden del documento, todos los bloques `jupyter-python` que se
+Ejecuta, en el orden de cada documento, todos los bloques `jupyter-python` que se
 exportan (con el módulo de este repositorio, no con el instalado) y reescribe
 solo los `#+RESULTS:` que no coinciden con la salida real. No hace falta
 Emacs ni Jupyter.
@@ -36,9 +36,17 @@ def muestra(objeto, *args, **kwargs):
 
 def main():
     solo_mirar = '--mirar' in sys.argv[1:]
-    if not solo_mirar and (RAIZ / '.#nacal_src.org').is_symlink():
-        sys.exit('nacal_src.org está abierto en Emacs con cambios sin guardar: guárdelo antes')
-    texto = pruebas.ORG.read_text(encoding='utf-8')
+    total = 0
+    for documento in pruebas.DOCUMENTOS:
+        total += actualiza(documento, solo_mirar)
+    print('%d resultados %s' % (total, 'cambiarían' if solo_mirar else 'actualizados'))
+
+
+def actualiza(documento, solo_mirar):
+    """Pone al día los resultados de un documento y devuelve cuántos cambian"""
+    if not solo_mirar and (documento.parent / ('.#' + documento.name)).is_symlink():
+        sys.exit(documento.name + ' está abierto en Emacs con cambios sin guardar: guárdelo antes')
+    texto = documento.read_text(encoding='utf-8')
     entorno = {}
     exec(pruebas.PREAMBULO, entorno)
     entorno['display'] = muestra
@@ -56,16 +64,16 @@ def main():
         real, esperado = salida.getvalue().strip(), resultado.strip()
         if real != esperado and real != esperado.replace('\\n', '\n'):
             linea = texto.count('\n', 0, bloque.start()) + 1
-            print('línea %d: %s' % (linea, codigo.strip().split('\n')[-1]))
+            print('%s, línea %d: %s' % (documento.name, linea, codigo.strip().split('\n')[-1]))
             if esperado.startswith(':RESULTS:'):
                 sys.exit('  ese resultado está en un cajón :RESULTS: y hay que corregirlo a mano')
             cambios.append((bloque.start(2), bloque.end(2), real))
-    if not solo_mirar:
+    if cambios and not solo_mirar:
         for inicio, fin, real in reversed(cambios):
             # el resultado guardado incluye su salto de línea final (o está vacío)
             texto = texto[:inicio] + real + '\n' + texto[fin:]
-        pruebas.ORG.write_text(texto, encoding='utf-8')
-    print('%d resultados %s' % (len(cambios), 'cambiarían' if solo_mirar else 'actualizados'))
+        documento.write_text(texto, encoding='utf-8')
+    return len(cambios)
 
 
 if __name__ == '__main__':

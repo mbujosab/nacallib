@@ -1,5 +1,5 @@
 # Publica en https://mbujosab.github.io/nacallib/ solo la página de entrada
-# y la documentación en PDF. El resto del repositorio no se sirve como web.
+# y la documentación en PDF (la del código y la guía de uso). El resto del repositorio no se sirve como web.
 name: Página web
 
 on:
@@ -8,6 +8,7 @@ on:
     paths:
       - index.html
       - nacal_src.pdf
+      - guia_de_uso.pdf
       - .github/workflows/pagina-web.yml
   workflow_dispatch:
 
@@ -30,7 +31,7 @@ jobs:
       - name: Reunir lo que se publica
         run: |
           mkdir _site
-          cp index.html nacal_src.pdf _site/
+          cp index.html nacal_src.pdf guia_de_uso.pdf _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

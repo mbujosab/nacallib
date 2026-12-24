@@ -1,4 +1,4 @@
-"""Los ejemplos de la documentación (nacal_src.org) deben mostrar la salida real.
+"""Los ejemplos de la documentación (nacal_src.org y guia_de_uso.org) deben mostrar la salida real.
 
 Se ejecutan, en orden, los bloques `jupyter-python` de las secciones indicadas
 en SECCIONES, y se compara lo que imprimen con el bloque `#+RESULTS:` que les
@@ -12,6 +12,9 @@ import re
 import pytest
 
 ORG = pathlib.Path(__file__).resolve().parent.parent / 'nacal_src.org'
+GUIA = ORG.with_name('guia_de_uso.org')
+# Documentos con ejemplos, y los que debe tener como mínimo cada uno
+DOCUMENTOS = {ORG: 120, GUIA: 100}
 
 # Encabezados de las secciones cuyos ejemplos se comprueban
 SECCIONES = [
@@ -114,7 +117,8 @@ def ejecuta_como_jupyter(codigo, entorno):
         exec(codigo, entorno)
 
 
-def test_todos_los_ejemplos_del_documento():
+@pytest.mark.parametrize('documento', DOCUMENTOS, ids=lambda d: d.name)
+def test_todos_los_ejemplos_del_documento(documento):
     """Todo bloque `jupyter-python` del documento con `#+RESULTS:` muestra la salida real
 
     Los bloques se ejecutan en el orden del documento y en un mismo entorno,
@@ -129,7 +133,7 @@ def test_todos_los_ejemplos_del_documento():
         datos = getattr(objeto, 'data', None)
         print('$\\displaystyle ' + datos + '$' if isinstance(datos, str) else repr(objeto))
 
-    texto = ORG.read_text(encoding='utf-8')
+    texto = documento.read_text(encoding='utf-8')
     entorno = {}
     exec(PREAMBULO, entorno)
     entorno['display'] = muestra
@@ -159,7 +163,7 @@ def test_todos_los_ejemplos_del_documento():
         modulo.display = estado[2]
         nacal.idioma(estado[0])
         nacal.fracciones(estado[1])
-    assert comprobados >= 120
+    assert comprobados >= DOCUMENTOS[documento]
     assert not distintos, 'Resultados que no coinciden con la salida real:\n' + '\n'.join(distintos)
 
 
@@ -185,7 +189,7 @@ def test_los_grupos_de_latex_del_documento_estan_cerrados():
     escribe pegado a un resultado, actualiza_resultados.py lo toma por parte
     del resultado y lo borra: ha de ir tras una línea en blanco."""
     abierto = None
-    for numero, linea in enumerate(ORG.read_text(encoding='utf-8').split('\n'), 1):
+    for numero, linea in enumerate((ORG.read_text(encoding='utf-8') + '\n' + GUIA.read_text(encoding='utf-8')).split('\n'), 1):
         if not re.match(r'#\+LATEX:', linea, flags=re.IGNORECASE):
             continue
         saldo = linea.count('{') - linea.count('}')
