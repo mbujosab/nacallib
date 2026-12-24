@@ -674,7 +674,7 @@ dprint(v*w)
 =-2=
 
 *Quiero una combinación lineal de las columnas de una matriz.* Es el producto de la matriz por el
-vector de los coeficientes ({{{libro(target:EjLinealidadEnLaMatriz,matriz por vector)}}}):
+vector de los coeficientes ({{{libro(target:MatrizPorVector,matriz por vector)}}}):
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 A*v
@@ -845,7 +845,7 @@ dprint(C.traza())
 =2=
 
 *Quiero una submatriz.* Se seleccionan a la vez unas filas y unas columnas
-({{{libro(targ:SubmatrizPrincipal,submatriz principal)}}}):
+({{{libro(target:SubMatrices,submatrices)}}}):
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 (1,2)|A|(1,2)
@@ -889,7 +889,7 @@ Para operar con matrices cuyos elementos son bloques de los que solo se conoce e
 ** Lección 4. Transformaciones elementales y eliminación
 
 *Quiero escribir una transformación elemental.* Con ~T~ y, entre paréntesis, su abreviatura
-({{{libro(target:MatrizElementalTipoII,transformaciones elementales)}}}, {{{libro(target:MatrizIntercambio,intercambio)}}}; {{{doc(resumen-de-uso-de-t,Resumen de uso de la clase ~T~)}}}):
+({{{libro(target:TransformacionesElementales,transformaciones elementales)}}}, {{{libro(target:MatrizIntercambio,intercambio)}}}; {{{doc(resumen-de-uso-de-t,Resumen de uso de la clase ~T~)}}}):
 - ~T((8,2,3))~ suma 8 veces el vector 2 al vector 3 (Tipo I);
 - ~T((5,1))~ multiplica por 5 el vector 1 (Tipo II);
 - ~T({1,3})~ intercambia los vectores 1 y 3.
@@ -3199,6 +3199,192 @@ desarrollo está en el atributo ~tex~.
 
 *Quiero menos pasos en el desarrollo, o resaltar algo.* Véanse {{{doc(agrupacion-de-los-pasos,Cómo se reparten los pasos en las flechas: ~agrupaPasos~)}}} y
 {{{doc(ceros-y-resaltado,Matrices sin ceros y componentes resaltadas)}}}.
+
+* NAcAL en un documento \LaTeX{} (PythonTeX)
+:PROPERTIES:
+:CUSTOM_ID: nacal-en-un-documento-latex
+:END:
+
+Con el paquete PythonTeX, un documento \LaTeX{} ejecuta código de Python y escribe sus resultados.
+Así los datos de un ejercicio se escriben una sola vez y todo lo demás (el enunciado, los pasos, la
+solución) lo escribe NAcAL. En este apartado, cada recuadro es código que va en el documento y
+debajo aparece lo que queda escrito en la página.
+
+*Quiero usar NAcAL en un documento.* Los datos y los cálculos van en un entorno ~pycode~, que no
+escribe nada. Cada resultado se escribe donde haga falta con ~\py{...}~, dentro de una fórmula:
+
+#+BEGIN_SRC latex :eval no :exports code
+\begin{pycode}
+from nacal import *
+A = Matrix([[2, 2, 0], [1, 4, 9], [1, 3, 9]])
+K = A.K()
+\end{pycode}
+
+Una forma pre-escalonada de $\py{latex(A)}$ es $\py{latex(K)}$.
+#+END_SRC
+
+*Quiero saber cuándo se escribe* ~latex(...)~ *y cuándo no.* ~\py~ escribe un texto, que ha de ser
+código \LaTeX{}. La función ~latex~ lo da para cualquier objeto: ~\py{latex(A)}~. No hace falta (ni
+se debe poner) en lo que ya es código \LaTeX{}:
+- el atributo ~tex~ de las órdenes que calculan por eliminación y la función ~desarrollo~;
+- ~ecuaciones~, ~EcCartesianas~, ~EcParametricas~, ~EcDespejadas~ y el atributo ~ecuaciones~ de
+  ~Cartesianas~;
+- ~combinacion_tex~.
+
+*Quiero escribir los pasos de un cálculo.* Con el atributo ~tex~: ~\py{K.tex}~. El argumento que
+muestra los pasos en un Notebook (el ~1~ de ~A.K(1)~ o de ~SEL(A, b, 1)~, o ~rep=1~) no se pone en
+un ~pycode~: fuera de un Notebook no escribe nada. No hay que confundirlo con el ~1~ de
+~EAfin(Z, p, 1)~, de ~amplia(b, 1)~ o de ~apila(I(3), 1)~, que es otra cosa y sí hace falta.
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+A = Matrix([[2, 2, 0], [1, 4, 9], [1, 3, 9]])
+K = A.K()
+K.tex
+#+END_SRC
+
+#+LATEX: {\footnotesize
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(K.tex)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}2&2&0\\1&4&9\\1&3&9\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}2&0&0\\1&3&9\\1&2&9\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-3\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}2&0&0\\1&3&0\\1&2&3\\ \end{array} \right]$$
+
+#+LATEX: }
+
+*El desarrollo no cabe en el ancho de la página.* La función ~desarrollo~ lo reparte en líneas, con
+los pasos que se indiquen en cada una. No hay que partir a mano el código de ~tex~.
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+desarrollo(K, por_linea=1)
+#+END_SRC
+
+#+LATEX: {\footnotesize
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(desarrollo(K, por_linea=1))
+#+END_SRC
+
+#+RESULTS:
+$$\begin{aligned}{}&\left[ \begin{array}{ccc}2&2&0\\1&4&9\\1&3&9\\ \end{array} \right]\\[1ex]&\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}2&0&0\\1&3&9\\1&2&9\\ \end{array} \right]\\[1ex]&\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-3\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}2&0&0\\1&3&0\\1&2&3\\ \end{array} \right]\end{aligned}$$
+
+#+LATEX: }
+
+~desarrollo~ admite además texto antes y después (~antes~, ~despues~), mostrar solo algunos pasos
+(~pasos~, ~omitidos~, ~compacto~) y los argumentos ~ceros~ y ~resalta~ de más abajo. Para repartir
+de otro modo las transformaciones en las flechas está ~agrupaPasos~
+({{{doc(agrupacion-de-los-pasos,Cómo se reparten los pasos en las flechas: ~agrupaPasos~)}}}).
+
+*Quiero el desarrollo con el valor de un parámetro, o con la letra.* Con ~sust~ y ~repsust~
+(principio 7).
+
+*Quiero un vector escrito en una línea.* Con la representación horizontal, ~rpr='h'~, al crearlo o
+después, con el método ~repre~:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+p = Vector([2, 2, 5])
+latex(p.repre('h'))
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(latex(p.repre('h')))
+#+END_SRC
+
+#+RESULTS:
+$$\begin{pmatrix}2,& 2,& 5,\end{pmatrix}$$
+
+*Quiero escribir una transformación elemental, como en el libro.* Se crea con ~rpr='h'~:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+t = T([(-1, 1, 2), (-3, 2, 3)], rpr='h')
+latex(t)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(latex(t))
+#+END_SRC
+
+#+RESULTS:
+$$\underset{\left[\left(-1\right)\mathbf{1}+\mathbf{2} \right]}{\pmb{\tau}}\underset{\left[\left(-3\right)\mathbf{2}+\mathbf{3} \right]}{\pmb{\tau}}$$
+
+*Quiero elegir los nombres de las incógnitas, de los parámetros o del vector.* Las órdenes que
+escriben ecuaciones tienen argumentos para ello: ~incognitas~ en ~ecuaciones~, ~EcDespejadas~ y
+~EcCartesianas~; ~parametros~ y ~vector~ en ~EcParametricas~. En un subespacio o en un espacio
+afín, ~repre('x')~ fija la letra del vector para toda su representación.
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+B = Matrix([[1, 2, 0], [0, 1, 1]])
+b = Vector([3, 1])
+ecuaciones(B, b, incognitas='u v w')
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(ecuaciones(B, b, incognitas='u v w'))
+#+END_SRC
+
+#+RESULTS:
+$$\left\{\begin{alignedat}{3}u&{}+{}&2 v&&&=3\\&&v&{}+{}&w&=1\end{alignedat}\right.$$
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+SEL(B, b).eafin.EcParametricas(parametros='t', vector='x')
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(SEL(B, b).eafin.EcParametricas(parametros='t', vector='x'))
+#+END_SRC
+
+#+RESULTS:
+$$\left\{ \boldsymbol{x}\in\mathbb{R}^3\ \left|\ \text{existe}\ t\in\mathbb{R}\ \text{tal que}\ \boldsymbol{x}= \begin{pmatrix}1\\ 1\\ 0\end{pmatrix}+t\begin{pmatrix}2\\ -1\\ 1\end{pmatrix}\right. \right\}$$
+
+*Quiero escribir una combinación lineal, con sus signos.* ~combinacion_tex~ recibe los coeficientes
+y lo que multiplica cada uno (código \LaTeX{}); resuelve los signos y omite los coeficientes 1 y
+los sumandos nulos:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+nombres = [r'\boldsymbol{a}', r'\boldsymbol{b}', r'\boldsymbol{c}']
+combinacion_tex([3, -2, 1], nombres)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(combinacion_tex([3, -2, 1], nombres))
+#+END_SRC
+
+#+RESULTS:
+$$3 \boldsymbol{a} - 2 \boldsymbol{b} + \boldsymbol{c}$$
+
+*Quiero quitar los ceros de una matriz, o resaltar unas componentes.* Con los argumentos ~ceros~ y
+~resalta~ de ~latex~ ({{{doc(ceros-y-resaltado,Matrices sin ceros y componentes resaltadas)}}}). En ~resalta~ se da un color o una macro del documento y las
+posiciones; una fila entera es ~(i, None)~ y una columna, ~(None, j)~. Si es una macro, conviene
+guardarla en una variable del ~pycode~ (~azul = '\\HLa'~).
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+C = Matrix([[1, 0, 2], [0, 3, 0]])
+latex(C, ceros=False, resalta={'blue': [(2, 2)]})
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(latex(C, ceros=False, resalta={'blue': [(2, 2)]}))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}1&&2\\&{\color{blue}{3}}&\\ \end{array} \right]$$
+
+*Las fracciones salen demasiado grandes, o quiero otra presentación.* La función ~fracciones~ la
+cambia para todo lo que se escriba después: ~fracciones('pequeñas')~ las escribe en tamaño de texto
+también en las ecuaciones, y ~fracciones('inclinadas')~, con barra inclinada. Se vuelve a la
+presentación habitual con ~fracciones('separadas')~.
+
+*Quiero asegurarme de que el ejercicio dice lo que creo.* En el propio ~pycode~, con un ~assert~
+que haga la pregunta al objeto (principio 5): ~assert v in S~, ~assert A*x == b~,
+~assert S1 == S2~. Si al cambiar un dato deja de ser cierto, el documento no se compila.
+
+*Avisos de \LaTeX{}.*
+- Dentro del argumento de ~\py~ no puede haber un signo ~%~: \LaTeX{} lo toma por un comentario.
+  Lo que lo necesite se calcula en el ~pycode~ y se guarda en una variable.
+- Si ~\py~ va dentro de un argumento opcional, ha de ir entre llaves: ~\R[{\py{n}}]~.
+- Las matrices que escribe NAcAL son algo más anchas que las de ~bmatrix~: una fórmula que cabía
+  en la línea puede dejar de caber.
+- Los tamaños se piden a los objetos (~A.n~, ~A.m~, ~A.rango()~) en lugar de escribirlos: así
+  siguen valiendo si se cambia la matriz.
 
 
 # Emacs solo lee este bloque si está en los últimos 3000 caracteres del fichero
