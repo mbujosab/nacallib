@@ -2372,8 +2372,28 @@ $$\left[ \begin{array}{cccc}1&2&0&1\\0&1&1&0\\1&2&0&1\\ \end{array} \right]$$
 espacio nulo ~SubEspacio(B)~ (lección 9); el espacio fila y el espacio nulo por la izquierda son
 los de la transpuesta: =SubEspacio((~B).sis())= y =SubEspacio(~B)=
 ({{{libro(target:CuatroSubespacios,los cuatro subespacios)}}}, {{{libro(target:BasesEspacioFilaYNuloIzquierda,sus bases)}}}). También se pueden escribir ~B.span()~,
-~B.espacio_nulo()~, =(~B).span()= y =(~B).espacio_nulo()=. La base del espacio fila está formada
-por filas de la matriz:
+~B.espacio_nulo()~, =(~B).span()= y =(~B).espacio_nulo()=.
+
+No hace falta otra eliminación con la transpuesta: las bases de los cuatro salen de la
+eliminación por columnas de ~B~. Las del espacio columna y el espacio nulo se vieron en la
+lección 9. Para las otras dos se miran las filas de la forma escalonada reducida:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Rb = B.R(1)
+#+END_SRC
+
+#+LATEX: {\footnotesize
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(Rb.tex)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cccc}1&2&0&1\\0&1&1&0\\1&2&0&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-2\right)\mathbf{1}+\mathbf{2} \right]\\\left[\left(-1\right)\mathbf{1}+\mathbf{4} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cccc}1&0&0&0\\0&1&1&0\\1&0&0&0\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cccc}1&0&0&0\\0&1&0&0\\1&0&0&0\\ \end{array} \right]$$
+
+#+LATEX: }
+
+Las filas que contienen un pivote son la primera y la segunda. Las filas de ~B~ en esas
+posiciones forman una base del espacio fila:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 SubEspacio((~B).sis()).base
@@ -2385,6 +2405,11 @@ dmath(SubEspacio((~B).sis()).base)
 
 #+RESULTS:
 $$\left[ \begin{array}{cc}\begin{pmatrix}1\\ 2\\ 0\\ 1\end{pmatrix};& \begin{pmatrix}0\\ 1\\ 1\\ 0\end{pmatrix};\end{array} \right]$$
+
+La tercera fila de la forma reducida no tiene pivote y es igual a la primera; es decir, menos la
+primera más la tercera da la fila nula. Los coeficientes de esa combinación, $(-1,0,1,)$, forman
+un vector del espacio nulo por la izquierda. Hay uno por cada fila sin pivote, y juntos son una
+base:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 SubEspacio(~B).base
@@ -2401,8 +2426,39 @@ $$\left[ \begin{array}{c}\begin{pmatrix}-1\\ 0\\ 1\end{pmatrix};\end{array} \rig
 ({{{libro(target:SumaDeSubespacios,suma)}}}, {{{libro(target:BaseDeLaInterseccion,intersección)}}}, {{{libro(targ:EspaciosSuplementarios,espacios suplementarios)}}}; {{{doc(clase-interseccion,Intersección de dos subespacios. La clase ~Interseccion~)}}}).
 
 #+BEGIN_SRC jupyter-python :exports code :results none
-S1 = SubEspacio(Sistema([Vector([1, 0, 0]), Vector([0, 1, 0])]))
-S2 = SubEspacio(Sistema([Vector([0, 1, 0]), Vector([0, 0, 1])]))
+Z1 = Sistema([Vector([1, 0, 0]), Vector([0, 1, 0])])
+Z2 = Sistema([Vector([0, 1, 0]), Vector([0, 0, 1])])
+S1 = SubEspacio(Z1)
+S2 = SubEspacio(Z2)
+#+END_SRC
+
+Un vector está en la intersección si es combinación lineal de los vectores de ~Z1~ y también de
+los de ~Z2~. El libro lo busca resolviendo el sistema homogéneo cuya matriz tiene por columnas los
+vectores de los dos sistemas, uno a continuación del otro. La clase ~Interseccion~ hace esa
+eliminación:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+In = Interseccion(Z1, Z2, 1)
+#+END_SRC
+
+#+LATEX: {\footnotesize
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(In.tex)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cc|cc}1&0&0&0\\0&1&1&0\\0&0&0&1\\ \hline 1&0&0&0\\0&1&0&0\\ \hline 0&0&1&0\\0&0&0&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cc|cc}1&0&0&0\\0&1&0&0\\0&0&0&1\\ \hline 1&0&0&0\\0&1&-1&0\\ \hline 0&0&1&0\\0&0&0&1\\ \end{array} \right]$$
+
+#+LATEX: }
+
+Se anula la tercera columna, y bajo ella queda la solución especial $(0,-1,1,0,)$. Sus dos
+primeras componentes son los coeficientes de los vectores de ~Z1~ y las dos últimas, los de los
+vectores de ~Z2~: menos el segundo vector de ~Z1~ más el primero de ~Z2~ da el vector nulo. Por
+tanto, menos el segundo vector de ~Z1~ es combinación de los de ~Z1~ y también de los de ~Z2~:
+está en la intersección. Con cada solución especial se obtiene así un vector, y juntos generan
+la intersección:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
 (S1 & S2).base
 #+END_SRC
 
@@ -2412,6 +2468,9 @@ dmath((S1 & S2).base)
 
 #+RESULTS:
 $$\left[ \begin{array}{c}\begin{pmatrix}0\\ -1\\ 0\end{pmatrix};\end{array} \right]$$
+
+La suma es el subespacio que generan los vectores de los dos sistemas juntos. Su dimensión es
+la suma de las dimensiones menos la dimensión de la intersección; aquí, $2+2-1$:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 (S1 + S2).dim
@@ -2590,7 +2649,8 @@ dmath(fracc(u1*u2, u1.norma()*u2.norma()))
 #+RESULTS:
 $$\frac{4 \sqrt{5}}{15}$$
 
-*Quiero el complemento ortogonal de un subespacio.* Con la tilde delante: =~S= ({{{libro(target:ComplementoOrtogonal,complemento ortogonal)}}}). Con el subespacio generado por el sistema ~Z~ de
+*Quiero el complemento ortogonal de un subespacio.* Es el conjunto de los vectores perpendiculares
+a todos los del subespacio, y se escribe con la tilde delante: =~S= ({{{libro(target:ComplementoOrtogonal,complemento ortogonal)}}}). Con el subespacio generado por el sistema ~Z~ de
 la lección 6:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
@@ -2605,6 +2665,10 @@ dmath(S)
 
 #+RESULTS:
 $$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \text{existe}\ \boldsymbol{p}\in\mathbb{R}^2\ \text{tal que}\ \boldsymbol{v}= \left[ \begin{array}{cc}1&1\\0&1\\1&0\\ \end{array} \right]\boldsymbol{p}\right. \right\}\; = \;\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \left[ \begin{array}{ccc}-1&1&1\\ \end{array} \right]\boldsymbol{v}=\begin{pmatrix}0,\end{pmatrix}\right.\right\}$$
+
+La segunda descripción dice que los vectores de ~S~ son los que, multiplicados por la matriz de
+las ecuaciones cartesianas (~S.cart~), dan cero; es decir, los perpendiculares a las filas de esa
+matriz. Por eso las filas de ~S.cart~ generan el complemento ortogonal:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 (~S).base
