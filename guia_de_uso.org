@@ -1000,8 +1000,8 @@ dprint(G*E == Matrix(G) & T((1,1,2)))
 #+RESULTS:
 =True=
 
-*Quiero la transformación espejo de una transformación elemental.* Con el método ~espejo()~ (en
-el libro, la sección «Transformación elemental /espejo/ de otra transformación» de la lección 4).
+*Quiero la transformación espejo de una transformación elemental.* Con el método ~espejo()~
+({{{libro(target:TransformacionesEspejo,transformación espejo de otra transformación)}}}).
 Sumar a la fila 2 el doble de la fila 1 da la misma matriz elemental que
 sumar a la columna 1 el doble de la columna 2:
 
