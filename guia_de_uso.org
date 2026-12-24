@@ -176,11 +176,11 @@ displaymath(Cr.ecuaciones)
 $$\left\{\begin{aligned}y&=0\\- 3 x + z&=0\end{aligned}\right.$$
 
 *Principio 3: los pasos se guardan, y su escritura también.* Un desarrollo que no cabe en una
-línea. El rodeo parte a mano el código \LaTeX{}:
+línea (aquí, el de una forma escalonada reducida, ~Fr~). El rodeo parte a mano el código \LaTeX{}:
 
 /Rodeo:/
 #+BEGIN_SRC python :eval no :exports code
-cadena = F.tex.split(r'\xrightarrow')
+cadena = Fr.tex.split(r'\xrightarrow')
 linea1 = r'\xrightarrow'.join(cadena[:2])
 linea2 = r'\xrightarrow' + r'\xrightarrow'.join(cadena[2:])
 #+END_SRC
@@ -188,9 +188,20 @@ linea2 = r'\xrightarrow' + r'\xrightarrow'.join(cadena[2:])
 Basta pedir que se reparta, con dos matrices en cada línea:
 
 /Lo natural:/
-#+BEGIN_SRC python :eval no :exports code
-desarrollo(F, por_linea=2)
+#+BEGIN_SRC jupyter-python :exports code :results none
+Fr = Matrix([[1, 2, 3], [2, 4, 7], [1, 3, 5]]).R()
+Math(desarrollo(Fr, por_linea=2))
 #+END_SRC
+
+#+LATEX: {\footnotesize
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(desarrollo(Fr, por_linea=2))
+#+END_SRC
+
+#+RESULTS:
+$$\begin{aligned}{}&\left[ \begin{array}{ccc}1&2&3\\2&4&7\\1&3&5\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-2\right)\mathbf{1}+\mathbf{2} \right]\\\left[\left(-3\right)\mathbf{1}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}1&0&0\\2&0&1\\1&1&2\\ \end{array} \right]\\[1ex]&\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{2}+\mathbf{1} \right]\\\left[\left(-2\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}1&0&0\\2&0&1\\0&1&0\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-2\right)\mathbf{3}+\mathbf{1} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}1&0&0\\0&0&1\\0&1&0\\ \end{array} \right]\\[1ex]&\xrightarrow{\underset{\begin{subarray}{c} \left[\mathbf{2}\rightleftharpoons\mathbf{3}\right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}1&0&0\\0&1&0\\0&0&1\\ \end{array} \right]\end{aligned}$$
+
+#+LATEX: }
 
 *Principio 4: se piden vectores y subespacios, no posiciones.* Una base del subespacio que generan
 cuatro vectores. El rodeo elimina, busca qué columnas no son nulas y vuelve con esas posiciones a
@@ -302,7 +313,8 @@ $$\left[ \begin{array}{ccc}1&-2&-2\\0&1&1\\0&0&1\\ \end{array} \right]$$
 
 *Principio 7: el valor de un parámetro se da en la propia orden.* El sistema de lado derecho
 $(a,b,c,)$ solo tiene solución si $b=a$; se pide la solución en ese caso. El rodeo escribe otro
-sistema, con el lado derecho cambiado a mano; lo natural es decírselo a la orden:
+sistema, con el lado derecho cambiado a mano (si después se cambia el dato, hay que acordarse
+de cambiarlo en los dos sitios); lo natural es decírselo a la orden:
 
 /Rodeo:/
 #+BEGIN_SRC python :eval no :exports code
@@ -2093,6 +2105,9 @@ $$\begin{aligned}{}&\left[ \begin{array}{ccc|c|c}1&1&1&-1&0\\1&2&2&0&-1\\1&2&3&0
 
 #+LATEX: }
 
+(En un Notebook el desarrollo se ve en una sola línea; aquí se ha repartido en varias para que
+quepa en la página.)
+
 
 Ahora ~solP~ es una matriz: cada una de sus columnas es una solución del sistema que tiene por
 lado derecho la columna correspondiente de ~D2~.
@@ -3378,6 +3393,9 @@ displaymath(desarrollo(Ds, por_linea=3))
 $$\begin{aligned}{}&\left[ \begin{array}{cc}2&4\\1&5\\ \hline 1&0\\0&1\\ \end{array} \right]\xrightarrow[\boxed{6\mathbf{I}}]{(-)}\left[ \begin{array}{cc}-4&4\\1&-1\\ \hline 1&0\\0&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(1\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cc}-4&0\\1&0\\ \hline 1&1\\0&1\\ \end{array} \right]\\[1ex]&\xrightarrow[\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{2}+\mathbf{1} \right]\end{subarray}}{\pmb{\tau}}]{}\left[ \begin{array}{cc}-5&0\\1&0\\ \hline 1&1\\0&1\\ \end{array} \right]\xrightarrow[\boxed{6\mathbf{I}}]{(+)}\left[ \begin{array}{cc}1&0\\1&6\\ \hline 1&1\\0&1\\ \end{array} \right]\xrightarrow[\boxed{1\mathbf{I}}]{(-)}\left[ \begin{array}{cc}0&0\\1&5\\ \hline 1&1\\0&1\\ \end{array} \right]\\[1ex]&\xrightarrow{\underset{\begin{subarray}{c} \left[\left(- \frac{1}{5}\right)\mathbf{2}+\mathbf{1} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cc}0&0\\[0.6ex]0&5\\[0.6ex] \hline \frac{4}{5}&1\\[0.6ex]- \frac{1}{5}&1\\ \end{array} \right]\xrightarrow[\underset{\begin{subarray}{c} \left[\left(\frac{1}{5}\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}]{}\left[ \begin{array}{cc}0&0\\[0.6ex]0&5\\[0.6ex] \hline \frac{4}{5}&1\\[0.6ex]- \frac{1}{5}&1\\ \end{array} \right]\xrightarrow[\boxed{1\mathbf{I}}]{(+)}\left[ \begin{array}{cc}1&0\\[0.6ex]0&6\\[0.6ex] \hline \frac{4}{5}&1\\[0.6ex]- \frac{1}{5}&1\\ \end{array} \right]\end{aligned}$$
 
 #+LATEX: }
+
+(En un Notebook el desarrollo se ve en una sola línea; aquí se ha repartido en varias para que
+quepa en la página.)
 
 Para cada autovalor $\lambda$ se hace lo mismo: se resta $\lambda\Mat{I}$ (la flecha con el signo
 $-$), se aplica una transformación a las columnas y después su inversa a las filas (las flechas
