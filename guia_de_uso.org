@@ -812,6 +812,25 @@ dmath(C**-1)
 #+RESULTS:
 $$\left[ \begin{array}{cc}1&-2\\0&1\\ \end{array} \right]$$
 
+*Quiero evaluar un polinomio en una matriz.* Se escribe tal cual, con las potencias, los productos
+por números y la identidad en el lugar del término independiente. Por ejemplo,
+$\Mat{A}^2-3\Mat{A}+2\Mat{I}$:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Mp = Matrix([[1, 2], [0, 3]])
+Mp**2 - 3*Mp + 2*I(2)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(Mp**2 - 3*Mp + 2*I(2))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cc}0&2\\0&2\\ \end{array} \right]$$
+
+(Para escribir la expresión $\Mat{A}^2-3\Mat{A}+2\Mat{I}$ en un documento, véase ~combinacion_tex~
+en el [[#nacal-en-un-documento-latex][apartado de PythonTeX]].)
+
 *Quiero saber si una matriz es simétrica, triangular o diagonal, o su traza.* Con los métodos
 ~es_simetrica()~, ~es_triangularSup()~, ~es_triangularInf()~, ~es_triangular()~, ~es_diagonal()~
 y ~traza()~. Un método se escribe tras el objeto y un punto, y lleva paréntesis aunque no tenga
@@ -980,6 +999,37 @@ dprint(G*E == Matrix(G) & T((1,1,2)))
 
 #+RESULTS:
 =True=
+
+*Quiero la transformación espejo de una transformación elemental.* Con el método ~espejo()~ (en
+el libro, la sección «Transformación elemental /espejo/ de otra transformación» de la lección 4).
+Sumar a la fila 2 el doble de la fila 1 da la misma matriz elemental que
+sumar a la columna 1 el doble de la columna 2:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+tf = T((2, 1, 2))
+tf.espejo()
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(tf.espejo())
+#+END_SRC
+
+#+RESULTS:
+$$\underset{\begin{subarray}{c} \left[\left(2\right)\mathbf{2}+\mathbf{1} \right]\end{subarray}}{\pmb{\tau}}$$
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+tf & I(3) == I(3) & tf.espejo()
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(tf & I(3) == I(3) & tf.espejo())
+#+END_SRC
+
+#+RESULTS:
+=True=
+
+Así, aplicar ~tf~ a las filas de una matriz es multiplicarla por la izquierda por esa matriz
+elemental, y aplicar ~tf.espejo()~ a sus columnas es multiplicarla por la derecha por la misma.
 
 *Quiero una forma pre-escalonada, escalonada o escalonada reducida.* ~G.K()~, ~G.L()~ y ~G.R()~
 (por columnas, como en el libro); ~G.U()~ y ~G.UR()~ son las formas escalonada y escalonada
@@ -2821,6 +2871,104 @@ displaymath(R.EcDespejadas(libres=(1,)))
 #+RESULTS:
 $$\left\{\begin{alignedat}{3}v_{2}&={}&- 2&{}+{}&\frac{7}{2} v_{1}\\v_{3}&={}&10&{}-{}&10 v_{1}\end{alignedat}\right.$$
 
+Con ~incognitas~ se eligen los nombres de las variables, y con ~con_libres=True~ se escribe también
+la ecuación de cada variable libre. Así se obtienen las ecuaciones paramétricas componente a
+componente:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Math(R.EcDespejadas(libres=(1,), incognitas='x y z', con_libres=True))
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(R.EcDespejadas(libres=(1,), incognitas='x y z', con_libres=True))
+#+END_SRC
+
+#+RESULTS:
+$$\left\{\begin{alignedat}{3}x&={}&&&x\\y&={}&- 2&{}+{}&\frac{7}{2} x\\z&={}&10&{}-{}&10 x\end{alignedat}\right.$$
+
+~EcDespejadas~ escribe las ecuaciones. Si lo que se quiere es el conjunto de soluciones, para
+seguir trabajando con él, el método ~en_funcion_de~ devuelve el mismo espacio afín con la
+solución particular y los generadores que corresponden a las variables elegidas (el libro lo
+explica en {{{libro(target:DespejandoVariables,despejando variables)}}}).
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+El = R.en_funcion_de((1,))
+El
+#+END_SRC
+
+#+LATEX: {\footnotesize
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(El)
+#+END_SRC
+
+#+RESULTS:
+$$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \text{existe}\ \boldsymbol{p}\in\mathbb{R}^1\ \text{tal que}\ \boldsymbol{v}= \begin{pmatrix}0\\ -2\\ 10\end{pmatrix}+\left[ \begin{array}{c}1\\[0.6ex]\frac{7}{2}\\[0.6ex]-10\\ \end{array} \right]\boldsymbol{p}\right. \right\}\; = \;\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \left[ \begin{array}{ccc}-7&2&0\\10&0&1\\ \end{array} \right]\boldsymbol{v}=\begin{pmatrix}-4\\ 10\end{pmatrix}\right.\right\}$$
+
+#+LATEX: }
+
+El resultado guarda en ~tex~ el desarrollo: las transformaciones de las columnas que llevan de los
+generadores y la solución particular de ~R~ a los nuevos.
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Math(El.tex)
+#+END_SRC
+
+#+LATEX: {\footnotesize
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(El.tex)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{c|c}-2&1\\[0.6ex]-7&\frac{3}{2}\\[0.6ex]20&0\\[0.6ex] \hline 0&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(- \frac{1}{2}\right)\mathbf{1}\right]\\\left[\left(-1\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{c|c}1&0\\[0.6ex]\frac{7}{2}&-2\\[0.6ex]-10&10\\[0.6ex] \hline 0&1\\ \end{array} \right]$$
+
+#+LATEX: }
+
+No siempre se puede elegir cualquier variable. En el sistema siguiente la suma de la tercera y la
+cuarta es 2, así que no pueden ser libres las dos:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Ql = Matrix([[1, 1, 1, 0], [0, 0, 1, 1]])
+dl = Vector([1, 2])
+Rl = SEL(Ql, dl)
+Math(ecuaciones(Ql, dl))
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(ecuaciones(Ql, dl))
+#+END_SRC
+
+#+RESULTS:
+$$\left\{\begin{alignedat}{4}x&{}+{}&y&{}+{}&z&&&=1\\&&&&z&{}+{}&w&=2\end{alignedat}\right.$$
+
+Al pedirlo, ~Rl.en_funcion_de((3, 4))~ y ~Rl.EcDespejadas(libres=(3, 4))~ se detienen con un
+error que lo dice («al eliminar queda una columna con ceros en todas esas filas»). Sí se puede
+con la primera y la tercera:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Math(Rl.EcDespejadas(libres=(1, 3), incognitas='x y z w'))
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(Rl.EcDespejadas(libres=(1, 3), incognitas='x y z w'))
+#+END_SRC
+
+#+RESULTS:
+$$\left\{\begin{alignedat}{4}y&={}&1&{}-{}&x&{}-{}&z\\w&={}&2&&&{}-{}&z\end{alignedat}\right.$$
+
+*Quiero el conjunto de soluciones escrito con la ecuación que se resuelve.* Con el método
+~EcCombinacion~ de ~SEL~ (con ~vector~ se elige la letra):
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Math(R.EcCombinacion(vector='x'))
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(R.EcCombinacion(vector='x'))
+#+END_SRC
+
+#+RESULTS:
+$$\left\{ \boldsymbol{x}\in\mathbb{R}^3\ \left|\ \left[ \begin{array}{ccc}7&-2&0\\6&4&2\\ \end{array} \right]\boldsymbol{x}=\begin{pmatrix}4\\ 12\end{pmatrix}\right.\right\}$$
+
 ** Lección 13. Proyecciones sobre subespacios
 
 NAcAL no tiene una orden para proyectar: se escribe lo que dice la {{{libro(target:EcuacionesNormales,lección 13 del libro)}}}.
@@ -3514,9 +3662,61 @@ $$\begin{aligned}{}&\left[ \begin{array}{ccc}2&2&0\\1&4&9\\1&3&9\\ \end{array} \
 
 #+LATEX: }
 
-~desarrollo~ admite además texto antes y después (~antes~, ~despues~), mostrar solo algunos pasos
-(~pasos~, ~omitidos~, ~compacto~) y los argumentos ~ceros~ y ~resalta~ de más abajo. Para repartir
-de otro modo las transformaciones en las flechas está ~agrupaPasos~
+*Quiero añadir algo antes o después del desarrollo, o mostrar solo algunos pasos.* También con
+~desarrollo~. Los argumentos ~antes~ y ~despues~ reciben código \LaTeX{} que se escribe en la misma
+fórmula, y ~compacto=True~ estrecha las columnas de las matrices:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+desarrollo(K, antes=r'\Mat{A}=', despues=r'=\Mat{K}', compacto=True)
+#+END_SRC
+
+#+LATEX: {\footnotesize
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(desarrollo(K, antes=r'\Mat{A}=', despues=r'=\Mat{K}', compacto=True))
+#+END_SRC
+
+#+RESULTS:
+$${\setlength{\arraycolsep}{2pt}\Mat{A}=\left[ \begin{array}{ccc}2&2&0\\1&4&9\\1&3&9\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}2&0&0\\1&3&9\\1&2&9\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-3\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}2&0&0\\1&3&0\\1&2&3\\ \end{array} \right]=\Mat{K}}$$
+
+#+LATEX: }
+
+Con ~pasos~ se da la lista de los pasos intermedios que se muestran (numerados desde 1; los
+negativos cuentan desde el final); la matriz inicial y la final se muestran siempre. Los pasos
+omitidos se resumen en una flecha con todas sus transformaciones. Con la lista vacía quedan solo
+el principio y el final:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+desarrollo(K, pasos=[])
+#+END_SRC
+
+#+LATEX: {\footnotesize
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(desarrollo(K, pasos=[]))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}2&2&0\\1&4&9\\1&3&9\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}\underset{\begin{subarray}{c} \left[\left(-3\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}2&0&0\\1&3&0\\1&2&3\\ \end{array} \right]$$
+
+#+LATEX: }
+
+Con ~omitidos='puntos'~ la flecha lleva unos puntos suspensivos en lugar de las transformaciones:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+desarrollo(K, pasos=[], omitidos='puntos')
+#+END_SRC
+
+#+LATEX: {\footnotesize
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(desarrollo(K, pasos=[], omitidos='puntos'))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}2&2&0\\1&4&9\\1&3&9\\ \end{array} \right]\xrightarrow{\ \cdots\ }\left[ \begin{array}{ccc}2&0&0\\1&3&0\\1&2&3\\ \end{array} \right]$$
+
+#+LATEX: }
+
+~desarrollo~ admite además los argumentos ~ceros~ y ~resalta~ de más abajo. Para repartir de otro
+modo las transformaciones en las flechas está ~agrupaPasos~
 ({{{doc(agrupacion-de-los-pasos,Cómo se reparten los pasos en las flechas: ~agrupaPasos~)}}}).
 
 *Quiero el desarrollo con el valor de un parámetro, o con la letra.* Con ~sust~ y ~repsust~
@@ -3551,9 +3751,27 @@ displaymath(latex(t))
 #+RESULTS:
 $$\underset{\left[\left(-1\right)\mathbf{1}+\mathbf{2} \right]}{\pmb{\tau}}\underset{\left[\left(-3\right)\mathbf{2}+\mathbf{3} \right]}{\pmb{\tau}}$$
 
+*Quiero escribir el producto de las matrices elementales de una eliminación.* La secuencia de
+transformaciones está en ~K.TrC~ (lección 4), y cada una, aplicada a la identidad, da su matriz
+elemental. Se escribe una detrás de otra:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+''.join(latex(I(3) & t) for t in K.TrC)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(''.join(latex(I(3) & t) for t in K.TrC))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}1&-1&0\\0&1&0\\0&0&1\\ \end{array} \right]\left[ \begin{array}{ccc}1&0&0\\0&1&-3\\0&0&1\\ \end{array} \right]$$
+
+Si basta con la secuencia de transformaciones, ~latex(T(K.TrC, rpr='h'))~.
+
 *Quiero elegir los nombres de las incógnitas, de los parámetros o del vector.* Las órdenes que
 escriben ecuaciones tienen argumentos para ello: ~incognitas~ en ~ecuaciones~ y ~EcDespejadas~ (y en ~EcCartesianas~ si se añade
-~desarrolladas=True~); ~parametros~ y ~vector~ en ~EcParametricas~. En un subespacio o en un
+~desarrolladas=True~); ~parametros~ y ~vector~ en ~EcParametricas~ (y ~vector_parametros~, para la
+letra del vector de parámetros cuando no se indica ~parametros~). En un subespacio o en un
 espacio afín, ~E.repre('x')~ devuelve el mismo conjunto con la letra $\boldsymbol{x}$ en su
 representación y en sus ~EcParametricas~ y ~EcCartesianas~.
 
@@ -3596,6 +3814,19 @@ displaymath(combinacion_tex([3, -2, 1], nombres))
 
 #+RESULTS:
 $$3 \boldsymbol{a} - 2 \boldsymbol{b} + \boldsymbol{c}$$
+
+Sirve igual para un polinomio en una matriz (el cálculo, en la lección 3):
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+combinacion_tex([1, -3, 2], [r'\Mat{A}^2', r'\Mat{A}', r'\Mat{I}'])
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(combinacion_tex([1, -3, 2], [r'\Mat{A}^2', r'\Mat{A}', r'\Mat{I}']))
+#+END_SRC
+
+#+RESULTS:
+$$\Mat{A}^2 - 3 \Mat{A} + 2 \Mat{I}$$
 
 *Quiero quitar los ceros de una matriz, o resaltar unas componentes.* Con los argumentos ~ceros~ y
 ~resalta~ de ~latex~ ({{{doc(ceros-y-resaltado,Matrices sin ceros y componentes resaltadas)}}}). En ~resalta~ se da un color o una macro del documento y las
