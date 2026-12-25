@@ -230,6 +230,7 @@ TEXTOS_DE_SALIDA = {
             'bloque_no_valido': 'invertibles espera expresiones con símbolos que no conmutan (bloques), o None para olvidar los declarados',
             'sistema_izquierda_no_uniforme': 'Los elementos del sistema de la izquierda deben ser del mismo tipo y de la misma longitud',
             'concatena_irregular': 'Las matrices tienen distinto número de filas ({} y {}): el resultado no es una Matrix, sino un Sistema de columnas de distinta longitud',
+            'amplia_irregular': 'Algún elemento añadido a la Matrix no es un Vector de {} componentes (para poner una matriz a la derecha de otra se usa concatena)',
             'apila_no_blockm': 'Solo se pueden apilar matrices (BlockM) y se ha indicado un objeto de tipo {}',
             'apila_distinto_n': 'No se pueden apilar: tienen distinto número de columnas ({} y {})',
             'determinante_por_bloques': 'No se calcula el determinante de una matriz por bloques (con símbolos que no conmutan): el producto de los pivotes no es su determinante',
@@ -310,6 +311,7 @@ TEXTOS_DE_SALIDA = {
             'bloque_no_valido': 'invertibles expects expressions with non-commutative symbols (blocks), or None to forget the declared ones',
             'sistema_izquierda_no_uniforme': 'The elements of the system on the left must be of the same type and the same length',
             'concatena_irregular': 'The matrices have different numbers of rows ({} and {}): the result is not a Matrix but a Sistema of columns of different lengths',
+            'amplia_irregular': 'Some element added to the Matrix is not a Vector with {} components (to put a matrix to the right of another one, use concatena)',
             'apila_no_blockm': 'Only matrices (BlockM) can be stacked, and an object of type {} was given',
             'apila_distinto_n': 'They cannot be stacked: they have different numbers of columns ({} and {})',
             'determinante_por_bloques': 'The determinant of a block matrix (with non-commutative symbols) is not computed: the product of the pivots is not its determinant',
@@ -467,6 +469,34 @@ def error_de_indice(sistema, indice, filas=False):
     quien = texto_de_salida(quien)
     return texto_de_salida('indice_inexistente').format(
         quien[0].upper() + quien[1:], cuantos(numero, que), texto_de_salida(cual), indice)
+
+def comprueba_indices_de_la_transformacion(sistema, abrv, filas=False):
+    """Lanza un IndexError si la transformación elemental indica un elemento que no existe
+
+    abrv es la abreviatura de una transformación: {i,j}, (a,j) o (a,i,j).
+    Los índices son números de elementos del sistema (de columnas, en
+    una matriz) o, si filas es True, de filas.
+    """
+    if isinstance(abrv, set):
+        indices = sorted(abrv)
+    elif isinstance(abrv, tuple) and len(abrv) in (2, 3):
+        indices = abrv[1:]
+    else:
+        return
+    numero = sistema.m if filas else len(sistema)
+    for indice in indices:
+        if not 1 <= indice <= numero:
+            raise IndexError(error_de_indice(sistema, indice, filas))
+
+def transformaciones_hasta(operaciones, n):
+    """T con las transformaciones de operaciones que solo actúan sobre los n primeros elementos
+
+    Sirve para aplicar a una matriz las transformaciones de la
+    eliminación de esa matriz ampliada con más columnas: las que
+    modifican las columnas añadidas se dejan fuera.
+    """
+    indices = lambda abrv: abrv if isinstance(abrv, set) else abrv[1:]
+    return T([abrv for abrv in T(operaciones).abreviaturas if all(i <= n for i in indices(abrv))])
 
 def error_de_dato_del_selector(dato, izquierda=False):
     """Mensaje de error del selector cuando el dato no es un índice
@@ -1486,7 +1516,9 @@ class Sistema:
         columna; con una lista de vectores, cada uno es una columna más. No
         modifica el sistema. Para poner una Matrix a la derecha de otra se
         usa concatena (A.amplia(B) añadiría la matriz B entera como un
-        único elemento, y el resultado no sería una Matrix).
+        único elemento). Si se amplía una Matrix con algo que no es un
+        Vector con tantas componentes como filas tiene la matriz, se
+        obtiene un aviso que lo dice.
     
         Parámetros:
             args: el elemento que se añade, o una lista de elementos
@@ -1504,7 +1536,10 @@ class Sistema:
         Sistema([1; 2; 3;])
         """
         A = self.fullcopy()
-        return A.concatena(Sistema(CreaLista(args)), marcas)
+        nuevos = CreaLista(args)
+        if isinstance(self, Matrix) and self and not all(isinstance(e, Vector) and len(e) == self.m for e in nuevos):
+            warnings.warn(texto_de_salida('amplia_irregular').format(self.m), stacklevel=2)
+        return A.concatena(Sistema(nuevos), marcas)
     
     def vec(self):
         """BlockV con todos los elementos del Sistema, y de los Sistemas que contenga, en orden: Sistema([1, Vector([2,3])]).vec() da (1, 2, 3)"""
@@ -1590,6 +1625,46 @@ class Sistema:
     def no_es_nulo(self, sust=[]):
         """Indica si es cierto que el Sistema no es nulo"""
         return not self.es_nulo(sust)
+    
+    def indices_nulos(self, sust=[]):
+        """Lista de los índices de los elementos nulos del Sistema
+    
+        En una Matrix son los índices de las columnas nulas; en un Vector,
+        los de las componentes nulas. Con el selector se obtienen esos
+        elementos: K|K.indices_nulos() es la matriz de las columnas nulas de
+        K (si hay alguna).
+    
+        Parámetros:
+            sust (list): reglas de sustitución de variables simbólicas
+    
+        Ejemplos:
+        >>> K = Matrix([[1,0,0],[2,0,3]])
+        >>> K.indices_nulos(), K.indices_no_nulos()
+        ([2], [1, 3])
+        >>> K|K.indices_no_nulos()
+        Matrix([Vector([1, 2]), Vector([0, 3])])
+        >>> Vector([0,5,0]).indices_nulos()
+        [1, 3]
+        """
+        return [j for j, elemento in enumerate(self.subs(sust), 1) if Sistema([elemento]).es_nulo()]
+    
+    def indices_no_nulos(self, sust=[]):
+        """Lista de los índices de los elementos no nulos del Sistema
+    
+        En una Matrix son los índices de las columnas no nulas (en una forma
+        pre-escalonada, las columnas con pivote); en un Vector, los de las
+        componentes no nulas. Con el selector se obtienen esos elementos:
+        K|K.indices_no_nulos() es la matriz de las columnas no nulas de K.
+    
+        Parámetros:
+            sust (list): reglas de sustitución de variables simbólicas
+    
+        Ejemplos:
+        >>> Matrix([[1,0,0],[2,0,3]]).indices_no_nulos()
+        [1, 3]
+        """
+        nulos = self.indices_nulos(sust)
+        return [j for j in range(1, len(self)+1) if j not in nulos]
     
     
     def es_arreglo_rectangular(self):
@@ -1739,7 +1814,7 @@ class Sistema:
         if self: Rn = self.n
         K = self.elim(0, False, sust)
         E = I(self.n) & T(K.pasos[1])
-        lista = [v for j,v in enumerate(E,1) if (K|j).es_nulo()]
+        lista = [E|j for j in K.indices_nulos()]
         return SubEspacio(Sistema(lista)) if lista else SubEspacio(Sistema([]), Rn=Rn)
     
     
@@ -2022,6 +2097,7 @@ class Sistema:
             return elemento*numero
     
         def transformacionDelSistema(abrv):
+            comprueba_indices_de_la_transformacion(self, abrv)
             if isinstance(abrv,set):
                 self.lista = [ (self|max(abrv)) if k==min(abrv) else \
                                (self|min(abrv)) if k==max(abrv) else \
@@ -3037,6 +3113,7 @@ class BlockM(Sistema):
             raise ValueError(texto_de_salida('falta_la_T').format(operaciones))
         for item in reversed(operaciones.abreviaturas):
             if isinstance(item, (set, tuple) ):
+                comprueba_indices_de_la_transformacion(self, item, filas=True)
                 self.lista = (~((~self).__and__(T(item), factor_por_la_izquierda=True))).lista.copy()
         
             elif isinstance(item, list):
@@ -3196,8 +3273,7 @@ class Matrix(BlockM):
         
     def es_triangularSup(self):
         """Indica si es cierto que la Matrix es triangular superior"""
-        return not any(sum([[i|self|j for i in range(j+1,self.m+1)]      \
-                                      for j in range(1  ,self.n+1)], []))
+        return all(es_cero(i|self|j) for j in range(1,self.n+1) for i in range(j+1,self.m+1))
         
     def es_triangularInf(self):
         """Indica si es cierto que la Matrix es triangular inferior"""
@@ -3275,10 +3351,10 @@ class Matrix(BlockM):
             excl = lambda k: tuple(i for i in range(1,self.m+1) if i!=k)
             return (-1)**(f+c)*(excl(f)|self|excl(c)).det()
                                                                    
-        if self.m == 1:
-            return 1|self|1
-    
         A = Matrix(self.subs(sust))
+        if A.m == 1:
+            return 1|A|1
+    
         # expansión por la 1ª columna 
         return sympy.simplify(sum([((f|A|1)*cof(A,f,1)).subs(sust) for f in range(1,A.m+1)])) 
                                                                                                                                   
@@ -3312,8 +3388,9 @@ class Matrix(BlockM):
     
         Es el número de pivotes, y es la dimensión del espacio columna y la
         del espacio fila. Si la matriz contiene símbolos, las expresiones con
-        símbolos se tratan como no nulas: para los valores de los símbolos
-        que anulan alguna de ellas, el rango puede ser otro.
+        símbolos que no son idénticamente nulas se tratan como no nulas:
+        para los valores de los símbolos que anulan alguna de ellas, el
+        rango puede ser otro.
     
         Ejemplos:
         >>> A = Matrix([[1,2,0],[2,4,1],[3,6,1]])
@@ -3375,8 +3452,8 @@ class Matrix(BlockM):
     
         Inversa = I(self.n) & T(TrC)
         Inversa.pasos = pasos
-        Inversa.TrF   = TrF
-        Inversa.TrC   = TrC
+        Inversa.TrF   = T(TrF)
+        Inversa.TrC   = T(TrC)
         Inversa.tex   = tex
         return Inversa
     
@@ -3502,9 +3579,9 @@ class Matrix(BlockM):
         D.espectro = espectro[::-1]
         D.tex = Tex
         D.S   = S
-        D.TrC = pasosPrevios[1]
-        D.TrF = [op.Tinversa().espejo() for op in D.TrC[::-1]]
-        D.pasos = [D.TrF, D.TrC]
+        D.pasos = [[op.Tinversa().espejo() for op in pasosPrevios[1][::-1]], pasosPrevios[1]]
+        D.TrF = T(D.pasos[0])
+        D.TrC = T(D.pasos[1])
         return D
         
     def diagonalizaC(self, rep=False, sust=[], variante=0, repsust=False):
@@ -3615,7 +3692,7 @@ class Matrix(BlockM):
             "Crea una base ortonormal cuyo último vector es 'q'"
             if not isinstance(q,Vector): raise ValueError('El argumento debe ser un Vector')
             M = Matrix([q]).concatena(I(q.n)).GS()
-            l = [ j for j, v in enumerate(M, 1) if v.no_es_nulo() ]
+            l = M.indices_no_nulos()
             l = l[1:len(l)]+[l[0]]
             return (M|l).normalizada()
         
@@ -4219,7 +4296,7 @@ class SubEspacio:
             """Encuentra un sistema generador del Espacio Nulo de A"""
             K = A.K(0, sust);
             E = I(A.n) & T(K.pasos[1])
-            lista = [ v.reshape(Rn) for j, v in enumerate(E,1) if (K|j).es_nulo(sust) ]
+            lista = [ (E|j).reshape(Rn) for j in K.indices_nulos(sust) ]
             return Sistema(lista) if lista else Sistema([self.vector_nulo()])
         
         if not isinstance(data, Sistema):
@@ -4250,7 +4327,8 @@ class SubEspacio:
                 A = Matrix(data).subs(sust)
             except Exception:
                 A = BlockM([data]).subs(sust)
-            self.base = Sistema([data|j for j,v in enumerate(A.elim(0), 1) if v.no_es_nulo()])
+            datos     = data.subs(sust) if sust else data    # la base, con los valores indicados en sust
+            self.base = Sistema([datos|j for j in A.elim(0).indices_no_nulos()])
             self.dim  = len(self.base)
             self.sgen = self.base if self.base else Sistema([ self.vector_nulo() ])
             
@@ -4736,6 +4814,7 @@ class EAfin:
             condicion = izda + '=' + latex(lado)
         else:
             # nombres de las incógnitas: las componentes del elemento del conjunto
+            if vector is None: vector = getattr(self, '_vector', None)    # la letra indicada con repre
             letra = vector if isinstance(vector, str) and '\\' not in vector else \
                     (latex(vector) if vector is not None and not isinstance(vector, str) else None)
             if isinstance(self.S.Rn, int):
@@ -5037,7 +5116,8 @@ class SEL:
             y tamaño que los elementos del sistema. Si es un Sistema (por
             ejemplo una Matrix) cuyos elementos son del mismo tipo y tamaño
             que los elementos del sistema, cada uno de ellos es el lado
-            derecho de un sistema de ecuaciones y se resuelven todos a la vez
+            derecho de un sistema de ecuaciones: se resuelve cada uno y
+            los pasos de todos se reúnen en un solo desarrollo
         rep (bool): si es cierto se muestran en Jupyter los pasos dados
         sust (list): reglas de sustitución de variables simbólicas
         repsust (bool): si es cierto los pasos se muestran tras la
@@ -5154,7 +5234,7 @@ class SEL:
         operaciones = A.elim(0,False,sust).pasos[1]
         
         
-        E         = I(sistema.n) & T(operaciones)
+        E         = I(sistema.n) & transformaciones_hasta(operaciones, sistema.n)
         
         testigo   = 0| (I(A.n) & T(operaciones)) |0
         Normaliza = T([]) if testigo==1 else T([( fracc(1,testigo), A.n )])
@@ -5664,9 +5744,9 @@ class Determinante:
 
    Parámetros:
        data (Matrix): matriz cuadrada
-       rep (bool): si es cierto se muestran en Jupyter los pasos dados
-           (disp es otro nombre de este mismo argumento)
+       disp (bool): si es cierto se muestran en Jupyter los pasos dados
        sust (list): reglas de sustitución de variables simbólicas
+       rep (bool): otro nombre de disp, que se da por su nombre (rep=1)
        repsust (bool): si es cierto, el desarrollo se escribe con los valores
            de sust ya puestos; si no, con los símbolos
 
@@ -5787,7 +5867,7 @@ class ElimG(Sistema):
     la misma clase que A (una Matrix, si A lo es).
 
     Parámetros:
-        sistema (Matrix): la matriz (o, en general, un Sistema)
+        sistema (Matrix): la matriz (o un Sistema de vectores)
         rep (bool): si es cierto se muestran en Jupyter los pasos dados
         sust (list): reglas de sustitución de variables simbólicas
         repsust (bool): si es cierto los pasos se muestran tras la
@@ -5825,7 +5905,7 @@ class ElimGJ(Sistema):
     la misma clase que A (una Matrix, si A lo es).
 
     Parámetros:
-        sistema (Matrix): la matriz (o, en general, un Sistema)
+        sistema (Matrix): la matriz (o un Sistema de vectores)
         rep (bool): si es cierto se muestran en Jupyter los pasos dados
         sust (list): reglas de sustitución de variables simbólicas
         repsust (bool): si es cierto los pasos se muestran tras la
@@ -5863,7 +5943,7 @@ class ElimF(Sistema):
     la misma clase que A (una Matrix, si A lo es).
 
     Parámetros:
-        sistema (Matrix): la matriz (o, en general, un Sistema)
+        sistema (Matrix): la matriz
         rep (bool): si es cierto se muestran en Jupyter los pasos dados
         sust (list): reglas de sustitución de variables simbólicas
         repsust (bool): si es cierto los pasos se muestran tras la
@@ -5900,7 +5980,7 @@ class ElimGF(Sistema):
     la misma clase que A (una Matrix, si A lo es).
 
     Parámetros:
-        sistema (Matrix): la matriz (o, en general, un Sistema)
+        sistema (Matrix): la matriz
         rep (bool): si es cierto se muestran en Jupyter los pasos dados
         sust (list): reglas de sustitución de variables simbólicas
         repsust (bool): si es cierto los pasos se muestran tras la
@@ -5937,7 +6017,7 @@ class ElimGJF(Sistema):
     la misma clase que A (una Matrix, si A lo es).
 
     Parámetros:
-        sistema (Matrix): la matriz (o, en general, un Sistema)
+        sistema (Matrix): la matriz
         rep (bool): si es cierto se muestran en Jupyter los pasos dados
         sust (list): reglas de sustitución de variables simbólicas
         repsust (bool): si es cierto los pasos se muestran tras la
@@ -6010,8 +6090,8 @@ class InvMat(Sistema):
         A.tex, A.pasos = texYpasos(sistema.apila(I(sistema.n),1), pasos, rep, sust, repsust)
         if S.es_singular():
             raise ValueError(error_singular(S))
-        A.TrF = A.pasos[0]
-        A.TrC = A.pasos[1]
+        A.TrF = T(A.pasos[0])
+        A.TrC = T(A.pasos[1])
         self.__dict__.update(A.__dict__)
         self.__class__ = type(sistema)
 
@@ -6060,8 +6140,8 @@ class InvMatF(Sistema):
         A.tex, A.pasos = texYpasos(sistema.concatena(I(sistema.n),1), pasos, rep, sust, repsust)
         if sistema.subs(sust).es_singular():
             raise ValueError(error_singular(sistema.subs(sust)))
-        A.TrF = A.pasos[0]
-        A.TrC = A.pasos[1]
+        A.TrF = T(A.pasos[0])
+        A.TrC = T(A.pasos[1])
         self.__dict__.update(A.__dict__)
         self.__class__ = type(sistema)
 
@@ -6090,10 +6170,10 @@ class InvMatFC(Sistema):
         A.tex, A.pasos = texYpasos(A.concatena(I(A.n),1).apila(I(A.n).concatena(dummyMatrix,1),1), pasos, rep, sust, repsust)
         if sistema.subs(sust).es_singular():
             raise ValueError(error_singular(sistema.subs(sust)))
-        A.TrF = A.pasos[0]
-        A.TrC = A.pasos[1]
-        A.F   = T(A.TrF) & I(A.n)
-        A.C   = I(A.n) & T(A.TrC)
+        A.TrF = T(A.pasos[0])
+        A.TrC = T(A.pasos[1])
+        A.F   = A.TrF & I(A.n)
+        A.C   = I(A.n) & A.TrC
         A.lista = (A.C*A.F).lista
         vista = (lambda M: M.subs(sust)) if repsust else (lambda M: M)
         A.texProducto = latex(vista(A.C)) + latex(vista(A.F)) + '=' + latex(vista(A.C*A.F))
@@ -6116,6 +6196,8 @@ class DiagonalizaS(Matrix):
             característico), cada uno repetido tantas veces como indica
             su multiplicidad algebraica
         rep (bool): si es cierto se muestran en Jupyter los pasos dados
+        repType (int): con rep, elige entre varias maneras de escribir el
+            desarrollo (0, la habitual)
         sust (list): reglas de sustitución de variables simbólicas
         repsust (bool): si es cierto, el desarrollo se escribe con los valores
             de sust ya puestos; si no, con los símbolos
@@ -6212,9 +6294,9 @@ class DiagonalizaC(Matrix):
         sistema (Matrix): matriz simétrica
         rep (bool): si es cierto se muestran en Jupyter los pasos dados
         sust (list): reglas de sustitución de variables simbólicas
+        variante (int): con 1 no se evitan las fracciones
         repsust (bool): si es cierto, el desarrollo se escribe con los valores
             de sust ya puestos; si no, con los símbolos
-        variante (int): con 1 no se evitan las fracciones
 
     Atributos:
         B (Matrix): matriz invertible tal que ~B * A * B == D

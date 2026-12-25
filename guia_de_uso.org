@@ -128,7 +128,7 @@ larga, lo habitual es que se esté rehaciendo a mano algo que una orden ya hace.
    proyección, con las ecuaciones normales; los autovalores, con las raíces del polinomio
    característico.
 10. *Con una letra, toda respuesta vale «para casi todos los valores».* La eliminación trata
-    como no nula toda expresión que contenga la letra, y no avisa. Por eso ~rango()~,
+    como no nula toda expresión con la letra que no sea idénticamente nula, y no avisa. Por eso ~rango()~,
     ~es_invertible()~, ~**-1~, ~determinado~, ~solP~, ~dim~, ~base~, ~sgen~, ~cart~, ~in~, ~==~ y, en
     general, todo lo que se calcula eliminando, responden lo que ocurre en general, no lo que
     ocurre para cada valor. Los valores que hay que estudiar aparte se ven en el desarrollo de la
@@ -747,6 +747,10 @@ dprint(A*v == 1*(A|1) + 2*(A|2) + 3*(A|3))
 #+RESULTS:
 =True=
 
+Con letras, ~==~ compara las expresiones tal como están escritas, sin desarrollarlas: si ~a~ es
+una letra, ~Vector([(a+1)**2]) == Vector([a**2+2*a+1])~ responde =False=. Entonces lo que se
+comprueba es que la diferencia es nula: ~(u - w).es_nulo()~ responde =True= con esos dos vectores.
+
 ** Lección 3. Multiplicación matricial
 
 En esta lección se usan dos matrices, ~A~ y ~C~:
@@ -899,7 +903,8 @@ $$\left[ \begin{array}{cc}1&2\\4&5\\ \end{array} \right]$$
 *Quiero añadir una columna a una matriz, o juntar dos matrices en una.* ~A.amplia(v)~ añade el
 vector ~v~ como última columna; ~A.concatena(B)~ pone la matriz ~B~ a la derecha de ~A~, y
 ~A.apila(B)~ la pone debajo. Con un ~1~ como segundo argumento se pone una raya de separación.
-Ninguna de las tres modifica ~A~.
+Ninguna de las tres modifica ~A~. Si los tamaños no casan, ~apila~ se detiene con un error que lo
+dice, y ~amplia~ y ~concatena~ dan un aviso: su resultado no es entonces la matriz que se buscaba.
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 A.amplia(V1(2), 1)
@@ -953,7 +958,8 @@ $$\underset{\begin{subarray}{c} \left[\left(5\right)\mathbf{1}\right]\\\left[\ma
 columnas y ~T(...) & A~ las filas. Con una lista de transformaciones, a las columnas se les
 aplican en el orden escrito; a las filas, *en el orden contrario* (primero la última de la
 lista), porque en ambos casos se aplica antes la transformación que está más cerca de la matriz.
-La transformación cambia la matriz a la que se aplica. Para
+La transformación cambia la matriz a la que se aplica. Si indica una columna o una fila que no
+existe, se obtiene un error que lo dice. Para
 conservar la original, se aplica a una copia, que se obtiene con ~Matrix(G)~:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
@@ -1120,11 +1126,11 @@ son las de las columnas con pivote:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 K = G.K()
-[j for j in range(1, K.n+1) if (K|j).no_es_nulo()]
+K.indices_no_nulos()
 #+END_SRC
 
 #+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
-dprint([j for j in range(1, G.K().n+1) if (G.K()|j).no_es_nulo()])
+dprint(G.K().indices_no_nulos())
 #+END_SRC
 
 #+RESULTS:
@@ -1134,11 +1140,11 @@ Y las de las columnas nulas son las de las variables que quedan libres en las so
 esta eliminación (con otra eliminación podrían quedar libres otras):
 
 #+BEGIN_SRC jupyter-python :exports code :results none
-[j for j in range(1, K.n+1) if (K|j).es_nulo()]
+K.indices_nulos()
 #+END_SRC
 
 #+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
-dprint([j for j in range(1, K.n+1) if (K|j).es_nulo()])
+dprint(K.indices_nulos())
 #+END_SRC
 
 #+RESULTS:
@@ -2066,8 +2072,11 @@ hecho con la letra, anulan algún pivote, algún denominador o lo que queda en l
 la columna del lado derecho (como $2-k$ en la entrada anterior).
 
 *Quiero resolver varios sistemas con la misma matriz.* Se pone como lado derecho una matriz cuyas
-columnas son los lados derechos ({{{libro(target:VariosSistemasALaVez,varios sistemas a la vez)}}}; {{{doc(sel-varios-lados-derechos,Varios lados derechos)}}}). La eliminación
-se hace una sola vez, con todos los lados derechos a la derecha de la línea vertical:
+columnas son los lados derechos ({{{libro(target:VariosSistemasALaVez,varios sistemas a la vez)}}}; {{{doc(sel-varios-lados-derechos,Varios lados derechos)}}}). El
+desarrollo es el del libro: una eliminación con todos los lados derechos a la derecha de la línea
+vertical, en la que ningún lado derecho se usa para modificar otro (solo las columnas de la matriz
+de coeficientes hacen de pivote). Para obtenerlo, NAcAL calcula los pasos de cada sistema y los
+reúne:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 M = Matrix([[1, 1, 1], [1, 2, 2], [1, 2, 3]])
@@ -2112,7 +2121,9 @@ quepa en la página.)
 
 
 Ahora ~solP~ es una matriz: cada una de sus columnas es una solución del sistema que tiene por
-lado derecho la columna correspondiente de ~D2~.
+lado derecho la columna correspondiente de ~D2~. El conjunto de soluciones de cada sistema está
+en el atributo ~soluciones~ (con varios lados derechos no hay ~eafin~). Si alguno de los sistemas
+no tiene solución, ~solP~ es ~set()~.
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 R3.solP
@@ -3503,7 +3514,11 @@ $$\left[ \begin{array}{cc}1&2\\2&1\\ \end{array} \right]$$
 columnas de una matriz, y ~normalizada()~ las hace unitarias ({{{libro(target:GramSchmidt,Gram-Schmidt)}}};
 {{{doc(gram-schmidt,Método de Gram-Schmidt)}}}). El método consiste en transformaciones elementales de izquierda a derecha:
 a cada columna se le resta el múltiplo de cada una de las anteriores que la deja perpendicular a
-ella. Las columnas siguen generando el mismo subespacio.
+ella. Las columnas siguen generando el mismo subespacio. Si son linealmente dependientes, las
+que dependen de las anteriores quedan nulas, y las no nulas forman una base ortogonal de ese
+subespacio. Como un vector nulo no se puede normalizar, ~normalizada()~ se detiene entonces con un
+error: se normaliza la matriz de las columnas no nulas, que se
+eligen con el selector: si ~G = W.GS()~, es ~(G|G.indices_no_nulos()).normalizada()~.
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 W.GS()
@@ -3560,9 +3575,12 @@ atributo ~Q~ es una matriz ortogonal tal que $\Mat{Q}^\intercal\Mat{X}\Mat{Q}$ e
 ({{{libro(target:DiagonalizacionOrtogonal,diagonalización ortogonal)}}}). Si la matriz no es simétrica, la orden se detiene con un error que
 lo dice.
 
-Las columnas de $\Mat{Q}$ son autovectores de norma uno y perpendiculares entre sí. Los de
-autovalores distintos ya son perpendiculares por ser la matriz simétrica; a los de un mismo
-autovalor se les aplica Gram-Schmidt, y todos se normalizan. La orden no guarda el desarrollo.
+Las columnas de $\Mat{Q}$ son autovectores de norma uno y perpendiculares entre sí. La orden
+sigue el algoritmo con que el libro demuestra que toda matriz simétrica se puede diagonalizar
+ortogonalmente: para cada autovalor de la lista toma un autovector de norma uno de la matriz que
+queda por diagonalizar, lo extiende con el método de Gram-Schmidt hasta una base ortonormal y
+cambia de base con ella; $\Mat{Q}$ es el producto de las matrices ortogonales de todos los pasos.
+La orden no guarda el desarrollo.
 Los autovectores de cada autovalor se ven como en la lección 16:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
@@ -4093,7 +4111,7 @@ pre-escalona y se mira qué columnas son nulas (lección 4). La lista de posicio
 #+BEGIN_SRC latex :eval no :exports code
 \begin{pycode}
 K = A.K()
-pivotes = [j for j in range(1, K.n+1) if (K|j).no_es_nulo()]
+pivotes = K.indices_no_nulos()
 \end{pycode}
 
 Las columnas $\py{', '.join(str(j) for j in pivotes)}$ de $\Mat{A}$ forman una base de su espacio columna.

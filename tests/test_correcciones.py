@@ -1658,3 +1658,86 @@ def test_apila_dice_por_que_no_se_puede_apilar():
     finally:
         idioma('es')
     assert A.apila([I(2), I(2)], 1).m == 6
+
+
+# --- versión 0.5.52: lo que encontró el cotejo de la documentación con el código
+def test_transformacion_con_un_indice_que_no_existe():
+    A = Matrix([[1, 2, 3], [4, 5, 6]])
+    for t in (T((1, 1, 5)), T((5, 4)), T((1, 5, 1)), T({1, 5})):
+        with pytest.raises(IndexError, match='3 columnas: no existe la columna'):
+            Matrix(A) & t
+    for t in (T((1, 1, 3)), T((5, 3)), T((1, 3, 1)), T({1, 3})):
+        with pytest.raises(IndexError, match='2 filas: no existe la fila 3'):
+            t & Matrix(A)
+    with pytest.raises(IndexError, match='2 componentes: no existe la componente 3'):
+        Vector([1, 2]) & T((2, 3))
+    # una transformación que no se puede aplicar no modifica la matriz
+    B = Matrix(A)
+    with pytest.raises(IndexError):
+        B & T([(2, 1), (1, 1, 5)])
+    assert (Matrix(A) & T((2, 1))) == B
+
+
+def test_TrC_y_TrF_son_T_en_todas_las_ordenes():
+    M = Matrix([[1, 1, 1], [1, 2, 2], [1, 2, 3]]);  F = Matrix([[2, 4], [1, 5]])
+    for X in (M.K(), InvMat(M), InvMatF(M), InvMatFC(M), M**-1, M.inversa(),
+              DiagonalizaS(F, [6, 1]), DiagonalizaC(Matrix([[1, 2], [2, 1]]))):
+        assert isinstance(X.TrC, T) and isinstance(X.TrF, T)
+    assert I(3) & InvMat(M).TrC == M**-1
+    assert InvMatF(M).TrF & I(3) == M**-1
+    assert I(3) & (M**-1).TrC**-1 == M
+    D = DiagonalizaS(F, [6, 1])
+    assert D.TrF & Matrix(F) & D.TrC == D and I(2) & D.TrC == D.S
+    assert all(isinstance(t, T) for t in InvMat(M).TrC) and isinstance(InvMat(M).pasos[1], list)
+
+
+def test_base_de_un_subespacio_con_sust():
+    k = sympy.symbols('k')
+    Z = Sistema([Vector([1, k, 0]), Vector([k, 1, 0])])
+    S = SubEspacio(Z, sust=[(k, 1)])
+    assert S.dim == 1 and S.base == Sistema([Vector([1, 1, 0])])
+    assert all(v in S for v in S.base)
+    assert Z == Sistema([Vector([1, k, 0]), Vector([k, 1, 0])])       # no modifica los datos
+    assert SubEspacio(Z).base == Z
+
+
+def test_repre_en_las_cartesianas_desarrolladas_de_un_espacio_afin():
+    E = SEL(Matrix([[1, 2, 0], [0, 1, 1]]), Vector([3, 1])).eafin
+    assert 'x_{1} + 2 x_{2}=3' in E.repre('x').EcCartesianas(desarrolladas=True)
+    assert 'v_{1} + 2 v_{2}=3' in E.EcCartesianas(desarrolladas=True)
+    assert 'y_{1} + 2 y_{2}=3' in E.repre('x').EcCartesianas(desarrolladas=True, vector='y')
+
+
+def test_amplia_avisa_si_el_resultado_no_es_una_matriz():
+    A = Matrix([[1, 2, 3], [4, 5, 6]])
+    with pytest.warns(UserWarning, match='no es un Vector de 2 componentes'):
+        assert type(A.amplia(V1(3))) is Sistema
+    with pytest.warns(UserWarning):
+        A.amplia(I(2))
+    with warnings.catch_warnings():
+        warnings.simplefilter('error')
+        assert isinstance(A.amplia(V1(2)), Matrix)
+        assert isinstance(A.amplia([V1(2), V0(2)]), Matrix)
+        Sistema([1, 2]).amplia(3)
+
+
+def test_det_de_orden_uno_con_sust_y_es_triangular_con_ceros_sin_simplificar():
+    k = sympy.symbols('k')
+    assert Matrix([[k]]).det(sust=[(k, 2)]) == 2 and Matrix([[k]]).det() == k
+    assert Matrix([[1, 2], [(a+1)**2 - a**2 - 2*a - 1, 3]]).es_triangularSup()
+    assert not Matrix([[1, 2], [a, 3]]).es_triangularSup()
+    assert Matrix([[1, 0], [0, 3]]).es_diagonal() and not Matrix([[1, 0], [2, 3]]).es_diagonal()
+
+
+def test_indices_nulos_y_no_nulos():
+    k = sympy.symbols('k')
+    K = Matrix([[1, 0, 0], [2, 0, 3]])
+    assert K.indices_nulos() == [2] and K.indices_no_nulos() == [1, 3]
+    assert K | K.indices_no_nulos() == Matrix([[1, 0], [2, 3]])
+    assert Vector([0, 5, 0]).indices_nulos() == [1, 3] and Sistema([]).indices_nulos() == []
+    Mk = Matrix([[1, k - 1], [0, 0]])
+    assert Mk.indices_no_nulos() == [1, 2] and Mk.indices_no_nulos(sust=[(k, 1)]) == [1]
+    G = Matrix([[1, 2, 0], [1, 2, 1], [0, 0, 1]]).GS()
+    assert G.indices_nulos() == [2] and (G | G.indices_no_nulos()).normalizada().n == 2
+    A = Matrix([[1, 2, 3], [2, 4, 7], [1, 3, 5]])
+    assert len(A.K().indices_no_nulos()) == A.rango()
