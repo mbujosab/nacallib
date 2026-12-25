@@ -1639,3 +1639,22 @@ def test_fracciones_pequenas_y_parentesis_con_barra_inclinada():
     finally:
         fracciones('separadas')
     assert despejadas() == antes and latex(A) == matriz
+
+
+def test_apila_dice_por_que_no_se_puede_apilar():
+    import pytest
+    from nacal import Matrix, Vector, I, idioma
+    A = Matrix([[1, 2], [3, 4]])
+    with pytest.raises(ValueError, match='distinto número de columnas .2 y 3.'):
+        A.apila(I(3))
+    with pytest.raises(ValueError, match='tipo Vector'):
+        A.apila(Vector([1, 2]))
+    with pytest.raises(ValueError, match='distinto número de columnas'):
+        A.apila([I(2), I(3)])
+    idioma('en')
+    try:
+        with pytest.raises(ValueError, match='different numbers of columns'):
+            A.apila(I(3))
+    finally:
+        idioma('es')
+    assert A.apila([I(2), I(2)], 1).m == 6

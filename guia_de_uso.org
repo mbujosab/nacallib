@@ -896,8 +896,10 @@ dmath((1,2)|A|(1,2))
 #+RESULTS:
 $$\left[ \begin{array}{cc}1&2\\4&5\\ \end{array} \right]$$
 
-*Quiero juntar dos matrices en una.* ~A.amplia(B)~ pone ~B~ a la derecha de ~A~, y ~A.apila(B)~
-la pone debajo. Con un ~1~ como segundo argumento se pone una raya entre las dos.
+*Quiero añadir una columna a una matriz, o juntar dos matrices en una.* ~A.amplia(v)~ añade el
+vector ~v~ como última columna; ~A.concatena(B)~ pone la matriz ~B~ a la derecha de ~A~, y
+~A.apila(B)~ la pone debajo. Con un ~1~ como segundo argumento se pone una raya de separación.
+Ninguna de las tres modifica ~A~.
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 A.amplia(V1(2), 1)

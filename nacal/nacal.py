@@ -230,6 +230,8 @@ TEXTOS_DE_SALIDA = {
             'bloque_no_valido': 'invertibles espera expresiones con símbolos que no conmutan (bloques), o None para olvidar los declarados',
             'sistema_izquierda_no_uniforme': 'Los elementos del sistema de la izquierda deben ser del mismo tipo y de la misma longitud',
             'concatena_irregular': 'Las matrices tienen distinto número de filas ({} y {}): el resultado no es una Matrix, sino un Sistema de columnas de distinta longitud',
+            'apila_no_blockm': 'Solo se pueden apilar matrices (BlockM) y se ha indicado un objeto de tipo {}',
+            'apila_distinto_n': 'No se pueden apilar: tienen distinto número de columnas ({} y {})',
             'determinante_por_bloques': 'No se calcula el determinante de una matriz por bloques (con símbolos que no conmutan): el producto de los pivotes no es su determinante',
             'ceros_no_valido': 'ceros tiene que ser True, False, un bloque o una lista de bloques; cada bloque es (franja de filas, franja de columnas), (franja de filas, None) o (None, franja de columnas). En desarrollo puede ser además un diccionario {número de sistema: valor}',
             'posicion_de_vector': 'En una matriz cada posición tiene que ser (fila, columna): un índice suelto solo vale en un vector',
@@ -308,6 +310,8 @@ TEXTOS_DE_SALIDA = {
             'bloque_no_valido': 'invertibles expects expressions with non-commutative symbols (blocks), or None to forget the declared ones',
             'sistema_izquierda_no_uniforme': 'The elements of the system on the left must be of the same type and the same length',
             'concatena_irregular': 'The matrices have different numbers of rows ({} and {}): the result is not a Matrix but a Sistema of columns of different lengths',
+            'apila_no_blockm': 'Only matrices (BlockM) can be stacked, and an object of type {} was given',
+            'apila_distinto_n': 'They cannot be stacked: they have different numbers of columns ({} and {})',
             'determinante_por_bloques': 'The determinant of a block matrix (with non-commutative symbols) is not computed: the product of the pivots is not its determinant',
             'ceros_no_valido': 'ceros must be True, False, a block or a list of blocks; each block is (band of rows, band of columns), (band of rows, None) or (None, band of columns). In desarrollo it can also be a dictionary {number of the system: value}',
             'posicion_de_vector': 'In a matrix each position must be (row, column): a single index is only valid in a vector',
@@ -384,8 +388,8 @@ def idioma(codigo=None):
     palabras=False) y su mensaje de error (no al resto del código LaTeX, que no
     contiene palabras, ni a los demás mensajes de error). También a los
     mensajes de error de la clase Cartesianas, de la función ecuaciones,
-    de la opción desarrolladas de EcCartesianas, de EcDespejadas y de un
-    Vector con algo que no es un número.
+    de la opción desarrolladas de EcCartesianas, de EcDespejadas, de un
+    Vector con algo que no es un número y del método apila.
 
     >>> idioma()
     'es'
@@ -1413,7 +1417,26 @@ class Sistema:
         
     
     def concatena(self, other, marcasVisuales=False):
-        """Concatena dos Sistemas"""
+        """Sistema con los elementos de este seguidos de los de otro Sistema
+    
+        Con dos matrices, A.concatena(B) es la matriz que tiene a la derecha
+        de las columnas de A las columnas de B. Si no tienen el mismo número
+        de filas, el resultado no es una Matrix, sino un Sistema de columnas
+        de distinta longitud (y se emite un aviso). Para añadir un Vector
+        como última columna se usa amplia. No modifica ninguno de los dos.
+    
+        Parámetros:
+            other (Sistema): el sistema cuyos elementos se añaden
+            marcasVisuales (bool): si es cierto, en la representación se
+                separan con una raya los elementos de uno y otro
+    
+        Ejemplos:
+        >>> A = Matrix([[1,2],[3,4]]);  B = Matrix([[5],[6]])
+        >>> A.concatena(B)
+        Matrix([Vector([1, 3]), Vector([2, 4]), Vector([5, 6])])
+        >>> Sistema([1, 2]).concatena(Sistema([3]))
+        Sistema([1; 2; 3;])
+        """
         
         def nuevoConjuntoMarcas(Sistema_A, Sistema_B):
             return Sistema_A.corteSistema.union(
@@ -1457,7 +1480,29 @@ class Sistema:
         
     
     def amplia(self, args, marcas=False):
-        """Añade más elementos al final de la lista de un Sistema"""
+        """Sistema con uno o varios elementos más al final
+    
+        Con una Matrix, A.amplia(v) es la matriz con el Vector v como última
+        columna; con una lista de vectores, cada uno es una columna más. No
+        modifica el sistema. Para poner una Matrix a la derecha de otra se
+        usa concatena (A.amplia(B) añadiría la matriz B entera como un
+        único elemento, y el resultado no sería una Matrix).
+    
+        Parámetros:
+            args: el elemento que se añade, o una lista de elementos
+            marcas (bool): si es cierto, en la representación se separan con
+                una raya los elementos añadidos (así se escribe una matriz
+                ampliada)
+    
+        Ejemplos:
+        >>> A = Matrix([[1,2],[3,4]]);  b = Vector([5,6])
+        >>> A.amplia(b)
+        Matrix([Vector([1, 3]), Vector([2, 4]), Vector([5, 6])])
+        >>> A.amplia([b, b]).n
+        4
+        >>> Sistema([1, 2]).amplia(3)
+        Sistema([1; 2; 3;])
+        """
         A = self.fullcopy()
         return A.concatena(Sistema(CreaLista(args)), marcas)
     
@@ -2872,10 +2917,34 @@ class BlockM(Sistema):
     
     
     def apila(self, lista, marcasVisuales = False):
-        """Apila una lista o tupla de BlockMs con el mismo número de elementos
-        (columnas) en un BlockM concatenando los respectivos elementos
+        """BlockM con cada columna de este alargada con la columna correspondiente de otro
     
+        A.apila(B) concatena la j-ésima columna de A con la j-ésima columna
+        de B, para cada j: en una Matrix, las filas de B quedan bajo las de
+        A. Por tanto solo está definido si A y B tienen el mismo número de
+        elementos (de columnas); si no, se obtiene un ValueError que lo
+        dice. Con una lista de BlockMs se apilan todos, en orden. No
+        modifica ninguno.
+    
+        Parámetros:
+            lista (BlockM, o lista o tupla de BlockMs): lo que se apila
+                debajo, con el mismo número de elementos que este
+            marcasVisuales (bool): si es cierto, en la representación se
+                separan con una raya los BlockMs apilados (así se escribe
+                una matriz sobre la identidad)
+    
+        Ejemplos:
+        >>> A = Matrix([[1,2],[3,4]])
+        >>> A.apila(I(2))
+        Matrix([Vector([1, 3, 1, 0]), Vector([2, 4, 0, 1])])
+        >>> A.apila([I(2), I(2)]).m
+        6
         """
+        for bloque in CreaLista(lista):
+            if not isinstance(bloque, BlockM):
+                raise ValueError(texto_de_salida('apila_no_blockm').format(type(bloque).__name__))
+            if bloque.n != self.n:
+                raise ValueError(texto_de_salida('apila_distinto_n').format(self.n, bloque.n))
         apila_dos = lambda x, other, marcasVisuales=False: ~((~x).concatena(~other, marcasVisuales))
         apila = lambda x: x[0] if len(x)==1 else apila_dos( apila(x[0:-1]), x[-1], marcasVisuales)
         BlockM_apilado = apila([self] + [s for s in CreaLista(lista)])
@@ -3744,14 +3813,23 @@ def es_ristra_de_numeros(arg):
 
 
 class T:
-    """Clase para las transformaciones elementales
+    """Transformación elemental, o secuencia de transformaciones elementales
     
-    T ("Transformación elemental") guarda en su atributo 'abreviaturas'
-    una abreviatura (o una secuencia de abreviaturas) de transformaciones
-    elementales. El método __and__ actúa sobre otra T para crear una T que
-    es composición de transformaciones elementales (une las listas de
-    abreviaturas), o bien actúa sobre una BlockM (para transformar sus
-    filas).
+    Se escribe con la abreviatura de cada transformación:
+    
+        T( (8,2,3) )  suma 8 veces el elemento 2 al elemento 3 (Tipo I)
+        T( (5,1) )    multiplica por 5 el elemento 1 (Tipo II)
+        T( {1,3} )    intercambia los elementos 1 y 3
+    
+    y, para una secuencia, con la lista de las abreviaturas. La
+    transformación se aplica con &: a la derecha de una matriz, A & T(...),
+    actúa sobre sus columnas; a la izquierda, T(...) & A, sobre sus filas
+    (en los dos casos se modifica la propia matriz: para conservarla se
+    transforma una copia, Matrix(A) & T(...)). Entre dos T, & las compone.
+    Con el exponente -1 se obtiene la secuencia que deshace los cambios, y
+    con el método espejo(), la transformación espejo.
+    
+    T guarda en su atributo 'abreviaturas' la lista de las abreviaturas.
     
     Una T (transformación elemental) se puede instanciar indicando las
     operaciones mediante un número arbitrario de
