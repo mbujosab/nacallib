@@ -359,7 +359,7 @@ displaymath(K.tex)
 $$\left[ \begin{array}{ccc}1&2&0\\2&5&c\\1&1&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-2\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}1&0&0\\2&1&c\\1&-1&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(- c\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}1&0&0\\2&1&0\\1&-1&c + 1\\ \end{array} \right]$$
 
 *Principio 9: lo que NAcAL no tiene se escribe como dice el libro.* Proyección de un vector sobre
-la recta que genera otro. El rodeo usa la fórmula de la matriz proyección, con una inversa; el
+la recta que genera otro. El rodeo usa la fórmula de la matriz de proyección, con una inversa; el
 libro resuelve las ecuaciones normales (lección 13):
 
 /Rodeo:/
@@ -3176,8 +3176,8 @@ dmath(W2 * Rd.solP)
 #+RESULTS:
 $$\begin{pmatrix}3\\ 3\\ 0\end{pmatrix}$$
 
-*Quiero la matriz proyección.* Si las columnas de $\Mat{W}$ son linealmente independientes, es
-$\Mat{W}(\Mat{W}^\intercal\Mat{W})^{-1}\Mat{W}^\intercal$ ({{{libro(target:MatrizProyeccion,matriz proyección)}}}). Si no lo son, la fórmula se aplica a la matriz
+*Quiero la matriz de proyección.* Si las columnas de $\Mat{W}$ son linealmente independientes, es
+$\Mat{W}(\Mat{W}^\intercal\Mat{W})^{-1}\Mat{W}^\intercal$ ({{{libro(target:MatrizProyeccion,matriz de proyección)}}}). Si no lo son, la fórmula se aplica a la matriz
 formada por una base de su espacio columna, ~Matrix(SubEspacio(W.sis()).base)~:
 
 #+BEGIN_SRC jupyter-python :exports code :results none

@@ -5738,7 +5738,7 @@ dmath(y8 - W8*x8)
 $$\begin{pmatrix}1\\ -2\\ 1\end{pmatrix}$$
 
 El último vector (la diferencia entre \Vect{y} y su proyección) es perpendicular a las columnas de
-\Mat{A}. Si las columnas de \Mat{A} son linealmente independientes, la /matriz proyección/ es
+\Mat{A}. Si las columnas de \Mat{A} son linealmente independientes, la /matriz de proyección/ es
 $\Mat{P}=\Mat{A}(\Mat{A}^\intercal\Mat{A})^{-1}\Mat{A}^\intercal$; es simétrica e idempotente:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
