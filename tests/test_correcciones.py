@@ -1741,3 +1741,19 @@ def test_indices_nulos_y_no_nulos():
     assert G.indices_nulos() == [2] and (G | G.indices_no_nulos()).normalizada().n == 2
     A = Matrix([[1, 2, 3], [2, 4, 7], [1, 3, 5]])
     assert len(A.K().indices_no_nulos()) == A.rango()
+
+
+def test_GS_guarda_el_desarrollo():
+    """Desde la 0.5.53 GS guarda pasos, TrC, TrF y tex (con los coeficientes del libro)"""
+    for M in (Matrix([[1, 1, 0], [1, 0, 1], [0, 1, 1]]),
+              Matrix([[1, 2, 0], [1, 2, 1], [0, 0, 1]]),      # la segunda columna queda nula
+              Matrix([[1], [2]]),
+              Matrix([[0, 1], [0, 1]])):
+        G = M.GS()
+        assert Matrix(M) & G.TrC == G
+        assert G.TrF == T([]) and len(G.pasos[1]) == max(M.n - 1, 0)
+        assert G.tex.count('xrightarrow') == sum(1 for paso in G.pasos[1] if paso.abreviaturas)
+    G = Matrix([[1, 2, 0], [1, 2, 1], [0, 0, 1]]).GS()
+    assert r'\boldsymbol{z}_{2}=\boldsymbol{0}' in G.tex          # columna anterior nula: sin coeficiente
+    assert r'a_{1}=\frac{\boldsymbol{y}_{2}\cdot\boldsymbol{z}_{1}}{\boldsymbol{z}_{1}\cdot\boldsymbol{z}_{1}}=\frac{4}{2}=2' in G.tex
+    assert G.tex.startswith(r'\begin{aligned}') and Matrix([[1], [2]]).GS().tex.count('aligned') == 0

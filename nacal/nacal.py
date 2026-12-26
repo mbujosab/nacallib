@@ -3359,12 +3359,27 @@ class Matrix(BlockM):
         return sympy.simplify(sum([((f|A|1)*cof(A,f,1)).subs(sust) for f in range(1,A.m+1)])) 
                                                                                                                                   
     
-    def GS(self):
+    def GS(self, rep=False):
         """Matrix con el mismo espacio columna y con las columnas perpendiculares entre sí
     
         Emplea el método de Gram-Schmidt: resta a cada columna sus
         proyecciones sobre las anteriores. Para que las columnas tengan además
         norma uno: A.GS().normalizada().
+    
+        Parámetros:
+            rep:  si es True se muestra el desarrollo en Jupyter
+    
+        Atributos de la Matrix devuelta:
+            pasos: [[], pasos por la derecha]: una transformación T por cada
+                   columna (desde la segunda)
+            TrF, TrC: transformaciones aplicadas por la izquierda (ninguna) y
+                   por la derecha
+            tex:   código LaTeX del desarrollo. Las columnas de la matriz son
+                   y_1, y_2,... y las del resultado z_1, z_2,... Para cada
+                   columna n se escriben los coeficientes
+                   a_j = (y_n . z_j)/(z_j . z_j) de las columnas anteriores
+                   no nulas y, debajo, el paso que resta a y_n cada a_j z_j
+                   (las transformaciones (-a_j)j+n)
     
         Ejemplos:
         >>> A = Matrix([[1,0],[1,1],[1,2]])
@@ -3375,11 +3390,45 @@ class Matrix(BlockM):
         >>> Q = A.GS().normalizada()
         >>> ~Q * Q == I(2)
         True
+        >>> A.GS().TrC
+        T([(-1, 1, 2)])
+        >>> Matrix(A) & A.GS().TrC == A.GS()
+        True
         """
         A = Matrix(self)
+        letra   = lambda l, i: '\\boldsymbol{%s}_{%d}' % (l, i)
+        sistema = lambda k: '\\big[' + ''.join(letra('z' if i <= k else 'y', i) + ';\\,'
+                                               for i in range(1, A.n+1)) + '\\big]'
+        pasos, lineas = [], []
         for n in range(2,A.n+1):
-            A & T([ (-fracc((A|n)*(A|j),(A|j)*(A|j)), j, n) \
-                    for j in range(1,n) if (A|j).no_es_nulo() ])
+            antes, operaciones, coeficientes = Matrix(A), [], []
+            for j in range(1,n):
+                if (A|j).no_es_nulo():
+                    numerador, denominador = (A|n)*(A|j), (A|j)*(A|j)
+                    a        = fracc(numerador, denominador)
+                    cociente = '\\frac{%s}{%s}' % (latex(numerador), latex(denominador))
+                    coeficientes.append('a_{%d}=\\frac{%s\\cdot%s}{%s\\cdot%s}=%s%s'
+                                        % (j, letra('y',n), letra('z',j), letra('z',j), letra('z',j),
+                                           cociente, '' if latex(a) == cociente else '=' + latex(a)))
+                    operaciones.append((-a, j, n))
+                else:
+                    coeficientes.append(letra('z',j) + '=\\boldsymbol{0}')
+            paso = T(operaciones)
+            A & paso
+            pasos.append(paso)
+            cadena = rprElim(antes, [[], [paso]]) if operaciones else latex(antes) + '=' + latex(A)
+            lineas.append(',\\qquad '.join(coeficientes))
+            lineas.append(sistema(n-1) + '=' + cadena + '=' + sistema(n))
+        if not lineas:
+            lineas = [sistema(0) + '=' + latex(A) + '=' + sistema(A.n)] if A.n else [latex(A)]
+        A.pasos = [[], pasos]
+        A.TrF   = T([])
+        A.TrC   = T(pasos)
+        A.tex   = ('\\begin{aligned}{}&'
+                   + ''.join(linea + ('\\\\[1ex]&' if k % 2 == 0 else '\\\\[3ex]&') for k, linea in enumerate(lineas[:-1]))
+                   + lineas[-1] + '\\end{aligned}') if len(lineas) > 1 else lineas[0]
+        if rep:
+            muestra_tex(A.tex)
         return A
     
     

@@ -101,7 +101,7 @@ larga, lo habitual es que se esté rehaciendo a mano algo que una orden ya hace.
    el atributo ~pasos~ las transformaciones elementales que ha aplicado, y en el atributo ~tex~ el
    código LaTeX del desarrollo completo, listo para incluirlo en un documento. Si el desarrollo es
    largo y no cabe en el ancho de la página, ~desarrollo~ lo reparte en varias líneas. No tienen
-   desarrollo ~SubEspacio~, ~EAfin~, ~GS~ ni ~DiagonalizaO~; el de un subespacio se pide a
+   desarrollo ~SubEspacio~, ~EAfin~ ni ~DiagonalizaO~; el de un subespacio se pide a
    ~Homogenea~, a ~Cartesianas~ o a la eliminación de la matriz.
 4. *Se piden vectores y subespacios, no posiciones.* Una base se pide con ~.base~; las soluciones
    especiales, con ~.sgen~ (si la dimensión del subespacio es cero, ~.sgen~ contiene el vector nulo y ~.base~ es una lista
@@ -3531,31 +3531,26 @@ dmath(W.GS())
 #+RESULTS:
 $$\left[ \begin{array}{cc}1&-1\\1&0\\1&1\\ \end{array} \right]$$
 
-~GS()~ no guarda los pasos. Aquí solo hay uno: a la segunda columna se le resta la primera
-multiplicada por el cociente entre el producto punto de las dos y el de la primera consigo misma,
-que es 1.
+Con ~GS(1)~ se muestra el desarrollo, que queda guardado en el atributo ~tex~. Las columnas de la
+matriz se llaman $\boldsymbol{y}_1,\boldsymbol{y}_2,\ldots$ y las del resultado
+$\boldsymbol{z}_1,\boldsymbol{z}_2,\ldots$ (la primera no cambia). Para cada columna se escribe
+primero el coeficiente $a_j$ de cada columna anterior no nula, con la fórmula del libro, y debajo
+el paso que le resta esos múltiplos: el coeficiente $a_j$ de la columna $n$ da lugar a la
+transformación $\underset{[(-a_j)\mathbf{j}+\mathbf{n}]}{\pmb{\tau}}$. Aquí solo hay un paso, con $a_1=1$ y la transformación
+$\underset{[(-a_1)\mathbf{1}+\mathbf{2}]}{\pmb{\tau}}$:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
-fracc((W|1)*(W|2), (W|1)*(W|1))
+G = W.GS(1)
 #+END_SRC
 
 #+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
-dprint(fracc((W|1)*(W|2), (W|1)*(W|1)))
+displaymath(G.tex)
 #+END_SRC
 
 #+RESULTS:
-=1=
+$$\begin{aligned}{}&a_{1}=\frac{\boldsymbol{y}_{2}\cdot\boldsymbol{z}_{1}}{\boldsymbol{z}_{1}\cdot\boldsymbol{z}_{1}}=\frac{3}{3}=1\\[1ex]&\big[\boldsymbol{z}_{1};\,\boldsymbol{y}_{2};\,\big]=\left[ \begin{array}{cc}1&0\\1&1\\1&2\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cc}1&-1\\1&0\\1&1\\ \end{array} \right]=\big[\boldsymbol{z}_{1};\,\boldsymbol{z}_{2};\,\big]\end{aligned}$$
 
-#+BEGIN_SRC jupyter-python :exports code :results none
-Matrix(W) & T((-1, 1, 2))
-#+END_SRC
-
-#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
-dmath(Matrix(W) & T((-1, 1, 2)))
-#+END_SRC
-
-#+RESULTS:
-$$\left[ \begin{array}{cc}1&-1\\1&0\\1&1\\ \end{array} \right]$$
+Las transformaciones aplicadas quedan en ~G.TrC~, como en una eliminación.
 
 Con ~normalizada()~ cada columna se divide por su norma:
 
