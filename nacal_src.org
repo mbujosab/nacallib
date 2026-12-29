@@ -65,7 +65,7 @@
 Módulo nacal: Notación Asociativa para un curso de Álgebra Lineal (NAcAL).
 """
 
-__version__ = "0.5.53"
+__version__ = "0.5.54"
 __author__  = "Marcos Bujosa"
 __name__    = "nacal"
 
@@ -1065,7 +1065,7 @@ def reshape(self, orden=[]):
 #+BEGIN_SRC python
 
 def estructura(self):
-    """Devuelve la estructura de los componentes de un Sistema"""
+    """Devuelve la estructura de las componentes de un Sistema"""
     if isinstance(self, Vector):
         return [(type(self), (self.n,))]
     elif isinstance(self, Matrix):
@@ -1141,6 +1141,9 @@ def espacio_nulo(self, sust=[], Rn=[]):
 def sel(self, v, rep=False, sust=[]):
     """Devuelve el conjunto solución con las soluciones x de sistema*x=v
 
+    Si no hay solución devuelve el conjunto vacío, set(), como el
+    atributo eafin de la clase SEL.
+
     """
     A = self.copy().amplia(-v,1)
     operaciones = A.elim(0,False,sust).pasos[1]
@@ -1160,7 +1163,7 @@ def sel(self, v, rep=False, sust=[]):
         dispElim(MA, [[],pasos], [], sust)
     
     if (K|0).no_es_nulo():
-        return Sistema([])
+        return set()
     else:
         solP = factor(I(self.n).amplia(V0(self.n)) & T(pasos))|0
         return EAfin(self.espacio_nulo().sgen, solP, 1)
@@ -1192,7 +1195,7 @@ como en las listas de Python). El índice 0 selecciona el último
 elemento, y los índices negativos cuentan desde el último hacia atrás:
 -1 es el penúltimo, -2 el anterior al penúltimo, etc. ¡No coincide con
 las listas de Python, donde lista[-1] es el último elemento! Quien
-escriba v|-1 esperando el último componente obtendrá el penúltimo.
+escriba v|-1 esperando la última componente obtendrá la penúltima.
 
 Si el elemento indicado no existe se obtiene un IndexError cuyo
 mensaje dice cuántos elementos hay. Si j no es un número entero ni una
@@ -1316,18 +1319,18 @@ sistema obtenido será del mismo tipo que =self=, es decir, o un
 una =Matrix= dependiendo de a qué objeto se aplica el selector.
 
 Cuando el argumento =j= es de tipo =slice(start,stop,step)=, se crea
-un =Sistema= con la selección de ciertos componentes; comenzando por
-aquél cuyo índice es ~start~, y seleccionando de ~step~ en ~step~
-componentes hasta llegar al de índice ~stop~. Dicho sistema será del
+un =Sistema= con la selección de ciertas componentes; comenzando por
+aquella cuyo índice es ~start~, y seleccionando de ~step~ en ~step~
+componentes hasta llegar a la de índice ~stop~. Dicho sistema será del
 mismo tipo que ~self~. Si el primer argumento de ~slice~ es ~None~ se
-seleccionan los componentes empezando por el primero. Si el segundo
+seleccionan las componentes empezando por la primera. Si el segundo
 argumento de ~slice~ es ~None~ se recorren todos los índices hasta
-llegar al último componente. Si se omite el tercer argumento de
+llegar a la última componente. Si se omite el tercer argumento de
 ~slice~ (o si el tercer argumento es ~None~) entonces ~step~ es igual
-a uno. Así, ~slice(None,None)~ selecciona todos los componentes;
-~slice(2,None,2)~ selecciona los componentes pares hasta el final; y
-~slice(4,11,3)~ selecciona un componente de cada tres comenzando por
-el cuarto y hasta llegar al undécimo (es decir, los índices 4, 7 y
+a uno. Así, ~slice(None,None)~ selecciona todas las componentes;
+~slice(2,None,2)~ selecciona las componentes pares hasta el final; y
+~slice(4,11,3)~ selecciona una componente de cada tres comenzando por
+la cuarta y hasta llegar a la undécima (es decir, los índices 4, 7 y
 10).
 
 #+name: Operador selector por la derecha para la clase Sistema
@@ -1364,7 +1367,7 @@ primera columna de =2*A= y =2|A*b= es el segundo componente de =A*b=.
 Por eso, y porque Python también calcula las sumas y las restas antes
 que las selecciones, hay que escribir paréntesis en tres casos:
 
-- /Un número a la derecha de un componente./ Python lee =A|1*2= como
+- /Un número a la derecha de una componente./ Python lee =A|1*2= como
   =A|(1*2)=, es decir, como =A|2=: devuelve la segunda columna y *no
   da ningún error* (el módulo no puede darlo, pues recibe el índice
   ya calculado). Hay que escribir =(A|1)*2=, o poner el número a la
@@ -1404,7 +1407,7 @@ da =-2= o =-1=, que no es ni =True= ni =False=.
 
 #+BEGIN_EXAMPLE
 >>> A = Matrix([[1,0],[2,3]])
->>> ~A.traza()             # es ~4, y no la traza de la traspuesta
+>>> ~A.traza()             # es ~4, y no la traza de la transpuesta
 -5
 >>> (~A).traza()
 4
@@ -1730,10 +1733,13 @@ donde ~self~ es el =Sistema= y ~x~ es una =Matrix=.
 Fíjese que el /producto de matrices/ es un caso particular en el que
 el sistema $\SV{A}$ es una matriz $\Mat{A}$.
 
-Además, sabemos por las notas de la asignatura que en el caso
-particular de que el sistema $\SV{A}$ sea un vector, el resultado es
-una combinación lineal de las filas de la matriz \Mat{X} (es decir, el
-resultado es un vector). Para recordar que el vector resultante es una
+Además, cuando el sistema $\SV{A}$ es un vector, el libro define su
+producto por la matriz \Mat{X} como la combinación lineal de las
+filas de \Mat{X} cuyos coeficientes son las componentes del vector
+(lección 2), y demuestra después que la componente $j$-ésima del
+resultado es el producto punto del vector por la columna $j$-ésima de
+\Mat{X}. El código lo calcula de esta segunda manera, que es la regla
+general de más arriba. Para recordar que el vector resultante es una
 combinación lineal de las filas, lo representaremos en forma de fila.
 
 Python muestra el siguiente texto de ayuda al teclear
@@ -1750,9 +1756,9 @@ Parámetros:
 Resultado:
     Sistema del mismo tipo: Si x es int, float o sympy.Basic, devuelve 
        el Sistema que resulta de multiplicar cada componente por x
-    Objeto del mismo tipo de los componentes del Sistema: Si x es Vector,
-       devuelve una combinación lineal de los componentes del Sistema, 
-       donde los componentes de x son los coeficientes de la combinación.
+    Objeto del mismo tipo de las componentes del Sistema: Si x es Vector,
+       devuelve una combinación lineal de las componentes del Sistema, 
+       donde las componentes de x son los coeficientes de la combinación.
     Sistema del mismo tipo: Si x es Matrix, devuelve un Sistema cuyas 
        componentes son combinación lineal de las componentes originales.
        
@@ -1963,7 +1969,7 @@ descansa sobre este teorema!».
 El método implementa las demostraciones de la {{{libro(target:EliminacionPorColumnas,Sección 4.2 del libro)}}}
 (/Eliminación por columnas/). Recordemos sus definiciones:
 
-- El /pivote/ de una columna no nula es su primer componente no nulo, y su /posición de pivote/ es
+- El /pivote/ de una columna no nula es su primera componente no nula, y su /posición de pivote/ es
   el índice de la fila en la que se encuentra.
 - Una matriz es /pre-escalonada/ si las componentes a la derecha de cada pivote son nulas.
 - Una matriz es /escalonada/ si es pre-escalonada, los pivotes describen una escalera descendente y
@@ -1986,8 +1992,8 @@ programarlas es traducirlas a Python.
 El método ~elim~ pertenece a la clase ~Sistema~, y no a la subclase ~Matrix~, porque las
 transformaciones elementales actúan sobre cualquier sistema de vectores
 ({{{libro(target:TransfElementalesSistemas,Sección 9.3)}}}). Basta generalizar la idea de pivote: el pivote de un
-elemento del sistema es su primer componente no nulo, y si dicho componente es a su vez un
-~Sistema~, se busca dentro de él su primer componente no nulo, y así sucesivamente (por eso los
+elemento del sistema es su primera componente no nula, y si dicha componente es a su vez un
+~Sistema~, se busca dentro de él su primera componente no nula, y así sucesivamente (por eso los
 métodos ~primer_no_nulo~ y ~ultimo_no_nulo~ devuelven una lista de índices). De este modo el mismo
 código pre-escalona las columnas de una ~Matrix~, un ~Sistema~ de matrices (véase el ejemplo de la
 clase ~SEL~) o los sistemas «acoplados» de vectores de la
@@ -1997,7 +2003,7 @@ clase ~SEL~) o los sistemas «acoplados» de vectores de la
 
 El método recorre los elementos del sistema (las columnas, si se trata de una matriz) de izquierda
 a derecha. Si el elemento visitado no es nulo, se toma su pivote y con él se anulan, mediante
-transformaciones elementales, los componentes de los elementos /posteriores/ que están en esa misma
+transformaciones elementales, las componentes de los elementos /posteriores/ que están en esa misma
 posición de pivote. El bucle ~for~ del código hace exactamente eso: ~indiceXP~ es el índice del
 elemento visitado, ~pivote~ su pivote y ~Reduccion~ la secuencia de transformaciones que anula lo
 que hay a su derecha.
@@ -2008,10 +2014,11 @@ pasos siguientes solo suman a esos elementos posteriores múltiplos de otros ele
 que también tienen un cero en dicha posición. Por tanto, los ceros logrados a la derecha de cada
 pivote ya no se pierden.
 
-La demostración del libro llega al mismo sitio por inducción sobre el número de filas (pre-escalona
-las primeras filas y después se ocupa de la última), mientras que ~elim~ avanza columna a
-columna. El orden de las operaciones es distinto, pero en ambos casos se usa cada pivote para
-eliminar lo que tiene a su derecha, y el resultado es una matriz pre-escalonada.
+La demostración del libro hace inducción sobre el número de columnas que quedan por pre-escalonar
+y recorre las columnas de izquierda a derecha: es el mismo recorrido que hace ~elim~. Con la
+opción +1 los pasos son exactamente los de la demostración; por defecto se multiplica antes la
+columna (una transformación Tipo II) para no operar con fracciones, como advierte el libro tras
+el teorema.
 
 Tras la reducción, y solo si la variante elegida lo pide, se normalizan los pivotes y se reordenan
 los elementos para escalonar el sistema. El método no modifica el sistema original: opera sobre
@@ -2126,7 +2133,7 @@ siguiente tabla:
 |     +4 | Por filas: se opera con las filas en lugar de con las columnas                             |
 |    +10 | Normalización: se divide cada elemento no nulo por su pivote                              |
 |    +20 | Escalonamiento: se reordenan los elementos para que los pivotes formen una escalera        |
-|   +100 | De atrás hacia delante: con el último componente no nulo se elimina a su izquierda         |
+|   +100 | De atrás hacia delante: con la última componente no nula se elimina a su izquierda        |
 
 Así, la variante 32 (\(=20+10+2\)) realiza una doble reducción, normaliza los pivotes y escalona
 el resultado; es decir, obtiene la forma escalonada reducida.
@@ -2174,12 +2181,12 @@ Según la variante elegida se definen cinco objetos que usa el bucle principal:
 - ~sistema~ :: la copia del sistema sobre la que se opera (con las sustituciones de ~sust~ ya
   hechas).
 - ~recorrido~ :: el orden en el que se visitan los elementos.
-- ~XPivote~ y ~posicionXPivote~ :: el componente que hace de pivote en un elemento, y su posición.
+- ~XPivote~ y ~posicionXPivote~ :: la componente que hace de pivote en un elemento, y su posición.
 - ~componentesAmodificar~ :: los índices de los elementos en los que se va a eliminar.
 
-Por defecto, el recorrido es de izquierda a derecha, el pivote es el primer componente no nulo y
+Por defecto, el recorrido es de izquierda a derecha, el pivote es la primera componente no nula y
 se elimina en los elementos posteriores. Con la opción +100 todo se hace al revés: el recorrido
-es de derecha a izquierda, se usa el /último/ componente no nulo y se elimina en los elementos
+es de derecha a izquierda, se usa la /última/ componente no nula y se elimina en los elementos
 anteriores. Con la opción +2 se elimina en todos los elementos distintos del visitado.
 
 La eliminación por filas (opción +4) no necesita código propio. La
@@ -2219,7 +2226,7 @@ def metodos_auxiliares_de_la(variante):
         XPivote                   = lambda componente:  elementoPivote(componente)
         posicionXPivote           = lambda componente:  primer_no_nulo(componente)
         
-    if 4 in analisis_opcion_elegida(variante):   # reducción de los componentes en arreglos rectangulares
+    if 4 in analisis_opcion_elegida(variante):   # reducción de las componentes en arreglos rectangulares
         if (not self.es_arreglo_rectangular()) or (not all([item.es_de_composicion_uniforme() for item in self])):
             raise ValueError('El sistema debe ser un arreglo rectangular con componentes de composición uniforme')
         sistema = ~self.fullcopy().subs(sust);
@@ -2237,8 +2244,8 @@ def metodos_auxiliares_de_la(variante):
 ***** Reducción con un pivote
 
 La función ~Reduccion~ construye la secuencia de transformaciones que anula, con el pivote del
-elemento visitado, los componentes de los demás elementos que están en su posición de pivote. Si
-\(p\) es el pivote y \(a\) el componente que queremos anular en el elemento \(j\)-ésimo, hay dos
+elemento visitado, las componentes de los demás elementos que están en su posición de pivote. Si
+\(p\) es el pivote y \(a\) la componente que queremos anular en el elemento \(j\)-ésimo, hay dos
 modos de hacerlo:
 
 - Reducción rápida (opción +1). :: Es la de la demostración del libro: se resta al elemento
@@ -2310,9 +2317,9 @@ def Normalizacion(sistema):
     return filtradopasos(T([ (cociente(1, p), indiceXP) for p, indiceXP in pivotes ]))
 #+END_SRC
 
-El escalonamiento (opción +20) es la demostración del corolario de /Eliminación gaussiana/: «basta
-pre-escalonar la matriz y reordenar sus columnas para que los pivotes describan una escalera
-descendente, dejando las columnas nulas a la derecha». Para ello se recorren las filas de arriba
+El escalonamiento (opción +20) es la demostración del corolario de /Eliminación gaussiana/: se
+pre-escalona la matriz y se reordenan sus columnas, colocando primero las no nulas, ordenadas por
+su posición de pivote, y después las nulas. Para ello se recorren las filas de arriba
 a abajo; cada vez que se encuentra una fila que es posición de pivote de alguna columna aún no
 colocada, dicha columna se intercambia con la que ocupa el primer lugar todavía libre. Como solo
 se mueven columnas con pivote, las columnas nulas terminan a la derecha. La función devuelve la
@@ -2346,7 +2353,8 @@ def Escalonamiento(sistema):
 
 Nótese que el orden de las operaciones en el corolario de /Eliminación Gauss-Jordan/ del libro es
 escalonar, reducir y normalizar, mientras que ~elim(32)~ reduce, normaliza y escalona. El
-resultado es el mismo, pues la forma escalonada reducida de una matriz es única.
+resultado es el mismo; el propio libro avisa, tras el corolario, de que «el orden de las
+transformaciones no es fijo» y de que NAcAL deja la reordenación de las columnas para el final.
 
 ***** Registro de los pasos y sistema resultante
 
@@ -2363,7 +2371,7 @@ izquierda de la matriz, se añade al principio de la lista:
 #+BEGIN_SRC python
 def transformacionYPasos(sistema, operacion, pasosPrevios):
     pasoDado = operacion(sistema)
-    if 4 in analisis_opcion_elegida(variante):    # reducción de los componentes en arreglos rectangulares
+    if 4 in analisis_opcion_elegida(variante):    # reducción de las componentes en arreglos rectangulares
         pasosAcumulados = [~pasoDado] + pasosPrevios if pasoDado else pasosPrevios
     else:
         pasosAcumulados = pasosPrevios  + [pasoDado] if pasoDado else pasosPrevios
@@ -2393,7 +2401,7 @@ eliminaciones sin perder la historia (el método ~texYpasos~ se describe en el s
 #+name: Sistema final con los atributos del proceso de eliminación
 #+BEGIN_SRC python
 def sistemaFinalYPasosDchaIzda(sistema,transformaciones):
-    if 4 in analisis_opcion_elegida(variante):    # reducción de los componentes en arreglos rectangulares
+    if 4 in analisis_opcion_elegida(variante):    # reducción de las componentes en arreglos rectangulares
         TransformacionesPorLaIzquierda = filtradopasos(transformaciones)
         TransformacionesPorLaDerecha   = []
         if self.es_arreglo_rectangular():
@@ -2434,7 +2442,7 @@ lo mismo (se definen más adelante): ~Elim(A)~ es lo mismo que ~A.K()~.
 def K(self,rep=0, sust=[], repsust=0):
     """Una forma pre-escalonada por columnas (K) de una Matrix
 
-    Con cada pivote se anulan los componentes que tiene a su derecha, sin
+    Con cada pivote se anulan las componentes que tiene a su derecha, sin
     cambiar las columnas de sitio. A.K() es lo mismo que A.elim(0) y que
     Elim(A).
 
@@ -2525,12 +2533,12 @@ def UR(self,rep=0, sust=[], repsust=0):
 Usaremos la matriz del ejemplo de la {{{libro(target:ElimIzdaDcha,Sección 4.2.1 del libro)}}}.
 
 #+BEGIN_SRC jupyter-python :exports code :results silent
-A = Matrix( [ [0,2,2], [1,-2,-8], [1,1,1] ] )
+A = Matrix( [ [0,1,1], [2,-2,2], [2,-8,-4] ] )
 #+END_SRC
 
 El atributo ~tex~ de la forma pre-escalonada muestra el proceso. Con el pivote de la primera
-columna (el 1 de la segunda fila) se anulan los componentes de la segunda fila que están a su
-derecha, y después se hace lo mismo con el pivote de la segunda columna (el 2 de la primera fila):
+columna (el 2 de la segunda fila) se anulan las componentes de la segunda fila que están a su
+derecha, y después se hace lo mismo con el pivote de la segunda columna (el 1 de la primera fila):
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 A.K().tex
@@ -2541,7 +2549,7 @@ displaymath(A.K().tex)
 #+END_SRC
 
 #+RESULTS:
-$$\left[ \begin{array}{ccc}0&2&2\\1&-2&-8\\1&1&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(2\right)\mathbf{1}+\mathbf{2} \right]\\\left[\left(8\right)\mathbf{1}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}0&2&2\\1&0&0\\1&3&9\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}0&2&0\\1&0&0\\1&3&6\\ \end{array} \right]$$
+$$\left[ \begin{array}{ccc}0&1&1\\2&-2&2\\2&-8&-4\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(1\right)\mathbf{1}+\mathbf{2} \right]\\\left[\left(-1\right)\mathbf{1}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}0&1&1\\2&0&0\\2&-6&-6\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}0&1&0\\2&0&0\\2&-6&0\\ \end{array} \right]$$
 
 Cada flecha es un /paso/, y el atributo ~pasos~ los guarda todos. La primera lista está vacía
 porque no se ha transformado ninguna fila:
@@ -2556,7 +2564,7 @@ dprint(K.pasos)
 #+END_SRC
 
 #+RESULTS:
-=[[], [T([(2, 1, 2), (8, 1, 3)]), T([(-1, 2, 3)])]]=
+=[[], [T([(1, 1, 2), (-1, 1, 3)]), T([(-1, 2, 3)])]]=
 
 El atributo ~TrC~ es la secuencia completa de transformaciones de las columnas
 
@@ -2569,7 +2577,7 @@ dmath(K.TrC)
 #+END_SRC
 
 #+RESULTS:
-$$\underset{\begin{subarray}{c} \left[\left(2\right)\mathbf{1}+\mathbf{2} \right]\\\left[\left(8\right)\mathbf{1}+\mathbf{3} \right]\\\left[\left(-1\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}$$
+$$\underset{\begin{subarray}{c} \left[\left(1\right)\mathbf{1}+\mathbf{2} \right]\\\left[\left(-1\right)\mathbf{1}+\mathbf{3} \right]\\\left[\left(-1\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}$$
 
 y al aplicarla sobre ~A~ se obtiene de nuevo la forma pre-escalonada:
 
@@ -2589,11 +2597,11 @@ sobre la copia ~Matrix(A)~).
 
 Las {{{libro(targ:posicionPivote,posiciones de pivote)}}} se leen en la forma pre-escalonada: hay
 pivote en las columnas no nulas, y el método ~primer_no_nulo~ de cada una da (en una lista) el
-índice de la fila de su pivote. En esta matriz las tres columnas tienen pivote; las posiciones
-(fila, columna) son:
+índice de la fila de su pivote. En esta forma pre-escalonada la tercera columna es nula; las
+posiciones (fila, columna) de los pivotes de las otras dos son:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
-K7 = Matrix( [ [0,2,2], [1,-2,-8], [1,1,1] ] ).K()
+K7 = Matrix( [ [0,1,1], [2,-2,2], [2,-8,-4] ] ).K()
 [(columna.primer_no_nulo()[0], j) for j, columna in enumerate(K7, 1) if columna.no_es_nulo()]
 #+END_SRC
 
@@ -2602,7 +2610,7 @@ dprint([(columna.primer_no_nulo()[0], j) for j, columna in enumerate(K7, 1) if c
 #+END_SRC
 
 #+RESULTS:
-=[(2, 1), (1, 2), (3, 3)]=
+=[(2, 1), (1, 2)]=
 
 ***** Reducción con y sin fracciones
 
@@ -2652,7 +2660,7 @@ displaymath(A.L().tex)
 #+END_SRC
 
 #+RESULTS:
-$$\left[ \begin{array}{ccc}0&2&2\\1&-2&-8\\1&1&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(2\right)\mathbf{1}+\mathbf{2} \right]\\\left[\left(8\right)\mathbf{1}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}0&2&2\\1&0&0\\1&3&9\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}0&2&0\\1&0&0\\1&3&6\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\mathbf{1}\rightleftharpoons\mathbf{2}\right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}2&0&0\\0&1&0\\3&1&6\\ \end{array} \right]$$
+$$\left[ \begin{array}{ccc}0&1&1\\2&-2&2\\2&-8&-4\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(1\right)\mathbf{1}+\mathbf{2} \right]\\\left[\left(-1\right)\mathbf{1}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}0&1&1\\2&0&0\\2&-6&-6\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}0&1&0\\2&0&0\\2&-6&0\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\mathbf{1}\rightleftharpoons\mathbf{2}\right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}1&0&0\\0&2&0\\-6&2&0\\ \end{array} \right]$$
 
 Para obtener la forma escalonada reducida se elimina también a la izquierda de cada pivote, se
 normalizan los pivotes y, si hace falta, se intercambian las columnas. En el siguiente ejemplo la
@@ -2685,7 +2693,7 @@ displaymath(A.U().tex)
 #+END_SRC
 
 #+RESULTS:
-$$\left[ \begin{array}{ccc}0&2&2\\1&-2&-8\\1&1&1\\ \end{array} \right]\xrightarrow[\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{1}+\mathbf{3} \right]\\\left[\left(2\right)\mathbf{3}\right]\\\left[\left(1\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}]{}\left[ \begin{array}{ccc}0&2&2\\1&0&-6\\2&0&0\\ \end{array} \right]\xrightarrow[\underset{\begin{subarray}{c} \left[\left(-2\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}]{}\left[ \begin{array}{ccc}0&2&2\\1&0&-6\\0&0&12\\ \end{array} \right]\xrightarrow[\underset{\begin{subarray}{c} \left[\mathbf{1}\rightleftharpoons\mathbf{2}\right]\end{subarray}}{\pmb{\tau}}]{}\left[ \begin{array}{ccc}1&0&-6\\0&2&2\\0&0&12\\ \end{array} \right]$$
+$$\left[ \begin{array}{ccc}0&1&1\\2&-2&2\\2&-8&-4\\ \end{array} \right]\xrightarrow[\underset{\begin{subarray}{c} \left[\left(8\right)\mathbf{1}+\mathbf{3} \right]\\\left[\left(2\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}]{}\left[ \begin{array}{ccc}0&1&1\\2&0&4\\2&0&4\\ \end{array} \right]\xrightarrow[\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}]{}\left[ \begin{array}{ccc}0&1&1\\2&0&4\\0&0&0\\ \end{array} \right]\xrightarrow[\underset{\begin{subarray}{c} \left[\mathbf{1}\rightleftharpoons\mathbf{2}\right]\end{subarray}}{\pmb{\tau}}]{}\left[ \begin{array}{ccc}2&0&4\\0&1&1\\0&0&0\\ \end{array} \right]$$
 
 ***** Eliminaciones encadenadas
 
@@ -2721,8 +2729,8 @@ dprint(KU.pasos)
 
 ***** Eliminación de atrás hacia delante
 
-Con la opción +100 se recorren las columnas de derecha a izquierda, y con el último componente no
-nulo de cada una se anula lo que hay a su izquierda:
+Con la opción +100 se recorren las columnas de derecha a izquierda, y con la última componente no
+nula de cada una se anula lo que hay a su izquierda:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 A.elim(100).tex
@@ -2733,7 +2741,7 @@ displaymath(A.elim(100).tex)
 #+END_SRC
 
 #+RESULTS:
-$$\left[ \begin{array}{ccc}0&2&2\\1&-2&-8\\1&1&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{3}+\mathbf{1} \right]\\\left[\left(-1\right)\mathbf{3}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}-2&0&2\\9&6&-8\\0&0&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(2\right)\mathbf{1}\right]\\\left[\left(-3\right)\mathbf{2}+\mathbf{1} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}-4&0&2\\0&6&-8\\0&0&1\\ \end{array} \right]$$
+$$\left[ \begin{array}{ccc}0&1&1\\2&-2&2\\2&-8&-4\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(2\right)\mathbf{1}\right]\\\left[\left(1\right)\mathbf{3}+\mathbf{1} \right]\\\left[\left(-2\right)\mathbf{3}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}1&-1&1\\6&-6&2\\0&0&-4\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(1\right)\mathbf{2}+\mathbf{1} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc}0&-1&1\\0&-6&2\\0&0&-4\\ \end{array} \right]$$
 
 
 **** Representación de los procesos de eliminación Gaussiana
@@ -2775,8 +2783,8 @@ def texYpasos(data, pasos, rep=0, sust=[], repsust=0):
 
 Cuando mostramos los pasos, es más legible mostrar únicamente los
 que modifican la matriz (omitiendo sustituciones de una columna por
-ella misma, productos de una columna por 1, o sumas de un vector nulo
-a una columna). 
+ella misma, productos de una columna por 1, o sumar a una columna
+cero veces otra). 
 
 El atributo ~tex~ guardará el código \LaTeX{} que muestra el proceso
 completo. Si ha habido transformaciones previas, la cadena de \LaTeX{}
@@ -2825,7 +2833,7 @@ class TexDesarrollo(str):
 #+BEGIN_SRC python
 
 def rprElim(data, pasos, TexPasosPrev=[], sust=[], metodo=factor):
-    """Escribe en LaTeX los pasos efectivos y los sucesivos sistemas
+    """Escribe en LaTeX los pasos y los sucesivos sistemas
 
     Parámetros:
         data (Sistema): sistema de partida (no se modifica)
@@ -2873,7 +2881,7 @@ def rprElim(data, pasos, TexPasosPrev=[], sust=[], metodo=factor):
 #+BEGIN_SRC python
 
 def rprElimCF(data, pasos, TexPasosPrev=[], sust=[], metodo=factor):
-    """Escribe en LaTeX los pasos efectivos y los sucesivos arreglos rectangulares
+    """Escribe en LaTeX los pasos y los sucesivos arreglos rectangulares
 
     Pone dos flechas por paso: primero la de las columnas y después
     la de las filas. Exige el mismo número de pasos en las filas y en
@@ -2903,7 +2911,7 @@ def rprElimCF(data, pasos, TexPasosPrev=[], sust=[], metodo=factor):
 #+BEGIN_SRC python
 
 def rprElimFyC(data, pasos, TexPasosPrev=[], sust=[], metodo=factor):
-    """Escribe en LaTeX los pasos efectivos y los sucesivos arreglos rectangulares
+    """Escribe en LaTeX los pasos y los sucesivos arreglos rectangulares
 
     Pone una flecha por paso, con la transformación de las filas
     debajo y la de las columnas encima. Exige el mismo número de pasos
@@ -3251,7 +3259,7 @@ Con =por_linea= el resultado es un entorno =aligned= (del paquete
 quizá la última) y, excepto la primera, comienzan con una flecha. Hasta la
 versión 0.5.5 =por_linea= contaba pasos (flechas), y la primera línea llevaba
 un sistema más que las demás. La opción =compacto= usa la
-longitud =\arraycolsep= de \LaTeX{}, que los cuadernos Jupyter no
+longitud =\arraycolsep= de \LaTeX{}, que los Notebooks de Jupyter no
 interpretan (es una opción pensada para documentos). Con =pasos= cada
 flecha que sustituye a varios pasos omitidos se rotula con la
 composición de las transformaciones omitidas (los rótulos superiores
@@ -3746,7 +3754,7 @@ def retoca_tex(tex, ceros=True, resalta=None, ceros_en_vectores=True):
 
 Necesitamos indicar a Python cómo representar los objetos de tipo
 =Sistema=. Los sistemas son secuencias finitas de objetos que
-representaremos con corchetes, separando los elementos por ``;''
+representaremos con corchetes, con un ``;'' después de cada elemento
 \begin{displaymath}
   \Vect{v}=[v_1;\ \ldots;\ v_n;]
 \end{displaymath}
@@ -3866,7 +3874,7 @@ def _repr_png_(self):
 ***** Método para establecer los índices donde poner marcas de corte de un Sistema
 
 Para separar visualmente distintas partes de un sistema es necesario
-indicar los índices de los componentes tras lo que se mostrará una
+indicar los índices de las componentes tras lo que se mostrará una
 barra vertical. Para especificar dichos índices se llama al método
 =csis()= (que usaremos para visualmente /cortar un sistema/, por
 ejemplo para separar visualmente las columnas de una matriz).
@@ -4509,9 +4517,9 @@ Necesitamos indicar a Python cómo representar los objetos de tipo
 ~Vector~.
 
 Los vectores son secuencias finitas de números que escribimos entre
-paréntesis en horizontal
+paréntesis en horizontal (con una coma detrás de cada elemento)
 \begin{displaymath}
-  \Vect{v}=(v_1,\ldots,v_n)
+  \Vect{v}=(v_1,\ldots,v_n,)
 \end{displaymath}
 o en vertical
 \begin{displaymath}
@@ -4603,10 +4611,10 @@ números. La subclase ~Polinomio~ permite que los elementos de un ~Sistema~ sean
 que la eliminación y las clases ~Homogenea~ y ~SEL~ operen con ellos igual que con vectores de
 \R[n] o con matrices.
 
-Un ~Polinomio~ es un ~Vector~ cuyos componentes son los coeficientes, ordenados de menor a mayor
+Un ~Polinomio~ es un ~Vector~ cuyas componentes son los coeficientes, ordenados de menor a mayor
 grado; es decir, sus coordenadas respecto de la base $1,\ x,\ x^2,\ldots$ Lo único que cambia es su
 representación, que es la habitual de un polinomio (también escrito de menor a mayor grado).
-Consecuentemente, el /pivote/ de un polinomio no nulo (su primer componente no nulo) es el
+Consecuentemente, el /pivote/ de un polinomio no nulo (su primera componente no nula) es el
 coeficiente de su término de menor grado, que es el primero que aparece escrito.
 
 No basta con usar las expresiones simbólicas de Sympy como elementos de un ~Sistema~, pues para
@@ -4650,7 +4658,7 @@ ValueError: Solo se operan Polinomios de la misma variable, y uno tiene la
 #+BEGIN_SRC python
 """Clase para los polinomios de una variable
 
-Un Polinomio es un Vector cuyos componentes son los coeficientes del
+Un Polinomio es un Vector cuyas componentes son los coeficientes del
 polinomio ordenados de menor a mayor grado.
 
 Parámetros:
@@ -4786,10 +4794,16 @@ def __or__(self, j):
     2
     >>> Polinomio(1 + 2*x) | 5
     0
+    >>> t = sympy.symbols('t')
+    >>> Polinomio(1 + 2*t + 3*t**2) | (1,3)
+    Polinomio(1 + 3*t)
     """
     if isinstance(j, int) and j > len(self):
         return sympy.S.Zero
-    return Sistema.__or__(self, j)
+    seleccion = Sistema.__or__(self, j)
+    if isinstance(seleccion, Polinomio):       # con lista, tupla o slice: misma variable
+        seleccion = Polinomio(seleccion.lista, self.rpr, self.variable)
+    return seleccion
 
 def igualados(self, other):
     """Los dos polinomios con el mismo número de coeficientes"""
@@ -5018,7 +5032,7 @@ def __init__(self, arg):
 
 def __invert__(self):
     """
-    Devuelve la traspuesta de un BlockM.
+    Devuelve la transpuesta de un BlockM.
     
     Ejemplo:
     >>> ~BlockM([ [1,2,3], [2,4,6] ])
@@ -5316,12 +5330,12 @@ def latex(self):
 
 ***** Método para definir puntos de corte en los elementos de un BlockM (sus ``filas'')
 
-Para separar visualmente los elementos de los componentes (de los
+Para separar visualmente los elementos de las componentes (de los
 ~BlockV~ o columnas) de un ~BlockM~ es necesario indicar los índices
 de los puntos de corte de sus elementos (tras los que se mostrará una
 línea horizontal). Para especificar dichos índices se llama al método
 =cele()= (pues lo usaremos para separar visualmente algunos elementos
-en todos los componentes ---es decir, en todos los ~BlockV~ o
+en todas las componentes ---es decir, en todos los ~BlockV~ o
 columnas--- del ~BlockM~; por ejemplo, para /cortar por filas/ una
 matriz).
 
@@ -5531,13 +5545,27 @@ def es_cuadrada(self):
     return self.m==self.n
     
 def es_simetrica(self):
-    """Indica si es cierto que la Matrix es simétrica"""
-    return self == ~self
+    """Indica si es cierto que la Matrix es simétrica (igual a su transpuesta)
+
+    Comprueba que la diferencia con la transpuesta es nula; así, con
+    letras, no depende de cómo esté escrita cada expresión.
+
+    >>> a = sympy.symbols('a')
+    >>> Matrix([[1, (a+1)**2], [a**2+2*a+1, 1]]).es_simetrica()
+    True
+    """
+    return self.es_cuadrada() and (self - ~self).es_nulo()
     
 def es_antisimetrica(self):
     """Indica si es cierto que la Matrix es antisimétrica (igual a la
-    opuesta de su transpuesta)"""
-    return self == -(~self)
+    opuesta de su transpuesta)
+
+    Comprueba que la suma con la transpuesta es nula.
+
+    >>> Matrix([[0, 2], [-2, 0]]).es_antisimetrica()
+    True
+    """
+    return self.es_cuadrada() and (self + ~self).es_nulo()
     
 def es_triangularSup(self):
     """Indica si es cierto que la Matrix es triangular superior"""
@@ -5613,9 +5641,10 @@ Ahora podemos calcular la \texttt{n}-ésima potencia de una =Matrix=.
 Cuando =n= es un entero positivo, basta multiplicar la =Matrix=
 por sí misma =n= veces.
 
-Si =n= es un entero negativo, entonces necesitamos calcular la inversa
-de la \texttt{n}-ésima potencia; para ello se usará el método de
-eliminación Gaussiano que se describe en el
+Si =n= es un entero negativo se calcula la inversa de la potencia de
+exponente =-n=, que es como el libro define las potencias negativas;
+la inversa se obtiene con el método ~inversa~ (eliminación
+Gauss-Jordan), que se describe en el
 Capítulo\nbsp{}[[*~Sistemas~ obtenidos tras algunos procedimientos específicos de eliminación]].
 
 #+name: Potencia de una Matrix
@@ -5657,6 +5686,7 @@ def det(self, sust=[]):
     4 - k**2
     """
     if not self.es_cuadrada(): raise ValueError(error_no_cuadrada(self))
+    if no_conmuta(self):       raise ValueError(texto_de_salida('determinante_por_bloques'))
                                                                
     def cof(self,f,c):
         """Cofactor de la fila f y columna c"""
@@ -6039,7 +6069,7 @@ contrario la forma escalonada reducida tiene columnas nulas, \Mat{A} es singular
 El código sigue esos pasos:
 
 1. Encadena tres eliminaciones (véase la tabla de variantes): la doble reducción ~elim(2)~ anula
-   los componentes a ambos lados de cada pivote, ~elim(20)~ reordena las columnas para escalonar la
+   las componentes a ambos lados de cada pivote, ~elim(20)~ reordena las columnas para escalonar la
    matriz y ~elim(10)~ normaliza los pivotes. El resultado es la forma escalonada reducida, y el
    atributo ~pasos~ acumula las transformaciones de las tres etapas.
 2. Si la matriz es singular se produce un error.
@@ -6285,7 +6315,7 @@ def determinante(self, rep = False, sust = [], repsust = False):
 #+name: Diagonalizando por Semejanza en una matriz por bloques triangulares
 #+BEGIN_SRC python :noweb no-export
 def diagonalizaS(self, espectro, rep=False, sust=[], repsust=False):
-    <<Texto de ayuda para la clase DiagonalizaS>>
+    """Diagonaliza por semejanza (véase el texto de ayuda de la clase DiagonalizaS)"""
     D            = Matrix(self).copy().subs(sust)
     # Dd es la matriz que se muestra en el desarrollo: con los símbolos, salvo que se pida
     # repsust (como en la eliminación). El cálculo se hace con D.
@@ -6412,7 +6442,7 @@ if T(TrCol):
 #+name: Diagonalizando por Congruencia una matriz simétrica
 #+BEGIN_SRC python :noweb no-export
 def diagonalizaC(self, rep=False, sust=[], variante=0, repsust=False):
-    <<Texto de ayuda para la clase DiagonalizaC>>
+    """Diagonaliza por congruencia (véase el texto de ayuda de la clase DiagonalizaC)"""
     <<Definición del método auxiliar BuscaPrimerNoNuloEnLaDiagonal>>
     if not variante in {0,1}:
         raise ValueError('La variante debe ser 0 o 1')
@@ -6488,7 +6518,7 @@ D = (T(pasos[0]) & D & T(pasos[1])).subs(sust)
 #+BEGIN_SRC python :noweb no-export
 
 def diagonalizaO(self, espectro, sust=[]):
-    <<Texto de ayuda para la clase DiagonalizaO>>
+    """Diagonaliza ortogonalmente (véase el texto de ayuda de la clase DiagonalizaO)"""
     D            = Matrix(self).copy().subs(sust)
     
     if not D.es_simetrica():
@@ -6513,7 +6543,7 @@ def diagonalizaO(self, espectro, sust=[]):
         
         
         q = ( (I(k) & T(TrCol)).subs(sust) )|0
-        q = (sympy.sqrt(q*q)) * q
+        q = q.normalizado()
         
         Q = BaseOrtNor(q).concatena(M0(k,nmenosk)).apila( \
                 M0(nmenosk,k).concatena(I(nmenosk)))  if nmenosk else BaseOrtNor(q)
@@ -6793,8 +6823,10 @@ Hay cuatro cosas que conviene tener presentes:
 - *La inversa se da por supuesta.* ~A**-1~ existe porque quien escribe lo dice.
 - *Se cuentan bloques, no filas ni columnas.* El rango y las dimensiones que calcula el módulo son
   números de bloques, y no dicen nada si no se conocen los tamaños. El determinante no se calcula
-  (~Determinante~ da un error: el producto de los pivotes no es el determinante), y tampoco están
-  disponibles ~Homogenea~, los subespacios ni ~SEL~ cuando la solución no es única.
+  (~Determinante~, ~determinante()~ y ~det()~ dan un error: el producto de los pivotes no es el
+  determinante). ~Homogenea~, los subespacios y ~SEL~ con solución no única no se detienen, pero
+  lo que responden cuenta bloques (un 1 es el bloque \Mat{I}), así que tampoco dice nada si no se
+  conocen los tamaños.
 
 Por ejemplo, el sistema anterior se resuelve con los mismos pasos que si los bloques fueran
 números: se apila la identidad bajo la matriz ampliada con el lado derecho cambiado de signo, se
@@ -7182,7 +7214,7 @@ Son una forma alternativa de llamar a los métodos ~.K()~, ~.L()~,
 ~.R()~, ~.U()~ y ~.UR()~ (~ElimF~ no tiene método equivalente: es
 ~elim(4)~). Los dos últimos, ~.U()~ y ~.UR()~ (es decir,
 ~ElimGF~ y ~ElimGJF~) solo tienen sentido si el Sistema es un arreglo
-rectangular y cada uno de sus componentes es de composición uniforme,
+rectangular y cada una de sus componentes es de composición uniforme,
 es decir, es necesario que las operaciones de eliminación estén
 definidas entre los elementos de cada componente del sistema. Es el
 método correspondiente a la eliminación por filas en matrices.
@@ -7434,7 +7466,10 @@ class ElimGJF(Sistema):
        :header-args+: :noweb-ref Definición de las subclases InvMatX
        :END:
 
-Son una forma alternativa de llamar al método ~.inversa()~,
+Las tres calculan la inversa y guardan el desarrollo: ~InvMat~ por columnas (es otro modo de
+llamar al método ~.inversa()~), ~InvMatF~ por filas e ~InvMatFC~ primero con las filas y después
+con las columnas.
+
 #+BEGIN_SRC python :noweb no-export
 
 class InvMat(Sistema):
@@ -7466,8 +7501,7 @@ class InvMat(Sistema):
     """
     def __init__(self, sistema, rep=0, sust=[], repsust=0):
         """Devuelve la matriz inversa y los pasos dados sobre las columnas
-
-           y evitando operar con fracciones.  Si rep es no nulo, se
+           (evitando operar con fracciones).  Si rep es no nulo, se
            muestran en Jupyter los pasos dados
 
         """
@@ -7518,8 +7552,7 @@ class InvMatF(Sistema):
     """
     def __init__(self, sistema, rep=0, sust=[], repsust=0):
         """Devuelve la matriz inversa y los pasos dados sobre las filas
-
-           y evitando operar con fracciones.  Si rep es no nulo, se
+           (evitando operar con fracciones).  Si rep es no nulo, se
            muestran en Jupyter los pasos dados
 
         """
@@ -7543,11 +7576,40 @@ class InvMatF(Sistema):
 #+BEGIN_SRC python :noweb no-export
 
 class InvMatFC(Sistema):
-    """Inversa de una Matrix cuadrada, calculada por eliminación por filas y columnas (rep=1 muestra los pasos)"""
+    """Inversa de una Matrix cuadrada, calculada por eliminación por filas y columnas (rep=1 muestra los pasos)
+
+    Primero transforma las filas y después las columnas. El resultado
+    es una Matrix: la inversa. Si la matriz es singular (o no es
+    cuadrada) da un error.
+
+    Parámetros:
+        sistema (Matrix): matriz cuadrada
+        rep (bool): si es cierto se muestran en Jupyter los pasos dados
+            y, debajo, el producto C*F
+        sust (list): reglas de sustitución de variables simbólicas
+        repsust (bool): si es cierto los pasos se muestran tras la
+            sustitución
+
+    Atributos:
+        F (Matrix): la identidad tras aplicar a sus filas las
+            transformaciones de las filas
+        C (Matrix): la identidad tras aplicar a sus columnas las
+            transformaciones de las columnas. La inversa es C*F
+        texProducto (str): código LaTeX del producto C*F
+        TrC, TrF: transformaciones aplicadas a las columnas y a las filas
+        pasos (list): [pasos sobre las filas, pasos sobre las columnas]
+        tex (str): código LaTeX con los pasos dados
+
+    Ejemplos:
+    >>> A = Matrix([[1,1],[1,2]])
+    >>> InvMatFC(A)
+    Matrix([Vector([2, -1]), Vector([-1, 1])])
+    >>> InvMatFC(A).C * InvMatFC(A).F == A**-1
+    True
+    """
     def __init__(self, sistema, rep=0, sust=[], repsust=0):
         """Devuelve la matriz inversa y los pasos dados sobre las filas y columnas
-
-           y evitando operar con fracciones.  Si rep es no nulo, se
+           (evitando operar con fracciones).  Si rep es no nulo, se
            muestran en Jupyter los pasos dados y, debajo, el producto
            de la matriz de debajo por la de la derecha, que es la
            inversa (su código LaTeX se guarda en el atributo
@@ -7593,24 +7655,30 @@ la matriz con la que se ha logrado.
 #+ATTR_LATEX: :environment tabularx :width \textwidth :align ll>{\raggedright\arraybackslash}Xc>{\raggedright\arraybackslash}X
 | Método                        | Matriz        | Resultado =D=                                 | Atributo | Relación                       |
 |-------------------------------+---------------+-----------------------------------------------+----------+--------------------------------|
-| =A.diagonalizaS(espectro)=    | cuadrada      | diagonal (o triangular por bloques) semejante | =S=      | $\Mat{S}^{-1}\Mat{A}\Mat{S}=\Mat{D}$ |
+| =A.diagonalizaS(espectro)=    | cuadrada      | diagonal (o por bloques triangulares) semejante | =S=      | $\Mat{S}^{-1}\Mat{A}\Mat{S}=\Mat{D}$ |
 | =A.diagonalizaO(espectro)=    | simétrica     | diagonal semejante                            | =Q=      | $\MatT{Q}\Mat{A}\Mat{Q}=\Mat{D}$, con \Mat{Q} ortogonal |
 | =A.diagonalizaC()=            | simétrica     | diagonal congruente                           | =B=      | $\MatT{B}\Mat{A}\Mat{B}=\Mat{D}$ |
 
 - *Por semejanza* (=diagonalizaS=;
-  {{{libro(target:DiagonalizacionPorSemejanza,Sección 17.2 del libro)}}}). Hay que indicar el espectro: una
-  lista con los autovalores, cada uno repetido tantas veces como su
-  multiplicidad algebraica. Para cada autovalor $\lambda$ se resta
+  {{{libro(target:DiagonalizacionPorSemejanza,Sección 17.2 del libro)}}}). Hay que indicar la
+  lista de los autovalores, cada uno repetido tantas veces como su
+  multiplicidad algebraica (el libro llama /espectro/ al conjunto de
+  los autovalores, sin repeticiones; el argumento =espectro= es esa
+  lista con las repeticiones). Para cada autovalor $\lambda$ se resta
   $\lambda\Mat{I}$, se anulan componentes con transformaciones
   elementales de las columnas, se aplican a las filas las
   transformaciones inversas «espejo» (para que la matriz siga siendo
-  semejante a la inicial) y se vuelve a sumar $\lambda\Mat{I}$. Las
-  columnas de =S= son autovectores. Si la matriz no es diagonalizable,
-  el resultado es triangular inferior por bloques, con un bloque por
-  cada autovalor.
+  semejante a la inicial) y se vuelve a sumar $\lambda\Mat{I}$. Si la
+  matriz es diagonalizable, =D= es diagonal y todas las columnas de
+  =S= son autovectores. Si no lo es, =D= es /diagonal por bloques
+  triangulares/ (un bloque triangular inferior por cada autovalor, con
+  el autovalor en su diagonal) siempre que en la lista los autovalores
+  iguales vayan seguidos; y entonces solo son autovectores las
+  columnas de =S= que están bajo columnas de =D= que son múltiplos de
+  columnas de la identidad (siempre hay al menos una).
 - *Ortogonalmente* (=diagonalizaO=;
   {{{libro(target:DiagonalizacionOrtogonal,Sección 18.4 del libro)}}}). Solo para matrices simétricas, y
-  también requiere el espectro. Las columnas de =Q= son autovectores
+  también requiere la lista de los autovalores. Las columnas de =Q= son autovectores
   de norma uno y perpendiculares entre sí. No guarda el desarrollo
   (no tiene atributo =tex=).
 - *Por congruencia* (=diagonalizaC=;
@@ -7619,30 +7687,34 @@ la matriz con la que se ha logrado.
   transformaciones que a las columnas. Los números de la diagonal no
   son, en general, los autovalores, pero hay tantos positivos,
   negativos y nulos como autovalores positivos, negativos y nulos. Por
-  defecto evita las fracciones; con ~variante=1~ no lo hace.
+  defecto evita las fracciones multiplicando antes la columna (y la
+  fila); con ~variante=1~ solo usa transformaciones Tipo I, como el
+  libro al repetir uno de sus ejemplos (se hacen menos operaciones y no
+  cambia el determinante, aunque aparecen fracciones).
 
-En los dos métodos que usan el espectro, los autovalores aparecen en
+En los dos métodos que reciben la lista de autovalores, estos aparecen en
 la diagonal en orden inverso al de la lista indicada, y el atributo
 =espectro= del resultado los guarda en el orden en que aparecen.
 
 | Argumento  | Métodos                          | Significado                                              |
 |------------+----------------------------------+----------------------------------------------------------|
-| =espectro= | =diagonalizaS=, =diagonalizaO=   | lista de autovalores (con sus multiplicidades)           |
+| =espectro= | =diagonalizaS=, =diagonalizaO=   | lista de autovalores (con sus repeticiones)              |
 | =rep=      | =diagonalizaS=, =diagonalizaC=   | si no es nulo, muestra el proceso en Jupyter             |
 | =sust=     | los tres                         | lista de sustituciones de símbolos                       |
-| =variante= | =diagonalizaC=                   | si es 1 no evita las fracciones                          |
+| =variante= | =diagonalizaC=                   | con 1, solo transformaciones Tipo I                      |
 
 Como con la eliminación, =diagonalizaS= y =diagonalizaC= guardan el
 proceso en el atributo =tex= y las transformaciones en =pasos=, =TrF=
 (filas) y =TrC= (columnas). Las clases =DiagonalizaS=, =DiagonalizaO=
 y =DiagonalizaC= (descritas más abajo) son otra manera de llamar a
 estos métodos: ~DiagonalizaS(A, espectro)~ es lo mismo que
-~A.diagonalizaS(espectro)~.
+~A.diagonalizaS(espectro)~ (salvo que la clase =DiagonalizaO= no
+admite =sust=: con ella se sustituye antes).
 
 Si la lista no contiene los autovalores de la matriz con sus
 multiplicidades, se produce un error que indica el motivo.
 
-*Cómo obtener el espectro.* El módulo no calcula los autovalores: son las raíces del polinomio
+*Cómo obtener la lista de autovalores.* El módulo no calcula los autovalores: son las raíces del polinomio
 característico ({{{libro(target:CalculoDeAutovalores,lección 16 del libro)}}}), que es el determinante de $\Mat{A}-\lambda\Mat{I}$. La
 función ~sympy.roots~ da cada raíz con su multiplicidad algebraica, y con eso se escribe la lista:
 
@@ -7712,8 +7784,8 @@ dprint(F8.diagonalizaS(espectro8).es_diagonal())
 =False=
 
 *Cómo clasificar una forma cuadrática.* Con los signos de la diagonal que da ~diagonalizaC~
-({{{libro(target:TiposDeFormasCuadraticas,lección 19 del libro)}}}): es definida positiva si todos son positivos, semidefinida positiva si
-ninguno es negativo, definida negativa si todos son negativos, semidefinida negativa si ninguno es
+({{{libro(target:TiposDeFormasCuadraticas,lección 19 del libro)}}}): es definida positiva si todos son positivos, semi-definida positiva si
+ninguno es negativo, definida negativa si todos son negativos, semi-definida negativa si ninguno es
 positivo, e indefinida si los hay positivos y negativos. La siguiente es indefinida:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
@@ -7874,7 +7946,7 @@ dprint(~C.B * A * C.B == C)
 #+RESULTS:
 =True=
 
-Con ~variante=1~ no se evitan las fracciones:
+Con ~variante=1~ solo se usan transformaciones Tipo I (y aparecen fracciones):
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 A.diagonalizaC(variante=1)
@@ -7889,7 +7961,8 @@ $$\left[ \begin{array}{cc}2&0\\[0.6ex]0&\frac{3}{2}\\ \end{array} \right]$$
 
 Una matriz que no es diagonalizable: el autovalor 2 tiene
 multiplicidad algebraica dos, pero solo una dirección de autovectores.
-El resultado es triangular por bloques:
+El resultado es diagonal por bloques triangulares (en la lista, los
+autovalores iguales van seguidos):
 
 #+BEGIN_SRC jupyter-python :exports code :results silent
 N = Matrix( [ [2,1,0], [0,2,0], [0,0,3] ] )
@@ -7949,11 +8022,13 @@ Es una forma alternativa de llamar al método ~.diagonalizaS()~,
 #+BEGIN_SRC python :noweb no-export
 
 class DiagonalizaS(Matrix):
-    """Diagonalización por semejanza de una Matrix cuadrada, dado su espectro (rep=1 muestra los pasos)
+    """Diagonalización por semejanza de una Matrix cuadrada, dados sus autovalores (rep=1 muestra los pasos)
 
     DiagonalizaS(A, espectro) es lo mismo que A.diagonalizaS(espectro). El
     resultado D es una Matrix diagonal semejante a A; si A no es
-    diagonalizable, D es triangular inferior por bloques.
+    diagonalizable, D es diagonal por bloques triangulares (un bloque
+    triangular inferior por cada autovalor) siempre que en la lista
+    los autovalores iguales vayan seguidos.
 
     Parámetros:
         sistema (Matrix): matriz cuadrada
@@ -7968,7 +8043,10 @@ class DiagonalizaS(Matrix):
             de sust ya puestos; si no, con los símbolos
 
     Atributos:
-        S (Matrix): matriz invertible tal que S**-1 * A * S == D
+        S (Matrix): matriz invertible tal que S**-1 * A * S == D. Son
+            autovectores sus columnas que están bajo columnas de D que
+            son múltiplos de columnas de la identidad (todas, si D es
+            diagonal)
         espectro (list): los autovalores en el orden en que quedan en la
             diagonal (el inverso al de la lista indicada)
         TrC, TrF, pasos, tex: como en la eliminación
@@ -8017,7 +8095,7 @@ Es una forma alternativa de llamar al método ~.diagonalizaO()~,
 #+BEGIN_SRC python :noweb no-export
 
 class DiagonalizaO(Matrix):
-    """Diagonalización ortogonal de una Matrix simétrica, dado su espectro
+    """Diagonalización ortogonal de una Matrix simétrica, dados sus autovalores
 
     DiagonalizaO(A, espectro) es lo mismo que A.diagonalizaO(espectro). El
     resultado D es una Matrix diagonal semejante a A.
@@ -8063,11 +8141,17 @@ class DiagonalizaC(Matrix):
     tiene tantos números positivos, negativos y nulos en la diagonal como
     autovalores positivos, negativos y nulos tiene A.
 
+    Cuando un número de la diagonal es cero y más adelante en la diagonal
+    hay alguno que no lo es, se intercambian las dos columnas (y las dos
+    filas), aunque la fila ya sea nula: así los ceros de la diagonal se
+    van quedando al final.
+
     Parámetros:
         sistema (Matrix): matriz simétrica
         rep (bool): si es cierto se muestran en Jupyter los pasos dados
         sust (list): reglas de sustitución de variables simbólicas
-        variante (int): con 1 no se evitan las fracciones
+        variante (int): 0 (por defecto), multiplica antes la columna para
+            no usar fracciones; 1, solo transformaciones Tipo I
         repsust (bool): si es cierto, el desarrollo se escribe con los valores
             de sust ya puestos; si no, con los símbolos
 
@@ -8273,7 +8357,7 @@ izquierda se opera con las filas, y solo los =BlockMs= tienen definidas
 las filas).
 
 Así pues, definiremos una nueva clase que almacene las /abreviaturas/
-$t_i$ (``$\OEg[i]$'') de las operaciones elementales, de manera que
+$t_i$ (``$\OEg[i]$'') de las transformaciones elementales, de manera que
 podamos definir
 \begin{math}
   \text{\tt{T(}}\ t_i\ \text{\tt{) \& T(}} \ t_j \text{\tt{)}},
@@ -8796,9 +8880,8 @@ así
 
 *¡Fíjese que efectivamente hemos logrado que la notación con abreviaturas se comporte como la notación matricial!*
 
-El siguiente procedimiento invierte el orden de la lista cuando =t= es
-una lista de abreviaturas. Cuando =t= es una única abreviatura, no
-hace nada.
+El siguiente procedimiento invierte el orden de la lista de
+abreviaturas de =t=.
 
 #+name: Operador transposición para la clase ~T~
 #+BEGIN_SRC python
@@ -8817,7 +8900,7 @@ def __invert__(self):
 Toda matriz de la forma $\TrC{\Mat{I}}$ ó $\TrF{\Mat{I}}$ es
 invertible por ser producto de matrices elementales:
 \begin{displaymath}
-  \Transp{\TrC{\Mat{I}}}\Transp{\TrC[\InvOEg[k]\cdots\InvOEg[1]]{\Mat{I}}}=
+  \TrCpE{\Mat{I}}\TrCpE[\InvOEg[k]\cdots\InvOEg[1]]{\Mat{I}}=
   \TrC[\SOEg\cdot\InvOEg[k]\cdots\InvOEg[1]]{\Mat{I}}=
   \Mat{I};
 \end{displaymath}
@@ -8910,7 +8993,18 @@ nombre.]
 #+name: Transformación elemental espejo de una ~T~
 #+BEGIN_SRC python
 def espejo ( self ):
-    """Calculo de la transformación elemental espejo de otra"""
+    """Transformación espejo: la misma secuencia con los dos índices de cada transformación Tipo I intercambiados
+
+    Las transformaciones Tipo II y los intercambios quedan igual, y el
+    orden no cambia. Aplicar a las filas de la identidad la espejo de t
+    da lo mismo que aplicar t a sus columnas (lección 4 del libro).
+
+    >>> T([(2,1,3),(5,2)]).espejo()
+    T([(2, 3, 1), (5, 2)])
+    >>> t = T([(2,1,3),(5,2)])
+    >>> t.espejo() & I(3) == I(3) & t
+    True
+    """
     return T([ (abrv[0], abrv[2], abrv[1]) if len(abrv)==3 else abrv for abrv in CreaLista(self.abreviaturas)], rpr=self.rpr)
     
 #+END_SRC
@@ -9002,15 +9096,15 @@ podremos contar el número de pasos de =T=.
 #+BEGIN_SRC python
 
 def __getitem__(self,i):
-    """ Devuelve las transformaciones elementales del i-ésimo paso """
+    """ Devuelve la transformación de índice i (contando desde 0) """
     return T(self.abreviaturas[i])
 
 def __setitem__(self,i,value):
-    """ Modifica las transformaciones elementales del i-ésimo paso """
+    """ Modifica la transformación de índice i (contando desde 0) """
     self.abreviaturas[i]=value
         
 def __len__(self):
-    """Número de pasos de T """
+    """Número de transformaciones (de abreviaturas) de T """
     return len(self.abreviaturas)
 
 #+END_SRC
@@ -9231,8 +9325,9 @@ a la izquierda y las cartesianas a la derecha. Los métodos ~span~ y
 | =cart=   | ~Matrix~ de coeficientes de las ecuaciones cartesianas                                 |
 
 Cuando el subespacio se crea con un ~Sistema~ de vectores, =base= está formada por vectores de ese
-mismo sistema: los que ocupan las posiciones de las columnas no nulas de una forma pre-escalonada
-de la matriz que tiene esos vectores por columnas. Es el procedimiento de la
+mismo sistema: los que ocupan las posiciones de las columnas no nulas de la forma pre-escalonada
+que se obtiene, con la eliminación de izquierda a derecha, de la matriz que tiene esos vectores
+por columnas. Es el procedimiento de la
 {{{libro(target:SistemasAcoplados,Sección 9.5.1 del libro)}}} para elegir una base entre los
 vectores de un sistema generador (y =sgen= es esa misma base). En el siguiente ejemplo las
 columnas no nulas de la forma pre-escalonada son la primera y la tercera, y la base del espacio
@@ -9263,7 +9358,7 @@ eliminación (las de ~Homogenea(M).sgen~).
 | =~A=                  | complemento ortogonal (el mayor subespacio perpendicular)    |
 | =A.EcParametricas()=  | código \LaTeX{} de las ecuaciones paramétricas ([[Ecuaciones paramétricas con un parámetro por vector][argumentos]]) |
 | =A.EcCartesianas()=   | código \LaTeX{} de las ecuaciones cartesianas ([[Argumentos de las ecuaciones cartesianas][argumentos]]) |
-| =A.EcDespejadas()=   | código \LaTeX{} de las dependientes en función de las libres ([[Variables dependientes despejadas][argumentos]]) |
+| =A.EcDespejadas()=   | código \LaTeX{} de las demás en función de las libres ([[Variables despejadas en función de las libres][argumentos]]) |
 
 Las ecuaciones cartesianas de =A.cart= salen de una eliminación propia de la clase: describen el
 mismo subespacio que otras que se hayan obtenido por otro camino, pero no tienen por qué ser las
@@ -9952,7 +10047,7 @@ def EcCartesianas(self, d=0, vector=None, desarrolladas=False, incognitas=None):
     return EAfin(self.sgen, self.vector_nulo()).EcCartesianas(d, vector or getattr(self, '_vector', None), desarrolladas, incognitas)
 
 def EcDespejadas(self, d=0, libres=None, incognitas=None, con_libres=False):
-    """Ecuaciones del SubEspacio con las variables dependientes despejadas
+    """Ecuaciones del SubEspacio con las demás variables despejadas
     en función de las libres
 
     Los argumentos son los de EcDespejadas de EAfin; aquí hay que
@@ -10013,7 +10108,8 @@ class SubEspacio:
         Rn (int): número de componentes de sus vectores
         base (Sistema): una base. Si se creó con un Sistema, son los
             vectores de ese sistema que ocupan las posiciones de las
-            columnas no nulas de su forma pre-escalonada. Es un Sistema
+            columnas no nulas de la forma pre-escalonada que da la
+            eliminación de izquierda a derecha. Es un Sistema
             vacío si la dimensión es cero
         sgen (Sistema): sistema generador (la base; o el vector nulo si la
             dimensión es cero)
@@ -10097,7 +10193,7 @@ un tercer argumento no nulo: =EAfin(S, v, 1)=.
 | =~E=                  | complemento ortogonal del subespacio =E.S=                         |
 | =E.EcParametricas()=  | código \LaTeX{} de las ecuaciones paramétricas ([[Ecuaciones paramétricas con un parámetro por vector][argumentos]]) |
 | =E.EcCartesianas()=   | código \LaTeX{} de las ecuaciones cartesianas ([[Argumentos de las ecuaciones cartesianas][argumentos]]) |
-| =E.EcDespejadas()=   | código \LaTeX{} de las dependientes en función de las libres ([[Variables dependientes despejadas][argumentos]]) |
+| =E.EcDespejadas()=   | código \LaTeX{} de las demás en función de las libres ([[Variables despejadas en función de las libres][argumentos]]) |
 | =E.en_funcion_de(l)=  | el mismo espacio afín, en función de las variables de la lista =l=  |
 
 *** Ejemplos de espacios afines
@@ -10410,9 +10506,9 @@ método sigue el procedimiento del libro con la matriz
 \begin{displaymath}
   \left[\begin{array}{c|c}\Mat{N}&\Vect{s}\\ \hline 0\;\cdots\;0&1\end{array}\right].
 \end{displaymath}
-Para cada índice de la lista se busca, entre las columnas de \Mat{N} aún no usadas, una cuyo
-componente en esa fila no sea nulo (si no es la primera de ellas, se intercambian); se divide la
-columna por dicho componente, y con ella se anulan los componentes de esa fila en las demás
+Para cada índice de la lista se busca, entre las columnas de \Mat{N} aún no usadas, una cuya
+componente en esa fila no sea nula (si no es la primera de ellas, se intercambian); se divide la
+columna por dicha componente, y con ella se anulan las componentes de esa fila en las demás
 columnas, incluida la última. Solo se transforman columnas de \Mat{N}, y la última columna ni se
 multiplica ni se suma a las otras; así la última fila no cambia. Si en algún momento todas las
 columnas aún no usadas tienen un cero en la fila que toca, la submatriz de \Mat{N} formada por las
@@ -10732,9 +10828,9 @@ def EcCartesianas(self, d=0, vector=None, desarrolladas=False, incognitas=None):
     return tex
 
 def EcDespejadas(self, d=0, libres=None, incognitas=None, con_libres=False):
-    r"""Ecuaciones con las variables dependientes despejadas en función de las libres
+    r"""Ecuaciones con las demás variables despejadas en función de las libres
 
-    Escribe una línea por variable dependiente: la variable, igual al
+    Escribe una línea por cada variable que no es libre: la variable, igual al
     término independiente más una combinación de las variables libres
     (Sección 12.3 del libro). Las líneas se alinean por columnas, como
     en la función ecuaciones, y si hay más de una van dentro de una
@@ -10818,7 +10914,7 @@ def repre(self, vector=None):
 
 #+END_SRC
 
-<<Variables dependientes despejadas>>
+<<Variables despejadas en función de las libres>>
 El método ~EcDespejadas~ (desde la versión 0.5.33) escribe las ecuaciones paramétricas en las que
 unas variables indicadas son las libres ({{{libro(target:DespejandoVariables,Sección 12.3 del libro)}}})
 componente a componente: cada variable dependiente, despejada como el término independiente más una
@@ -10941,7 +11037,7 @@ class Homogenea:
 
     Resuelve un Sistema de Ecuaciones Lineales Homogéneo mediante
     eliminación por columnas (pre-escalonando la matriz de
-    coeficientes) y muestra los pasos dados. Las soluciones son las
+    coeficientes) y guarda los pasos dados (con rep=1 los muestra). Las soluciones son las
     combinaciones lineales de las soluciones especiales.
 
     Parámetros:
@@ -11446,7 +11542,7 @@ y en caso contrario el conjunto de soluciones es el formado por las sumas de la 
 con las combinaciones lineales de las soluciones especiales.
 
 En el código, ~operaciones~ es la lista de transformaciones que pre-escalonan la matriz ampliada
-~A~ (su última columna es $-\Vect{b}$). El ~testigo~ es el último componente de la última columna
+~A~ (su última columna es $-\Vect{b}$). El ~testigo~ es la última componente de la última columna
 de la identidad tras aplicarle dichas transformaciones; es decir, el número por el que hay que
 dividir para que la última componente sea un 1. La solución particular ~solP~ se lee aplicando
 todos los pasos sobre la identidad ampliada con una columna de ceros.
@@ -11465,7 +11561,8 @@ class SEL:
     """Conjunto de soluciones de un sistema de ecuaciones lineales A x = b (rep=1 muestra la eliminación)
 
     Resuelve un Sistema de Ecuaciones Lineales mediante eliminación con
-    el sistema ampliado y muestra los pasos dados
+    la matriz ampliada (o el sistema ampliado, si no es una matriz) y
+    guarda los pasos dados (con rep=1 los muestra)
 
     Parámetros:
         sistema (Sistema): Matrix de coeficientes; o, en general, Sistema 
@@ -11485,8 +11582,7 @@ class SEL:
 
     Atributos:
         solP  (Vector): una solución particular (set() si no hay solución)
-        sgen (Sistema): sistema generador de las soluciones del sistema
-                        homogéneo asociado
+        sgen (Sistema): sistema generador de las soluciones de A x = 0
         eafin  (EAfin): conjunto de soluciones (set() si no hay solución)
         sistema, b    : el sistema y el lado derecho de la ecuación
         determinado (bool): indica si hay una única solución
@@ -11739,7 +11835,7 @@ def en_funcion_de(self, lista, rep=0):
     return self.eafin.en_funcion_de(lista, rep)
 
 def EcDespejadas(self, d=0, libres=None, incognitas=None, con_libres=False):
-    """Conjunto de soluciones escrito con las variables dependientes
+    """Conjunto de soluciones escrito con las demás variables
     despejadas en función de las libres
 
     Los argumentos son los de EcDespejadas de EAfin; aquí hay que
@@ -11981,7 +12077,8 @@ dmath(N)
 $$\emptyset$$
 
 *Sistemas con un parámetro.* La matriz o el lado derecho pueden contener símbolos, pero la
-eliminación trata como no nula toda expresión que contenga un símbolo. Por eso el resultado vale
+eliminación trata como no nula toda expresión que contenga un símbolo y no sea idénticamente
+nula. Por eso el resultado vale
 para los valores del parámetro que no anulan ninguna de esas expresiones, pero puede ser otro para
 los que sí las anulan. En el siguiente sistema ~SEL~ responde que no hay solución, y sí la hay
 cuando \(k=2\):
@@ -12038,8 +12135,9 @@ dmath(SEL(Q8, d8, sust=[(k8, 2)]).solP)
 #+RESULTS:
 $$\begin{pmatrix}3\\ -1\end{pmatrix}$$
 
-Lo mismo ocurre con el rango y con la inversa: los valores del parámetro para los que una matriz
-cuadrada es singular son las raíces de su determinante.
+Lo mismo ocurre con el rango y con la inversa: responden para los valores del parámetro que no
+anulan ningún pivote. Los valores para los que una matriz cuadrada es singular son los que anulan
+algún pivote de su forma pre-escalonada.
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 N8 = Matrix([ [1,k8], [1,1] ])
@@ -12054,11 +12152,24 @@ dprint(N8.rango())
 =2=
 
 #+BEGIN_SRC jupyter-python :exports code :results none
-sympy.solve(N8.determinante(), k8)
+N8.L()
 #+END_SRC
 
 #+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
-dprint(sympy.solve(N8.determinante(), k8))
+dmath(N8.L())
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cc}1&0\\1&1 - k\\ \end{array} \right]$$
+
+El único pivote que depende del parámetro es \(1-k\), el de la segunda columna:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+sympy.solve(2|N8.L()|2, k8)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(sympy.solve(2|N8.L()|2, k8))
 #+END_SRC
 
 #+RESULTS:
@@ -12421,7 +12532,7 @@ dmath(solucion)
 #+RESULTS:
 $$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \left[ \begin{array}{ccc}1;& 1 + x;& 1 + 2 x + x^{2};\end{array} \right]\boldsymbol{v}=3 - 2 x + 5 x^{2}\right.\right\}\; = \;\left\{\ \begin{pmatrix}10\\ -12\\ 5\end{pmatrix}\ \right\}$$
 
-Efectivamente, la combinación lineal cuyos coeficientes son los componentes de la solución es el
+Efectivamente, la combinación lineal cuyos coeficientes son las componentes de la solución es el
 polinomio buscado:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
@@ -12633,7 +12744,8 @@ class Cartesianas:
     r"""Ecuaciones cartesianas de un subespacio o espacio afín dado por generadores (rep=1 muestra el proceso)
 
     Encuentra unas ecuaciones cartesianas de un conjunto dado por
-    unas ecuaciones paramétricas, y muestra los pasos dados
+    unas ecuaciones paramétricas, y guarda los pasos dados (con rep=1
+    los muestra)
 
     Se pre-escalona por columnas la matriz cuyas filas son los
     vectores generadores, y se aplican las mismas transformaciones a
@@ -14003,11 +14115,12 @@ escribimos el número irracional ~fracc(2,sympy.sqrt(2))~, es decir
 $\frac{2}{\sqrt{2}}$, Jupyter lo simplificará representándolo como
 $\sqrt{2}$).
 
-Para poder trabajar con los Notebooks en Emacs importamos los métodos
-=display=, =Math= y =display_png= del módulo =IPython.display=.
+Del módulo =IPython.display= importamos =display= y =Math=, que
+muestran las fórmulas en un Notebook, y =display_png=, que el módulo
+ya no usa y se mantiene por compatibilidad.
 
-Para generar en memoria las imágenes =png= con las expresiones en
-\LaTeX{} importamos =io=
+Para generar en memoria la imagen =png= que piden los Notebooks de
+Emacs importamos =io=
 
 También importamos el método =join= del módulo =os.path=.
 #+BEGIN_SRC python :noweb tangle :tangle nacal/nacal.py
@@ -14085,7 +14198,7 @@ La lista =__all__= indica qué nombres quedan disponibles al escribir ~from naca
 ella se exportaría todo lo que no comienza por un guión bajo, incluidos los módulos importados y
 las funciones auxiliares de uso interno.
 
-Se exportan las clases, las funciones de uso general y, por compatibilidad con los cuadernos y
+Se exportan las clases, las funciones de uso general y, por compatibilidad con los Notebooks y
 documentos que ya usan el módulo, algunos nombres que no son propios: =sympy= (se usa
 ~sympy.symbols~ tras importar el módulo), =display=, =Math=, =display_png= y =join=. Nótese que la
 matriz identidad =I= oculta la unidad imaginaria de Sympy, que sigue disponible como ~sympy.I~.
@@ -14325,12 +14438,14 @@ El código \LaTeX{} que genera el módulo no contiene palabras (salvo el
 de ~EcParametricas~, que por defecto escribe «existe \ldots{} tal que»
 en el idioma en uso), pero sí
 las contienen algunas representaciones de texto (las que se ven en un
-terminal) y un aviso de los métodos de diagonalización. La función
+terminal), los errores de los métodos de diagonalización y los avisos
+de ~concatena~ y ~amplia~. La función
 =idioma= permite elegir el idioma de esos textos: español (=es=, por
 defecto) o inglés (=en=). Sin argumentos indica el idioma en uso. Los
-nombres de clases y métodos no se traducen. Tampoco los mensajes de
-error, salvo los de los primeros errores con que se encuentra quien
-empieza a usar el módulo. Por ejemplo, el que se obtiene al
+nombres de clases y métodos no se traducen. De los mensajes de error
+se traduce buena parte (los que están en el diccionario
+=TEXTOS_DE_SALIDA=), entre ellos los de los primeros errores con que
+se encuentra quien empieza a usar el módulo. Por ejemplo, el que se obtiene al
 multiplicar dos objetos de tamaños incompatibles: ese mensaje indica
 qué se ha intentado multiplicar y los dos números que deberían
 coincidir. También los que se obtienen al escribir una abreviatura
@@ -14428,8 +14543,8 @@ TEXTOS_DE_SALIDA = {
             'determinante':   'Valor del determinante:',
             'pares':          'Pares (dominio, imagen) tras la eliminación:',
             'no_autovalores': 'Estos valores no son autovalores de la matriz: {0}; quítelos de la lista',
-            'espectro_no_es_lista': 'El espectro tiene que ser una lista de autovalores',
-            'espectro_mal_tamano': 'El espectro proporcionado tiene un número inadecuado de autovalores',
+            'espectro_no_es_lista': 'El argumento espectro tiene que ser una lista de autovalores',
+            'espectro_mal_tamano': 'La lista proporcionada tiene un número inadecuado de autovalores',
             'espectro_incorrecto': 'Introduzca una lista correcta de autovalores (cada uno tantas veces como su multiplicidad algebraica)',
             'producto_imposible': 'No se pueden multiplicar: {} de la izquierda tiene {} y {} de la derecha tiene {}',
             'no_es_transformacion': 'T( {} ) no es una transformación elemental',
@@ -14509,8 +14624,8 @@ TEXTOS_DE_SALIDA = {
             'determinante':   'Value of the determinant:',
             'pares':          'Pairs (domain, image) after elimination:',
             'no_autovalores': 'These values are not eigenvalues of the matrix: {0}; remove them from the list',
-            'espectro_no_es_lista': 'The spectrum must be a list of eigenvalues',
-            'espectro_mal_tamano': 'The spectrum given has the wrong number of eigenvalues',
+            'espectro_no_es_lista': 'The argument espectro must be a list of eigenvalues',
+            'espectro_mal_tamano': 'The list given has the wrong number of eigenvalues',
             'espectro_incorrecto': 'Give a correct list of eigenvalues (each one as many times as its algebraic multiplicity)',
             'producto_imposible': 'Cannot multiply: {} on the left has {} and {} on the right has {}',
             'no_es_transformacion': 'T( {} ) is not an elementary operation',
@@ -14591,18 +14706,12 @@ idioma_en_uso = ['es']
 def idioma(codigo=None):
     """Elige el idioma de los textos de salida ('es' o 'en')
 
-    Sin argumentos devuelve el idioma en uso. Solo afecta a las
-    representaciones de texto y a los mensajes de error de un producto
-    imposible, de una abreviatura que no es una transformación
-    elemental, de una matriz no cuadrada o singular, del método
-    en_funcion_de, de una suma o una resta imposible, de un índice
-    del selector que no existe y de un dato del selector que no es un
-    índice, y a lo que escribe EcParametricas: sus palabras (salvo con
-    palabras=False) y su mensaje de error (no al resto del código LaTeX, que no
-    contiene palabras, ni a los demás mensajes de error). También a los
-    mensajes de error de la clase Cartesianas, de la función ecuaciones,
-    de la opción desarrolladas de EcCartesianas, de EcDespejadas, de un
-    Vector con algo que no es un número y del método apila.
+    Sin argumentos devuelve el idioma en uso. Afecta a las
+    representaciones de texto, a las palabras que escribe EcParametricas
+    (salvo con palabras=False) y a buena parte de los mensajes de error
+    y de los avisos (los que están en TEXTOS_DE_SALIDA). No afecta a los
+    nombres de las órdenes ni al resto del código LaTeX, que no contiene
+    palabras.
 
     >>> idioma()
     'es'
@@ -14931,8 +15040,7 @@ nulos). Con expresiones simbólicas no basta comparar la expresión con =0=: por
 simplifica automáticamente $\sin^2x+\cos^2x-1$, que es cero aunque no /se escriba/ como =0=. La
 función =es_cero= se ocupa de esta comprobación. Para no ralentizar los cálculos solo recurre a
 =sympy.simplify= cuando la expresión no es una función racional de sus símbolos con coeficientes
-racionales (caso en el que basta desarrollar el numerador; y si la expresión ya está factorizada, ni
-siquiera eso: basta compararla con =0=).
+racionales (caso en el que basta desarrollar el numerador).
 #+name: Comprobación de que un número es cero
 #+BEGIN_SRC python
 def es_funcion_racional(x):
@@ -15008,12 +15116,26 @@ def CreaSistema(t):
 #+BEGIN_SRC python
 
 def primer_no_nulo(s):
-    """Primer elemento no nulo en un sistema de sistemas de números"""
+    """Posición del primer elemento no nulo de un sistema de sistemas de números
+
+    Devuelve la lista de sus índices (en una Matrix, [columna, fila]);
+    [] si el sistema es nulo.
+
+    >>> primer_no_nulo(Matrix([[0,0,0],[0,3,4],[0,5,6]]))
+    [2, 2]
+    """
     c = [] if es_numero(s) else s.primer_no_nulo()
     return c + primer_no_nulo(CreaSistema(s)|c[0]) if c!=[] else []
 
 def ultimo_no_nulo(s):
-    """Último elemento no nulo en un sistema de sistemas de números"""
+    """Posición del último elemento no nulo de un sistema de sistemas de números
+
+    Devuelve la lista de sus índices (en una Matrix, [columna, fila]);
+    [] si el sistema es nulo.
+
+    >>> ultimo_no_nulo(Matrix([[0,0,0],[0,3,4],[0,5,6]]))
+    [3, 3]
+    """
     c = [] if es_numero(s) else s.ultimo_no_nulo()
     return c + ultimo_no_nulo(CreaSistema(s)|c[0]) if c!=[] else []
 
@@ -15085,7 +15207,8 @@ A la hora de representar los pasos de eliminación, normalmente es
 mejor omitir estos pasos innecesarios. Definimos un procedimiento
 general que quita de una lista de abreviaturas aquellas que son
 innecesarias en la representación. Si como argumento se le da una
-lista de abreviaturas, devuelve una lista filtrada. Si como argumento
+lista de abreviaturas, devuelve una lista de \texttt{T}ransformaciones
+(una por cada abreviatura que queda). Si como argumento
 se le da una \texttt{T}ransformación, devuelve una
 \texttt{T}ransformación cuya lista de abreviaturas está filtrada.
 

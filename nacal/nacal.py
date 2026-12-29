@@ -155,12 +155,26 @@ def CreaSistema(t):
 
 
 def primer_no_nulo(s):
-    """Primer elemento no nulo en un sistema de sistemas de números"""
+    """Posición del primer elemento no nulo de un sistema de sistemas de números
+
+    Devuelve la lista de sus índices (en una Matrix, [columna, fila]);
+    [] si el sistema es nulo.
+
+    >>> primer_no_nulo(Matrix([[0,0,0],[0,3,4],[0,5,6]]))
+    [2, 2]
+    """
     c = [] if es_numero(s) else s.primer_no_nulo()
     return c + primer_no_nulo(CreaSistema(s)|c[0]) if c!=[] else []
 
 def ultimo_no_nulo(s):
-    """Último elemento no nulo en un sistema de sistemas de números"""
+    """Posición del último elemento no nulo de un sistema de sistemas de números
+
+    Devuelve la lista de sus índices (en una Matrix, [columna, fila]);
+    [] si el sistema es nulo.
+
+    >>> ultimo_no_nulo(Matrix([[0,0,0],[0,3,4],[0,5,6]]))
+    [3, 3]
+    """
     c = [] if es_numero(s) else s.ultimo_no_nulo()
     return c + ultimo_no_nulo(CreaSistema(s)|c[0]) if c!=[] else []
 
@@ -217,8 +231,8 @@ TEXTOS_DE_SALIDA = {
             'determinante':   'Valor del determinante:',
             'pares':          'Pares (dominio, imagen) tras la eliminación:',
             'no_autovalores': 'Estos valores no son autovalores de la matriz: {0}; quítelos de la lista',
-            'espectro_no_es_lista': 'El espectro tiene que ser una lista de autovalores',
-            'espectro_mal_tamano': 'El espectro proporcionado tiene un número inadecuado de autovalores',
+            'espectro_no_es_lista': 'El argumento espectro tiene que ser una lista de autovalores',
+            'espectro_mal_tamano': 'La lista proporcionada tiene un número inadecuado de autovalores',
             'espectro_incorrecto': 'Introduzca una lista correcta de autovalores (cada uno tantas veces como su multiplicidad algebraica)',
             'producto_imposible': 'No se pueden multiplicar: {} de la izquierda tiene {} y {} de la derecha tiene {}',
             'no_es_transformacion': 'T( {} ) no es una transformación elemental',
@@ -298,8 +312,8 @@ TEXTOS_DE_SALIDA = {
             'determinante':   'Value of the determinant:',
             'pares':          'Pairs (domain, image) after elimination:',
             'no_autovalores': 'These values are not eigenvalues of the matrix: {0}; remove them from the list',
-            'espectro_no_es_lista': 'The spectrum must be a list of eigenvalues',
-            'espectro_mal_tamano': 'The spectrum given has the wrong number of eigenvalues',
+            'espectro_no_es_lista': 'The argument espectro must be a list of eigenvalues',
+            'espectro_mal_tamano': 'The list given has the wrong number of eigenvalues',
             'espectro_incorrecto': 'Give a correct list of eigenvalues (each one as many times as its algebraic multiplicity)',
             'producto_imposible': 'Cannot multiply: {} on the left has {} and {} on the right has {}',
             'no_es_transformacion': 'T( {} ) is not an elementary operation',
@@ -380,18 +394,12 @@ idioma_en_uso = ['es']
 def idioma(codigo=None):
     """Elige el idioma de los textos de salida ('es' o 'en')
 
-    Sin argumentos devuelve el idioma en uso. Solo afecta a las
-    representaciones de texto y a los mensajes de error de un producto
-    imposible, de una abreviatura que no es una transformación
-    elemental, de una matriz no cuadrada o singular, del método
-    en_funcion_de, de una suma o una resta imposible, de un índice
-    del selector que no existe y de un dato del selector que no es un
-    índice, y a lo que escribe EcParametricas: sus palabras (salvo con
-    palabras=False) y su mensaje de error (no al resto del código LaTeX, que no
-    contiene palabras, ni a los demás mensajes de error). También a los
-    mensajes de error de la clase Cartesianas, de la función ecuaciones,
-    de la opción desarrolladas de EcCartesianas, de EcDespejadas, de un
-    Vector con algo que no es un número y del método apila.
+    Sin argumentos devuelve el idioma en uso. Afecta a las
+    representaciones de texto, a las palabras que escribe EcParametricas
+    (salvo con palabras=False) y a buena parte de los mensajes de error
+    y de los avisos (los que están en TEXTOS_DE_SALIDA). No afecta a los
+    nombres de las órdenes ni al resto del código LaTeX, que no contiene
+    palabras.
 
     >>> idioma()
     'es'
@@ -629,7 +637,7 @@ class TexDesarrollo(str):
 
 
 def rprElim(data, pasos, TexPasosPrev=[], sust=[], metodo=factor):
-    """Escribe en LaTeX los pasos efectivos y los sucesivos sistemas
+    """Escribe en LaTeX los pasos y los sucesivos sistemas
 
     Parámetros:
         data (Sistema): sistema de partida (no se modifica)
@@ -673,7 +681,7 @@ def rprElim(data, pasos, TexPasosPrev=[], sust=[], metodo=factor):
 
 
 def rprElimFyC(data, pasos, TexPasosPrev=[], sust=[], metodo=factor):
-    """Escribe en LaTeX los pasos efectivos y los sucesivos arreglos rectangulares
+    """Escribe en LaTeX los pasos y los sucesivos arreglos rectangulares
 
     Pone una flecha por paso, con la transformación de las filas
     debajo y la de las columnas encima. Exige el mismo número de pasos
@@ -699,7 +707,7 @@ def rprElimFyC(data, pasos, TexPasosPrev=[], sust=[], metodo=factor):
 
 
 def rprElimCF(data, pasos, TexPasosPrev=[], sust=[], metodo=factor):
-    """Escribe en LaTeX los pasos efectivos y los sucesivos arreglos rectangulares
+    """Escribe en LaTeX los pasos y los sucesivos arreglos rectangulares
 
     Pone dos flechas por paso: primero la de las columnas y después
     la de las filas. Exige el mismo número de pasos en las filas y en
@@ -1767,7 +1775,7 @@ class Sistema:
     
     
     def estructura(self):
-        """Devuelve la estructura de los componentes de un Sistema"""
+        """Devuelve la estructura de las componentes de un Sistema"""
         if isinstance(self, Vector):
             return [(type(self), (self.n,))]
         elif isinstance(self, Matrix):
@@ -1821,6 +1829,9 @@ class Sistema:
     def sel(self, v, rep=False, sust=[]):
         """Devuelve el conjunto solución con las soluciones x de sistema*x=v
     
+        Si no hay solución devuelve el conjunto vacío, set(), como el
+        atributo eafin de la clase SEL.
+    
         """
         A = self.copy().amplia(-v,1)
         operaciones = A.elim(0,False,sust).pasos[1]
@@ -1840,7 +1851,7 @@ class Sistema:
             dispElim(MA, [[],pasos], [], sust)
         
         if (K|0).no_es_nulo():
-            return Sistema([])
+            return set()
         else:
             solP = factor(I(self.n).amplia(V0(self.n)) & T(pasos))|0
             return EAfin(self.espacio_nulo().sgen, solP, 1)
@@ -1855,7 +1866,7 @@ class Sistema:
         elemento, y los índices negativos cuentan desde el último hacia atrás:
         -1 es el penúltimo, -2 el anterior al penúltimo, etc. ¡No coincide con
         las listas de Python, donde lista[-1] es el último elemento! Quien
-        escriba v|-1 esperando el último componente obtendrá el penúltimo.
+        escriba v|-1 esperando la última componente obtendrá la penúltima.
         
         Si el elemento indicado no existe se obtiene un IndexError cuyo
         mensaje dice cuántos elementos hay. Si j no es un número entero ni una
@@ -2007,9 +2018,9 @@ class Sistema:
         Resultado:
             Sistema del mismo tipo: Si x es int, float o sympy.Basic, devuelve 
                el Sistema que resulta de multiplicar cada componente por x
-            Objeto del mismo tipo de los componentes del Sistema: Si x es Vector,
-               devuelve una combinación lineal de los componentes del Sistema, 
-               donde los componentes de x son los coeficientes de la combinación.
+            Objeto del mismo tipo de las componentes del Sistema: Si x es Vector,
+               devuelve una combinación lineal de las componentes del Sistema, 
+               donde las componentes de x son los coeficientes de la combinación.
             Sistema del mismo tipo: Si x es Matrix, devuelve un Sistema cuyas 
                componentes son combinación lineal de las componentes originales.
                
@@ -2187,7 +2198,7 @@ class Sistema:
                 XPivote                   = lambda componente:  elementoPivote(componente)
                 posicionXPivote           = lambda componente:  primer_no_nulo(componente)
                 
-            if 4 in analisis_opcion_elegida(variante):   # reducción de los componentes en arreglos rectangulares
+            if 4 in analisis_opcion_elegida(variante):   # reducción de las componentes en arreglos rectangulares
                 if (not self.es_arreglo_rectangular()) or (not all([item.es_de_composicion_uniforme() for item in self])):
                     raise ValueError('El sistema debe ser un arreglo rectangular con componentes de composición uniforme')
                 sistema = ~self.fullcopy().subs(sust);
@@ -2250,14 +2261,14 @@ class Sistema:
             return filtradopasos(T(intercambios))
         def transformacionYPasos(sistema, operacion, pasosPrevios):
             pasoDado = operacion(sistema)
-            if 4 in analisis_opcion_elegida(variante):    # reducción de los componentes en arreglos rectangulares
+            if 4 in analisis_opcion_elegida(variante):    # reducción de las componentes en arreglos rectangulares
                 pasosAcumulados = [~pasoDado] + pasosPrevios if pasoDado else pasosPrevios
             else:
                 pasosAcumulados = pasosPrevios  + [pasoDado] if pasoDado else pasosPrevios
             sistema.__and__(T(pasoDado), factor_por_la_izquierda=por_filas)
             return factor(sistema.subs(sust)), pasosAcumulados
         def sistemaFinalYPasosDchaIzda(sistema,transformaciones):
-            if 4 in analisis_opcion_elegida(variante):    # reducción de los componentes en arreglos rectangulares
+            if 4 in analisis_opcion_elegida(variante):    # reducción de las componentes en arreglos rectangulares
                 TransformacionesPorLaIzquierda = filtradopasos(transformaciones)
                 TransformacionesPorLaDerecha   = []
                 if self.es_arreglo_rectangular():
@@ -2317,7 +2328,7 @@ class Sistema:
     def K(self,rep=0, sust=[], repsust=0):
         """Una forma pre-escalonada por columnas (K) de una Matrix
     
-        Con cada pivote se anulan los componentes que tiene a su derecha, sin
+        Con cada pivote se anulan las componentes que tiene a su derecha, sin
         cambiar las columnas de sitio. A.K() es lo mismo que A.elim(0) y que
         Elim(A).
     
@@ -2689,7 +2700,7 @@ class V1(Vector):
 class Polinomio(Vector):
     """Clase para los polinomios de una variable
     
-    Un Polinomio es un Vector cuyos componentes son los coeficientes del
+    Un Polinomio es un Vector cuyas componentes son los coeficientes del
     polinomio ordenados de menor a mayor grado.
     
     Parámetros:
@@ -2787,10 +2798,16 @@ class Polinomio(Vector):
         2
         >>> Polinomio(1 + 2*x) | 5
         0
+        >>> t = sympy.symbols('t')
+        >>> Polinomio(1 + 2*t + 3*t**2) | (1,3)
+        Polinomio(1 + 3*t)
         """
         if isinstance(j, int) and j > len(self):
             return sympy.S.Zero
-        return Sistema.__or__(self, j)
+        seleccion = Sistema.__or__(self, j)
+        if isinstance(seleccion, Polinomio):       # con lista, tupla o slice: misma variable
+            seleccion = Polinomio(seleccion.lista, self.rpr, self.variable)
+        return seleccion
     
     def igualados(self, other):
         """Los dos polinomios con el mismo número de coeficientes"""
@@ -2972,7 +2989,7 @@ class BlockM(Sistema):
     
     def __invert__(self):
         """
-        Devuelve la traspuesta de un BlockM.
+        Devuelve la transpuesta de un BlockM.
         
         Ejemplo:
         >>> ~BlockM([ [1,2,3], [2,4,6] ])
@@ -3263,13 +3280,27 @@ class Matrix(BlockM):
         return self.m==self.n
         
     def es_simetrica(self):
-        """Indica si es cierto que la Matrix es simétrica"""
-        return self == ~self
+        """Indica si es cierto que la Matrix es simétrica (igual a su transpuesta)
+    
+        Comprueba que la diferencia con la transpuesta es nula; así, con
+        letras, no depende de cómo esté escrita cada expresión.
+    
+        >>> a = sympy.symbols('a')
+        >>> Matrix([[1, (a+1)**2], [a**2+2*a+1, 1]]).es_simetrica()
+        True
+        """
+        return self.es_cuadrada() and (self - ~self).es_nulo()
         
     def es_antisimetrica(self):
         """Indica si es cierto que la Matrix es antisimétrica (igual a la
-        opuesta de su transpuesta)"""
-        return self == -(~self)
+        opuesta de su transpuesta)
+    
+        Comprueba que la suma con la transpuesta es nula.
+    
+        >>> Matrix([[0, 2], [-2, 0]]).es_antisimetrica()
+        True
+        """
+        return self.es_cuadrada() and (self + ~self).es_nulo()
         
     def es_triangularSup(self):
         """Indica si es cierto que la Matrix es triangular superior"""
@@ -3345,6 +3376,7 @@ class Matrix(BlockM):
         4 - k**2
         """
         if not self.es_cuadrada(): raise ValueError(error_no_cuadrada(self))
+        if no_conmuta(self):       raise ValueError(texto_de_salida('determinante_por_bloques'))
                                                                    
         def cof(self,f,c):
             """Cofactor de la fila f y columna c"""
@@ -3533,7 +3565,7 @@ class Matrix(BlockM):
         return Determinante(self, rep, sust, repsust=repsust).valor
                            
     def diagonalizaS(self, espectro, rep=False, sust=[], repsust=False):
-        """Inicializa la diagonalización (véase el texto de ayuda de la clase)"""
+        """Diagonaliza por semejanza (véase el texto de ayuda de la clase DiagonalizaS)"""
         D            = Matrix(self).copy().subs(sust)
         # Dd es la matriz que se muestra en el desarrollo: con los símbolos, salvo que se pida
         # repsust (como en la eliminación). El cálculo se hace con D.
@@ -3634,7 +3666,7 @@ class Matrix(BlockM):
         return D
         
     def diagonalizaC(self, rep=False, sust=[], variante=0, repsust=False):
-        """Inicializa la diagonalización (véase el texto de ayuda de la clase)"""
+        """Diagonaliza por congruencia (véase el texto de ayuda de la clase DiagonalizaC)"""
         
         def BuscaPrimerNoNuloEnLaDiagonal(self, i=1):
             """Indica el índice de la primera componente no nula de la diagonal
@@ -3702,7 +3734,7 @@ class Matrix(BlockM):
         
     
     def diagonalizaO(self, espectro, sust=[]):
-        """Inicializa la diagonalización (véase el texto de ayuda de la clase)"""
+        """Diagonaliza ortogonalmente (véase el texto de ayuda de la clase DiagonalizaO)"""
         D            = Matrix(self).copy().subs(sust)
         
         if not D.es_simetrica():
@@ -3762,7 +3794,7 @@ class Matrix(BlockM):
             
             
             q = ( (I(k) & T(TrCol)).subs(sust) )|0
-            q = (sympy.sqrt(q*q)) * q
+            q = q.normalizado()
             
             Q = BaseOrtNor(q).concatena(M0(k,nmenosk)).apila( \
                     M0(nmenosk,k).concatena(I(nmenosk)))  if nmenosk else BaseOrtNor(q)
@@ -4154,7 +4186,18 @@ class T:
         return TransformacionElemental if n>0 else Tinversa(TransformacionElemental)
             
     def espejo ( self ):
-        """Calculo de la transformación elemental espejo de otra"""
+        """Transformación espejo: la misma secuencia con los dos índices de cada transformación Tipo I intercambiados
+    
+        Las transformaciones Tipo II y los intercambios quedan igual, y el
+        orden no cambia. Aplicar a las filas de la identidad la espejo de t
+        da lo mismo que aplicar t a sus columnas (lección 4 del libro).
+    
+        >>> T([(2,1,3),(5,2)]).espejo()
+        T([(2, 3, 1), (5, 2)])
+        >>> t = T([(2,1,3),(5,2)])
+        >>> t.espejo() & I(3) == I(3) & t
+        True
+        """
         return T([ (abrv[0], abrv[2], abrv[1]) if len(abrv)==3 else abrv for abrv in CreaLista(self.abreviaturas)], rpr=self.rpr)
         
     
@@ -4222,15 +4265,15 @@ class T:
     
     
     def __getitem__(self,i):
-        """ Devuelve las transformaciones elementales del i-ésimo paso """
+        """ Devuelve la transformación de índice i (contando desde 0) """
         return T(self.abreviaturas[i])
     
     def __setitem__(self,i,value):
-        """ Modifica las transformaciones elementales del i-ésimo paso """
+        """ Modifica la transformación de índice i (contando desde 0) """
         self.abreviaturas[i]=value
             
     def __len__(self):
-        """Número de pasos de T """
+        """Número de transformaciones (de abreviaturas) de T """
         return len(self.abreviaturas)
     
     
@@ -4301,7 +4344,8 @@ class SubEspacio:
         Rn (int): número de componentes de sus vectores
         base (Sistema): una base. Si se creó con un Sistema, son los
             vectores de ese sistema que ocupan las posiciones de las
-            columnas no nulas de su forma pre-escalonada. Es un Sistema
+            columnas no nulas de la forma pre-escalonada que da la
+            eliminación de izquierda a derecha. Es un Sistema
             vacío si la dimensión es cero
         sgen (Sistema): sistema generador (la base; o el vector nulo si la
             dimensión es cero)
@@ -4491,7 +4535,7 @@ class SubEspacio:
         return EAfin(self.sgen, self.vector_nulo()).EcCartesianas(d, vector or getattr(self, '_vector', None), desarrolladas, incognitas)
     
     def EcDespejadas(self, d=0, libres=None, incognitas=None, con_libres=False):
-        """Ecuaciones del SubEspacio con las variables dependientes despejadas
+        """Ecuaciones del SubEspacio con las demás variables despejadas
         en función de las libres
     
         Los argumentos son los de EcDespejadas de EAfin; aquí hay que
@@ -4886,9 +4930,9 @@ class EAfin:
         return tex
     
     def EcDespejadas(self, d=0, libres=None, incognitas=None, con_libres=False):
-        r"""Ecuaciones con las variables dependientes despejadas en función de las libres
+        r"""Ecuaciones con las demás variables despejadas en función de las libres
     
-        Escribe una línea por variable dependiente: la variable, igual al
+        Escribe una línea por cada variable que no es libre: la variable, igual al
         término independiente más una combinación de las variables libres
         (Sección 12.3 del libro). Las líneas se alinean por columnas, como
         en la función ecuaciones, y si hay más de una van dentro de una
@@ -4978,7 +5022,7 @@ class Homogenea:
 
     Resuelve un Sistema de Ecuaciones Lineales Homogéneo mediante
     eliminación por columnas (pre-escalonando la matriz de
-    coeficientes) y muestra los pasos dados. Las soluciones son las
+    coeficientes) y guarda los pasos dados (con rep=1 los muestra). Las soluciones son las
     combinaciones lineales de las soluciones especiales.
 
     Parámetros:
@@ -5155,7 +5199,8 @@ class SEL:
     """Conjunto de soluciones de un sistema de ecuaciones lineales A x = b (rep=1 muestra la eliminación)
 
     Resuelve un Sistema de Ecuaciones Lineales mediante eliminación con
-    el sistema ampliado y muestra los pasos dados
+    la matriz ampliada (o el sistema ampliado, si no es una matriz) y
+    guarda los pasos dados (con rep=1 los muestra)
 
     Parámetros:
         sistema (Sistema): Matrix de coeficientes; o, en general, Sistema 
@@ -5175,8 +5220,7 @@ class SEL:
 
     Atributos:
         solP  (Vector): una solución particular (set() si no hay solución)
-        sgen (Sistema): sistema generador de las soluciones del sistema
-                        homogéneo asociado
+        sgen (Sistema): sistema generador de las soluciones de A x = 0
         eafin  (EAfin): conjunto de soluciones (set() si no hay solución)
         sistema, b    : el sistema y el lado derecho de la ecuación
         determinado (bool): indica si hay una única solución
@@ -5355,7 +5399,7 @@ class SEL:
         return self.eafin.en_funcion_de(lista, rep)
     
     def EcDespejadas(self, d=0, libres=None, incognitas=None, con_libres=False):
-        """Conjunto de soluciones escrito con las variables dependientes
+        """Conjunto de soluciones escrito con las demás variables
         despejadas en función de las libres
     
         Los argumentos son los de EcDespejadas de EAfin; aquí hay que
@@ -5482,7 +5526,8 @@ class Cartesianas:
     r"""Ecuaciones cartesianas de un subespacio o espacio afín dado por generadores (rep=1 muestra el proceso)
 
     Encuentra unas ecuaciones cartesianas de un conjunto dado por
-    unas ecuaciones paramétricas, y muestra los pasos dados
+    unas ecuaciones paramétricas, y guarda los pasos dados (con rep=1
+    los muestra)
 
     Se pre-escalona por columnas la matriz cuyas filas son los
     vectores generadores, y se aplican las mismas transformaciones a
@@ -6125,8 +6170,7 @@ class InvMat(Sistema):
     """
     def __init__(self, sistema, rep=0, sust=[], repsust=0):
         """Devuelve la matriz inversa y los pasos dados sobre las columnas
-
-           y evitando operar con fracciones.  Si rep es no nulo, se
+           (evitando operar con fracciones).  Si rep es no nulo, se
            muestran en Jupyter los pasos dados
 
         """
@@ -6174,8 +6218,7 @@ class InvMatF(Sistema):
     """
     def __init__(self, sistema, rep=0, sust=[], repsust=0):
         """Devuelve la matriz inversa y los pasos dados sobre las filas
-
-           y evitando operar con fracciones.  Si rep es no nulo, se
+           (evitando operar con fracciones).  Si rep es no nulo, se
            muestran en Jupyter los pasos dados
 
         """
@@ -6196,11 +6239,40 @@ class InvMatF(Sistema):
 
 
 class InvMatFC(Sistema):
-    """Inversa de una Matrix cuadrada, calculada por eliminación por filas y columnas (rep=1 muestra los pasos)"""
+    """Inversa de una Matrix cuadrada, calculada por eliminación por filas y columnas (rep=1 muestra los pasos)
+
+    Primero transforma las filas y después las columnas. El resultado
+    es una Matrix: la inversa. Si la matriz es singular (o no es
+    cuadrada) da un error.
+
+    Parámetros:
+        sistema (Matrix): matriz cuadrada
+        rep (bool): si es cierto se muestran en Jupyter los pasos dados
+            y, debajo, el producto C*F
+        sust (list): reglas de sustitución de variables simbólicas
+        repsust (bool): si es cierto los pasos se muestran tras la
+            sustitución
+
+    Atributos:
+        F (Matrix): la identidad tras aplicar a sus filas las
+            transformaciones de las filas
+        C (Matrix): la identidad tras aplicar a sus columnas las
+            transformaciones de las columnas. La inversa es C*F
+        texProducto (str): código LaTeX del producto C*F
+        TrC, TrF: transformaciones aplicadas a las columnas y a las filas
+        pasos (list): [pasos sobre las filas, pasos sobre las columnas]
+        tex (str): código LaTeX con los pasos dados
+
+    Ejemplos:
+    >>> A = Matrix([[1,1],[1,2]])
+    >>> InvMatFC(A)
+    Matrix([Vector([2, -1]), Vector([-1, 1])])
+    >>> InvMatFC(A).C * InvMatFC(A).F == A**-1
+    True
+    """
     def __init__(self, sistema, rep=0, sust=[], repsust=0):
         """Devuelve la matriz inversa y los pasos dados sobre las filas y columnas
-
-           y evitando operar con fracciones.  Si rep es no nulo, se
+           (evitando operar con fracciones).  Si rep es no nulo, se
            muestran en Jupyter los pasos dados y, debajo, el producto
            de la matriz de debajo por la de la derecha, que es la
            inversa (su código LaTeX se guarda en el atributo
@@ -6233,11 +6305,13 @@ class InvMatFC(Sistema):
 
 
 class DiagonalizaS(Matrix):
-    """Diagonalización por semejanza de una Matrix cuadrada, dado su espectro (rep=1 muestra los pasos)
+    """Diagonalización por semejanza de una Matrix cuadrada, dados sus autovalores (rep=1 muestra los pasos)
 
     DiagonalizaS(A, espectro) es lo mismo que A.diagonalizaS(espectro). El
     resultado D es una Matrix diagonal semejante a A; si A no es
-    diagonalizable, D es triangular inferior por bloques.
+    diagonalizable, D es diagonal por bloques triangulares (un bloque
+    triangular inferior por cada autovalor) siempre que en la lista
+    los autovalores iguales vayan seguidos.
 
     Parámetros:
         sistema (Matrix): matriz cuadrada
@@ -6252,7 +6326,10 @@ class DiagonalizaS(Matrix):
             de sust ya puestos; si no, con los símbolos
 
     Atributos:
-        S (Matrix): matriz invertible tal que S**-1 * A * S == D
+        S (Matrix): matriz invertible tal que S**-1 * A * S == D. Son
+            autovectores sus columnas que están bajo columnas de D que
+            son múltiplos de columnas de la identidad (todas, si D es
+            diagonal)
         espectro (list): los autovalores en el orden en que quedan en la
             diagonal (el inverso al de la lista indicada)
         TrC, TrF, pasos, tex: como en la eliminación
@@ -6297,7 +6374,7 @@ class DiagonalizaS(Matrix):
 
 
 class DiagonalizaO(Matrix):
-    """Diagonalización ortogonal de una Matrix simétrica, dado su espectro
+    """Diagonalización ortogonal de una Matrix simétrica, dados sus autovalores
 
     DiagonalizaO(A, espectro) es lo mismo que A.diagonalizaO(espectro). El
     resultado D es una Matrix diagonal semejante a A.
@@ -6339,11 +6416,17 @@ class DiagonalizaC(Matrix):
     tiene tantos números positivos, negativos y nulos en la diagonal como
     autovalores positivos, negativos y nulos tiene A.
 
+    Cuando un número de la diagonal es cero y más adelante en la diagonal
+    hay alguno que no lo es, se intercambian las dos columnas (y las dos
+    filas), aunque la fila ya sea nula: así los ceros de la diagonal se
+    van quedando al final.
+
     Parámetros:
         sistema (Matrix): matriz simétrica
         rep (bool): si es cierto se muestran en Jupyter los pasos dados
         sust (list): reglas de sustitución de variables simbólicas
-        variante (int): con 1 no se evitan las fracciones
+        variante (int): 0 (por defecto), multiplica antes la columna para
+            no usar fracciones; 1, solo transformaciones Tipo I
         repsust (bool): si es cierto, el desarrollo se escribe con los valores
             de sust ya puestos; si no, con los símbolos
 

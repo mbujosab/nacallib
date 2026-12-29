@@ -412,8 +412,8 @@
   "tex": "\\left[ \\begin{array}{cccc}1&1&2&0\\\\2&2&1&1\\\\0&0&3&-1\\\\ \\end{array} \\right]\\xrightarrow{\\underset{\\begin{subarray}{c} \\left[\\left(-1\\right)\\mathbf{1}+\\mathbf{2} \\right]\\\\\\left[\\left(-2\\right)\\mathbf{1}+\\mathbf{3} \\right]\\end{subarray}}{\\pmb{\\tau}}}\\left[ \\begin{array}{cccc}1&0&0&0\\\\2&0&-3&1\\\\0&0&3&-1\\\\ \\end{array} \\right]\\xrightarrow{\\underset{\\begin{subarray}{c} \\left[\\left(3\\right)\\mathbf{4}\\right]\\\\\\left[\\left(1\\right)\\mathbf{3}+\\mathbf{4} \\right]\\end{subarray}}{\\pmb{\\tau}}}\\left[ \\begin{array}{cccc}1&0&0&0\\\\2&0&-3&0\\\\0&0&3&0\\\\ \\end{array} \\right]"
  },
  "sel_metodo": {
-  "repr": "Sistema([])",
-  "tex": "\\left[\\ \\right]"
+  "repr": "set()",
+  "tex": "\\left\\{\\right\\}"
  },
  "slice": {
   "repr": "Vector([2, 3, 4])",

@@ -1757,3 +1757,39 @@ def test_GS_guarda_el_desarrollo():
     assert r'\boldsymbol{z}_{2}=\boldsymbol{0}' in G.tex          # columna anterior nula: sin coeficiente
     assert r'a_{1}=\frac{\boldsymbol{y}_{2}\cdot\boldsymbol{z}_{1}}{\boldsymbol{z}_{1}\cdot\boldsymbol{z}_{1}}=\frac{4}{2}=2' in G.tex
     assert G.tex.startswith(r'\begin{aligned}') and Matrix([[1], [2]]).GS().tex.count('aligned') == 0
+
+
+def test_simetrica_y_antisimetrica_con_letras():
+    """Comprueban que la diferencia (o la suma) con la transpuesta es nula, no la escritura"""
+    a = sympy.symbols('a')
+    assert Matrix([[1, (a+1)**2], [a**2+2*a+1, 1]]).es_simetrica()
+    assert Matrix([[0, (a+1)**2], [-a**2-2*a-1, 0]]).es_antisimetrica()
+    assert not Matrix([[1, 2], [3, 4]]).es_simetrica()
+    assert not Matrix([[1, 2, 3], [2, 1, 1]]).es_simetrica()          # no cuadrada
+    assert not Matrix([[1, 2], [-2, 0]]).es_antisimetrica()
+    assert Matrix([[1, 2], [2, 5]]).es_simetrica() and Matrix([[0, 2], [-2, 0]]).es_antisimetrica()
+
+
+def test_el_selector_de_un_Polinomio_conserva_la_variable():
+    t = sympy.symbols('t')
+    p = Polinomio(1 + 2*t + 3*t**2)
+    assert (p | (1, 3)).variable == t and (p | slice(1, 2)).variable == t
+    assert (p | (1, 3)) + p == Polinomio(2 + 5*t + 3*t**2)
+    assert (p | 2) == 2 and (p | 7) == 0
+
+
+def test_det_no_calcula_con_bloques():
+    """det() da el mismo error que determinante() con símbolos que no conmutan"""
+    Ai = simbolosMatriz('A', invertible=True)
+    M = Matrix([[Ai, Ai], [0*Ai, Ai]])
+    with pytest.raises(ValueError):
+        M.det()
+    with pytest.raises(ValueError):
+        M.determinante()
+    assert Matrix([[1, 2], [3, 4]]).det() == -2
+
+
+def test_espejo_de_una_transformacion():
+    t = T([(2, 1, 3), (5, 2)])
+    assert t.espejo() == T([(2, 3, 1), (5, 2)])
+    assert t.espejo() & I(3) == I(3) & t

@@ -116,8 +116,8 @@ larga, lo habitual es que se esté rehaciendo a mano algo que una orden ya hace.
 7. *El valor de un parámetro se da en la propia orden*, con ~sust=[(c, 3)]~, en las órdenes que
    calculan por eliminación y muestran el desarrollo (el valor puede ser también otra letra o una
    expresión). El desarrollo se escribe con la letra, o con el valor ya puesto si se añade
-   ~repsust=1~; este último argumento lo admiten las formas escalonadas (~K~, ~L~, ~R~, ~U~),
-   ~InvMat~, ~Homogenea~, ~SEL~, ~Cartesianas~, ~Interseccion~, ~Determinante~, ~DiagonalizaS~,
+   ~repsust=1~; este último argumento lo admiten las formas escalonadas (~K~, ~L~, ~R~, ~U~,
+   ~UR~), los métodos ~inversa()~ y ~determinante()~, ~InvMat~, ~Homogenea~, ~SEL~, ~Cartesianas~, ~Interseccion~, ~Determinante~, ~DiagonalizaS~,
    ~DiagonalizaC~ y ~aplicaPasos~. En lo demás
    (~rango()~, ~es_invertible()~, ~EAfin~, ~DiagonalizaO~, etc.) se sustituye antes, con
    ~A.subs((c, 3))~.
@@ -538,7 +538,7 @@ dprint(2|A|3)
 =6=
 
 *Quiero varias componentes, columnas o filas.* Se indican sus posiciones entre paréntesis, en el
-orden en que se quieren ({{{libro(target:SubVectores,subvectores)}}}):
+orden en que se quieren ({{{libro(target:SubVectores,subvectores)}}}, {{{libro(target:SubMatrices,submatrices)}}}):
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 v|(1,3)
@@ -748,8 +748,8 @@ dprint(A*v == 1*(A|1) + 2*(A|2) + 3*(A|3))
 =True=
 
 Con letras, ~==~ compara las expresiones tal como están escritas, sin desarrollarlas: si ~a~ es
-una letra, ~Vector([(a+1)**2]) == Vector([a**2+2*a+1])~ responde =False=. Entonces lo que se
-comprueba es que la diferencia es nula: ~(u - w).es_nulo()~ responde =True= con esos dos vectores.
+una letra, con ~p = Vector([(a+1)**2])~ y ~q = Vector([a**2+2*a+1])~, ~p == q~ responde =False=.
+Entonces lo que se comprueba es que la diferencia es nula: ~(p - q).es_nulo()~ responde =True=.
 
 ** Lección 3. Multiplicación matricial
 
@@ -997,7 +997,8 @@ dmath(T({1,2}) & Matrix(G))
 $$\left[ \begin{array}{ccc}2&-2&2\\0&1&1\\2&-8&-4\\ \end{array} \right]$$
 
 *Quiero la matriz elemental de una transformación.* Se aplica la transformación a la identidad.
-Multiplicar una matriz por ella es lo mismo que aplicarle la transformación:
+Multiplicar una matriz por ella, por la derecha, es lo mismo que aplicar la transformación a sus
+columnas:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 E = I(3) & T((1,1,2))
@@ -1111,7 +1112,7 @@ código \LaTeX{} de ese desarrollo en su atributo ~tex~ (~G.L().tex~), para incl
 documento (véase [[#ver-y-copiar-los-resultados][Cómo ver y copiar los resultados]]). Un atributo se escribe tras el objeto y un
 punto, sin paréntesis.
 
-*Quiero saber en qué columnas hay pivote.* En las columnas no nulas de una forma pre-escalonada
+*Quiero saber en qué columnas de una forma pre-escalonada hay pivote.* En sus columnas no nulas
 ({{{libro(targ:posicionPivote,posición de pivote)}}}); el pivote de cada una es su primera componente no nula. En la matriz ~K~ de
 arriba hay pivote en la primera columna (en la segunda fila) y en la segunda columna (en la
 primera fila). Como ~K()~ no cambia las columnas de sitio, esas son también las posiciones de las
@@ -1218,7 +1219,8 @@ dprint(G*E == K)
 #+RESULTS:
 =True=
 
-*Quiero elegir yo los pasos.* NAcAL elimina siempre en el mismo orden, que es el del libro. A
+*Quiero elegir yo los pasos.* NAcAL pre-escalona siempre en el mismo orden, que es el de la demostración
+del libro (las columnas, de izquierda a derecha). A
 veces, mirando la matriz, se ve otro camino más corto o más cómodo. La función ~aplicaPasos~
 aplica a una matriz las transformaciones que se le indiquen, en una lista y en el orden en que se
 escriben, y da lo mismo que la eliminación: la matriz final, con el desarrollo en su atributo
@@ -1255,10 +1257,10 @@ dprint(X == K)
 =True=
 
 *En el libro veo* ~Elim~, ~ElimG~, ~ElimGJ~: *¿son otra cosa?* No: son las mismas eliminaciones con
-el nombre que usa el libro. Dan la misma matriz y el mismo desarrollo que los métodos de esta
+otro nombre (el libro usa las cuatro primeras de la tabla). Dan la misma matriz y el mismo desarrollo que los métodos de esta
 lección, así que se puede escribir cualquiera de las dos formas:
 
-| En el libro    | En esta guía | Resultado                                 |
+| Otro nombre    | En esta guía | Resultado                                 |
 |----------------+--------------+-------------------------------------------|
 | ~Elim(G)~      | ~G.K()~      | forma pre-escalonada                      |
 | ~ElimG(G)~     | ~G.L()~      | forma escalonada                          |
@@ -1281,7 +1283,8 @@ recibe un número; ese número es la suma de los que indican lo que se quiere ha
 |   +100 | elimina de atrás hacia delante                                                     |
 
 Así, ~G.elim()~ es ~G.K()~; ~G.elim(20)~ es ~G.L()~; y ~G.elim(32)~ ($20+10+2$) es ~G.R()~. Sin el
-20 las columnas no cambian de sitio. Por ejemplo, la variante 12 ($10+2$) reduce como ~R()~, pero
+20 las columnas no cambian de sitio. La opción +100, que el libro no usa, recorre las columnas de
+derecha a izquierda y, con la última componente no nula de cada una, elimina a su izquierda. Por ejemplo, la variante 12 ($10+2$) reduce como ~R()~, pero
 deja cada columna nula en el lugar de la columna de la matriz que depende de las anteriores:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
@@ -1486,7 +1489,8 @@ dprint(sympy.solve(3|Lk|3, k))
 =[2]=
 
 
-Cuidado: la eliminación trata como no nula toda expresión que contenga el parámetro, y puede
+Cuidado: la eliminación trata como no nula toda expresión que contenga el parámetro y no sea
+idénticamente nula, y puede
 haber dividido por ella o haberla usado como pivote. Lo mismo hacen ~rango()~, ~es_invertible()~
 y ~**-1~, que responden para casi todos los valores y no avisan. Por eso hay que mirar todos los
 pivotes que contengan el parámetro (aquí solo hay uno), no solo el último, y comprobar cada valor
@@ -1860,7 +1864,7 @@ En la última matriz, la columna del lado derecho solo se anula en la parte de a
 $2-k=0$: hay solución únicamente cuando $k=2$.
 
 Cuidado: con un parámetro, la eliminación supone que no se anula ninguna expresión que lo
-contenga, y la respuesta puede no valer para algunos valores ({{{doc(ejemplos-de-sistemas-de-ecuaciones,Ejemplos de sistemas de ecuaciones)}}}).
+contenga (salvo las que son idénticamente nulas), y la respuesta puede no valer para algunos valores ({{{doc(ejemplos-de-sistemas-de-ecuaciones,Ejemplos de sistemas de ecuaciones)}}}).
 Aquí ~Rk.solP~ es el conjunto vacío, que es la respuesta para casi todos los valores de $k$, pero
 no para $k=2$.
 
@@ -2177,7 +2181,7 @@ $$\left[ \begin{array}{cccc}1&2&0&1\\0&1&1&0\\1&2&0&1\\ \end{array} \right]$$
 
 *Quiero saber si unos vectores son linealmente independientes.* Lo son cuando la única
 combinación lineal nula es la de coeficientes nulos, es decir, cuando el sistema homogéneo cuya
-matriz tiene esos vectores por columnas tiene solo la solución nula
+matriz tiene esos vectores por columnas tiene solo la solución trivial
 ({{{libro(target:IndependenciaLineal,independencia lineal)}}}). Se resuelve ese sistema con ~Homogenea~:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
@@ -2419,7 +2423,10 @@ los de la transpuesta: =SubEspacio((~B).sis())= y =SubEspacio(~B)=
 
 No hace falta otra eliminación con la transpuesta: las bases de los cuatro salen de la
 eliminación por columnas de ~B~. Las del espacio columna y el espacio nulo se vieron en la
-lección 9. Para las otras dos se miran las filas de la forma escalonada reducida:
+lección 9. Para las otras dos se miran las filas de la forma escalonada reducida. (Las órdenes
+=SubEspacio((~B).sis())= y =SubEspacio(~B)= con que se enseñan aquí las bases sí eliminan la
+transpuesta: dan las mismas filas para el espacio fila y, para el espacio nulo por la izquierda,
+vectores que pueden ser múltiplos de los que se leen en la forma escalonada reducida.)
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 Rb = B.R(1)
@@ -2449,7 +2456,7 @@ dmath(SubEspacio((~B).sis()).base)
 #+RESULTS:
 $$\left[ \begin{array}{cc}\begin{pmatrix}1\\ 2\\ 0\\ 1\end{pmatrix};& \begin{pmatrix}0\\ 1\\ 1\\ 0\end{pmatrix};\end{array} \right]$$
 
-La tercera fila de la forma reducida no tiene pivote y es igual a la primera; es decir, menos la
+La tercera fila de la forma escalonada reducida no tiene pivote y es igual a la primera; es decir, menos la
 primera más la tercera da la fila nula. Los coeficientes de esa combinación, $(-1,0,1,)$, forman
 un vector del espacio nulo por la izquierda. Hay uno por cada fila sin pivote, y juntos son una
 base:
@@ -2638,7 +2645,7 @@ dprint(w in SubEspacio(Ac.subs((c, 1))))
 ** Lección 11. Vectores ortogonales. Subespacios ortogonales
 
 *Quiero la norma de un vector, o un vector unitario.* Con los métodos ~norma()~ y ~normalizado()~
-({{{libro(target:NormaYAngulo,norma)}}}, {{{libro(target:ProductoEscalar,producto escalar)}}}; {{{doc(metodos-de-vector,Métodos específicos de la subclase ~Vector~)}}}):
+({{{libro(target:NormaYAngulo,norma)}}}, {{{libro(def:vectorUnitario,vector unitario)}}}; {{{doc(metodos-de-vector,Métodos específicos de la subclase ~Vector~)}}}):
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 u1 = Vector([1, 2, 2])
@@ -2679,7 +2686,7 @@ $$\sqrt{6}$$
 
 *Quiero saber si dos vectores son perpendiculares, o el coseno del ángulo que forman.* Son
 perpendiculares cuando su producto punto es cero. El coseno es el producto punto dividido por el
-producto de las normas ({{{libro(targ:SubconjuntosOrtogonales,subconjuntos ortogonales)}}}):
+producto de las normas ({{{libro(target:NormaYAngulo,perpendicularidad y ángulo)}}}):
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 fracc(u1*u2, u1.norma()*u2.norma())
@@ -3244,7 +3251,8 @@ displaymath(Determinante(D).tex)
 #+RESULTS:
 $$\left[ \begin{array}{ccc|c}1&-1&0&0\\1&1&1&0\\2&0&3&0\\ \hline 0&0&0&1\\ \end{array} \right]\xrightarrow[ ]{\underset{\begin{subarray}{c} \left[\left(1\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc|c}1&0&0&0\\1&2&1&0\\2&2&3&0\\ \hline 0&0&0&1\\ \end{array} \right]\xrightarrow[\underset{\begin{subarray}{c} \left[\left(\frac{1}{2}\right)\mathbf{4}\right]\end{subarray}}{\pmb{\tau}}]{\underset{\begin{subarray}{c} \left[\left(2\right)\mathbf{3}\right]\\\left[\left(-1\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{ccc|c}1&0&0&0\\[0.6ex]1&2&0&0\\[0.6ex]2&2&4&0\\[0.6ex] \hline 0&0&0&\frac{1}{2}\\ \end{array} \right]$$
 
-La matriz se amplía con una fila y una columna que solo tienen un 1 en la esquina. Sumar a una
+Se trabaja con la /matriz extendida/: la matriz con una fila y una columna más, que solo tienen
+un 1 en la esquina. Sumar a una
 columna un múltiplo de otra no cambia el determinante. Multiplicar una columna por un número (aquí
 la tercera por 2, para evitar fracciones) lo multiplica por ese número, y se compensa dividiendo
 por él la última fila: es la transformación escrita debajo de la flecha, que se aplica a las filas.
@@ -3387,9 +3395,10 @@ dmath(F)
 #+RESULTS:
 $$\left[ \begin{array}{cc}2&4\\1&5\\ \end{array} \right]$$
 
-*Quiero diagonalizar una matriz por semejanza.* ~DiagonalizaS(F, espectro)~, donde el espectro es
+*Quiero diagonalizar una matriz por semejanza.* ~DiagonalizaS(F, espectro)~, donde ~espectro~ es
 la lista de los autovalores, cada uno repetido tantas veces como indica su multiplicidad
-algebraica ({{{libro(target:DiagonalizacionPorSemejanza,diagonalización por semejanza)}}}; {{{doc(diagonalizacion-resumen,Diagonalización de matrices: resumen de los tres métodos)}}}). El resultado es la
+algebraica (en el libro el espectro es el conjunto de los autovalores, sin repeticiones;
+{{{libro(target:DiagonalizacionPorSemejanza,diagonalización por semejanza)}}}; {{{doc(diagonalizacion-resumen,Diagonalización de matrices: resumen de los tres métodos)}}}). El resultado es la
 matriz diagonal. La lista ha de tener tantos números como el orden de la matriz, y todos han de
 ser autovalores; si no, la orden se detiene con un error que lo dice.
 
@@ -3411,7 +3420,7 @@ $$\begin{aligned}{}&\left[ \begin{array}{cc}2&4\\1&5\\ \hline 1&0\\0&1\\ \end{ar
 quepa en la página.)
 
 Para cada autovalor $\lambda$ se hace lo mismo: se resta $\lambda\Mat{I}$ (la flecha con el signo
-$-$), se aplica una transformación a las columnas y después su inversa a las filas (las flechas
+$-$), se aplica una transformación a las columnas y después la espejo de su inversa a las filas (las flechas
 que llevan la transformación debajo), y se vuelve a sumar $\lambda\Mat{I}$ (la flecha con el signo
 $+$). La matriz que queda después de cada suma es semejante a ~F~. Los autovalores quedan en la
 diagonal en el orden contrario al de la lista. Debajo, bajo la línea, se van acumulando
@@ -3576,6 +3585,9 @@ ortogonalmente: para cada autovalor de la lista toma un autovector de norma uno 
 queda por diagonalizar, lo extiende con el método de Gram-Schmidt hasta una base ortonormal y
 cambia de base con ella; $\Mat{Q}$ es el producto de las matrices ortogonales de todos los pasos.
 La orden no guarda el desarrollo.
+El libro da otro camino, que sí tiene desarrollo: diagonalizar por semejanza, aplicar Gram-Schmidt
+a las columnas de $\Mat{S}$ (para que las que corresponden a autovalores repetidos sean
+perpendiculares) y normalizarlas todas, es decir, =DiagonalizaS(X, espectro).S.GS().normalizada()=.
 Los autovectores de cada autovalor se ven como en la lección 16:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
@@ -3722,7 +3734,7 @@ dmath(Dc.diag())
 #+RESULTS:
 $$\begin{pmatrix}1\\ -3\end{pmatrix}$$
 
-*Quiero escribir una forma cuadrática como suma de cuadrados.* La diagonalización por congruencia
+*Quiero escribir una forma cuadrática como suma de cuadrados (completar el cuadrado).* La diagonalización por congruencia
 da una matriz $\Mat{B}$ (el atributo ~B~) tal que $\Mat{B}^\intercal\Mat{X}\Mat{B}$ es diagonal. Con
 las variables nuevas $\Vect{y}=\Mat{B}^{-1}\Vect{x}$, la forma cuadrática es la suma de los
 cuadrados de las componentes de $\Vect{y}$, cada uno multiplicado por el elemento correspondiente
@@ -4099,8 +4111,10 @@ cambia para todo lo que se calcule después (un ~tex~ ya calculado no cambia): ~
 también en las ecuaciones, y ~fracciones('inclinadas')~, con barra inclinada. Se vuelve a la
 presentación habitual con ~fracciones('separadas')~.
 
-*Quiero escribir en una frase qué columnas tienen pivote, o qué variables son libres.* Se
-pre-escalona y se mira qué columnas son nulas (lección 4). La lista de posiciones se guarda en el
+*Quiero escribir en una frase qué columnas tienen pivote, o qué variables quedan libres.* Se
+pre-escalona y se mira qué columnas son nulas (lección 4); las variables de esas posiciones son las
+que quedan libres en las ecuaciones paramétricas que da la eliminación (en el libro, una elección
+entre las posibles). La lista de posiciones se guarda en el
 ~pycode~ y se escribe con ~\py~:
 
 #+BEGIN_SRC latex :eval no :exports code
