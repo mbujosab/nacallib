@@ -3534,6 +3534,86 @@ dprint(Ds.S**-1 * F * Ds.S == Ds)
 #+RESULTS:
 =True=
 
+Cuidado con el orden: ~DiagonalizaS~ deja los autovalores en la diagonal *en el orden contrario al
+de la lista que se le da*. Aquí la lista era ~[6, 1]~ y la diagonal es $1, 6$. El orden en que
+quedan está en el atributo ~espectro~ del resultado, que es el que hay que usar si se quiere
+escribir la matriz diagonal aparte (con la lista dada, ~Vector([6, 1]).diag()~, se obtendría una
+matriz diagonal que no casa con ~Ds.S~):
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Ds.espectro
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(Ds.espectro)
+#+END_SRC
+
+#+RESULTS:
+=[1, 6]=
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Vector(Ds.espectro).diag() == Ds
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(Vector(Ds.espectro).diag() == Ds)
+#+END_SRC
+
+#+RESULTS:
+=True=
+
+*Ya he calculado los autovectores de cada autovalor: quiero montar* $\Mat{S}$ *con ellos.* Cuando
+se resuelve el ejercicio paso a paso, calculando cada autoespacio con ~Homogenea~ (lección 16), lo
+natural es que las columnas de $\Mat{S}$ sean los autovectores que se han mostrado.
+~DiagonalizaS~ hace su propio cálculo y da otros (múltiplos de aquellos, y en otro orden); queda
+para cuando se quiere toda la diagonalización con una sola orden. El atributo ~sgen~ de cada
+~Homogenea~ es el sistema de los autovectores encontrados; se juntan con ~concatena~ y con ~Matrix~
+se forma la matriz que los tiene por columnas:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+H6 = Homogenea(F - 6*I(2))
+H1 = Homogenea(F - 1*I(2))
+H1.sgen
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(H1.sgen)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{c}\begin{pmatrix}-4\\ 1\end{pmatrix};\end{array} \right]$$
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+S = Matrix(H6.sgen.concatena(H1.sgen))
+S
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(S)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cc}1&-4\\1&1\\ \end{array} \right]$$
+
+La primera columna es el autovector del autovalor 6 que se obtuvo en la lección 16, y la segunda,
+el del autovalor 1. En la diagonal quedan los autovalores en el orden en que se han puesto sus
+autovectores:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+S**-1 * F * S
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(S**-1 * F * S)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cc}6&0\\0&1\\ \end{array} \right]$$
+
+Si un autovalor tiene varios autovectores independientes, su ~sgen~ los contiene todos, y la orden
+es la misma. La matriz $\Mat{S}$ solo es invertible si entre todos los autoespacios se reúnen
+tantos autovectores como el orden de la matriz, es decir, si la matriz es diagonalizable.
+
 *Quiero saber si una matriz es diagonalizable.* Lo es cuando el resultado de ~DiagonalizaS~ es
 diagonal (si la matriz tiene una letra, la respuesta vale para casi todos sus valores: principio
 10):
@@ -3700,8 +3780,9 @@ dmath(Do.Q)
 #+RESULTS:
 $$\left[ \begin{array}{cc}\frac{\sqrt{2}}{2}&\frac{\sqrt{2}}{2}\\[0.6ex]- \frac{\sqrt{2}}{2}&\frac{\sqrt{2}}{2}\\ \end{array} \right]$$
 
-En la diagonal quedan los autovalores, en el orden de las columnas de $\Mat{Q}$ (está en
-~Do.espectro~):
+En la diagonal quedan los autovalores, en el orden de las columnas de $\Mat{Q}$, que es *el
+contrario al de la lista dada* (aquí la lista era ~[3, -1]~ y la diagonal es $-1, 3$; el orden en
+que quedan está en ~Do.espectro~):
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 ~Do.Q * X * Do.Q
@@ -3713,6 +3794,42 @@ dmath(~Do.Q * X * Do.Q)
 
 #+RESULTS:
 $$\left[ \begin{array}{cc}-1&0\\0&3\\ \end{array} \right]$$
+
+*Ya he calculado los autovectores de cada autovalor: quiero montar* $\Mat{Q}$ *con ellos.* Como en
+la lección 17, se juntan los ~sgen~ de cada ~Homogenea~ y se forma la matriz. En una matriz
+simétrica los autovectores de autovalores distintos son perpendiculares, así que, si cada
+autovalor tiene un solo autovector, basta normalizar las columnas:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Qx = Matrix(Homogenea(X - 3*I(2)).sgen.concatena(Homogenea(X + I(2)).sgen)).normalizada()
+Qx
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(Qx)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cc}\frac{\sqrt{2}}{2}&- \frac{\sqrt{2}}{2}\\[0.6ex]\frac{\sqrt{2}}{2}&\frac{\sqrt{2}}{2}\\ \end{array} \right]$$
+
+Sus columnas son los autovectores mostrados arriba, divididos por su norma, y en la diagonal
+quedan los autovalores en el orden en que se han puesto:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+~Qx * X * Qx
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(~Qx * X * Qx)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cc}3&0\\0&-1\\ \end{array} \right]$$
+
+Si algún autovalor tiene varios autovectores independientes, estos no tienen por qué ser
+perpendiculares entre sí: antes de normalizar se aplica Gram-Schmidt, que solo cambia las columnas
+de un mismo autovalor (las demás ya son perpendiculares). Es decir, con la matriz $\Mat{B}$ de
+los autovectores, ~B.GS().normalizada()~.
 
 ** Lección 19. Diagonalización por congruencia. Formas cuadráticas
 
