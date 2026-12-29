@@ -1865,3 +1865,22 @@ def test_agrupaPasos_con_dos_lados():
     assert [t.abreviaturas for t in agrupaPasos(U.pasos, 1)[0]] == [[x] for x in T(U.pasos[0]).abreviaturas]
     with pytest.raises(ValueError, match='por la izquierda'):
         agrupaPasos([[T((2, 1))], D.pasos[1]], 1)
+
+
+def test_posiciones_pivotes():
+    k = sympy.symbols('k')
+    K = Matrix([[0, 0, 1], [2, 0, 0], [2, 0, 3]])
+    assert K.posiciones_pivotes() == [(2, 1), (1, 3)]
+    assert [i | K | j for i, j in K.posiciones_pivotes()] == [2, 1]
+    assert M0(2, 3).posiciones_pivotes() == [] and I(3).posiciones_pivotes() == [(1, 1), (2, 2), (3, 3)]
+    # lo que se escribía con primer_no_nulo()
+    A = Matrix([[1, 2, 0, 1], [2, 4, 0, 2], [1, 3, 1, 0]])
+    L = A.L()
+    assert L.posiciones_pivotes() == [((L | j).primer_no_nulo()[0], j) for j in L.indices_no_nulos()]
+    assert sorted(i for i, j in L.posiciones_pivotes()) == [1, 3]      # un pivote fuera de la diagonal
+    assert len(A.K().posiciones_pivotes()) == A.rango()
+    # con un parámetro
+    Mk = Matrix([[1, 0], [2, k - 1]])
+    assert Mk.posiciones_pivotes() == [(1, 1), (2, 2)] and Mk.posiciones_pivotes(sust=[(k, 1)]) == [(1, 1)]
+    with pytest.raises(ValueError):
+        Vector([1, 2]).posiciones_pivotes()

@@ -1595,6 +1595,47 @@ dprint(Ak.subs((k, 2)).rango())
 #+RESULTS:
 =2=
 
+Para no fijar a mano la posición del pivote (y no dejarse ninguno), el método
+~posiciones_pivotes()~ da la lista de las posiciones (fila, columna) de todos los pivotes; con
+ella se escriben los pivotes y los valores de $k$ que anulan alguno:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Lk.posiciones_pivotes()
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(Lk.posiciones_pivotes())
+#+END_SRC
+
+#+RESULTS:
+=[(1, 1), (2, 2), (3, 3)]=
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+[i|Lk|j for i, j in Lk.posiciones_pivotes()]
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint([i|Lk|j for i, j in Lk.posiciones_pivotes()])
+#+END_SRC
+
+#+RESULTS:
+=[1, 1, k - 2]=
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+[valor for i, j in Lk.posiciones_pivotes() for valor in sympy.solve(i|Lk|j, k)]
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint([valor for i, j in Lk.posiciones_pivotes() for valor in sympy.solve(i|Lk|j, k)])
+#+END_SRC
+
+#+RESULTS:
+=[2]=
+
+No vale tomar la diagonal (~Lk.diag()~) en su lugar: los pivotes solo están todos en la diagonal
+cuando la matriz es cuadrada y de rango completo para casi todos los valores del parámetro. En
+otro caso algún pivote queda fuera de la diagonal y no se miraría.
+
 *Quiero deshacer unas transformaciones elementales.* Con el exponente $-1$ se obtiene la secuencia
 inversa: las inversas de cada transformación, en orden contrario
 ({{{doc(potencias-e-inversa-de-t,Potencias e inversa de transformaciones elementales)}}}).
@@ -2616,6 +2657,54 @@ dmath(SubEspacio(~B).base)
 
 #+RESULTS:
 $$\left[ \begin{array}{c}\begin{pmatrix}-1\\ 0\\ 1\end{pmatrix};\end{array} \right]$$
+
+*Quiero las posiciones de los pivotes, o los números de las filas con pivote.* El método
+~posiciones_pivotes()~ de una forma pre-escalonada (o escalonada) da la lista de las posiciones de
+sus pivotes, cada una como un par (fila, columna), en el orden de las columnas. Con la forma
+escalonada reducida ~Rb~ de la entrada anterior:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Rb.posiciones_pivotes()
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(Rb.posiciones_pivotes())
+#+END_SRC
+
+#+RESULTS:
+=[(1, 1), (2, 2)]=
+
+Los números de las filas con pivote son el primer elemento de cada par. Sirven para nombrarlas en
+un texto («las filas 1 y 2 de $\Mat{B}$ forman una base de su espacio fila») y para elegir esas filas
+de ~B~ con el selector:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+filas_con_pivote = sorted(i for i, j in Rb.posiciones_pivotes())
+filas_con_pivote
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+filas_con_pivote = sorted(i for i, j in Rb.posiciones_pivotes())
+dprint(filas_con_pivote)
+#+END_SRC
+
+#+RESULTS:
+=[1, 2]=
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+filas_con_pivote|B
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(filas_con_pivote|B)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cccc}1&2&0&1\\0&1&1&0\\ \end{array} \right]$$
+
+Con una posición ~(i, j)~, el pivote es ~i|Rb|j~. (Las columnas con pivote son las columnas no
+nulas: ~Rb.indices_no_nulos()~, lección 4. Las filas no nulas no sirven para saber cuáles tienen
+pivote: una fila sin pivote puede no ser nula, como la tercera de ~Rb~.)
 
 *Quiero la suma o la intersección de dos subespacios.* Con ~+~ y con ~&~
 ({{{libro(target:SumaDeSubespacios,suma)}}}, {{{libro(target:BaseDeLaInterseccion,intersección)}}}, {{{libro(targ:EspaciosSuplementarios,espacios suplementarios)}}}; {{{doc(clase-interseccion,Intersección de dos subespacios. La clase ~Interseccion~)}}}).
@@ -4589,6 +4678,12 @@ pivotes = K.indices_no_nulos()
 \end{pycode}
 
 Las columnas $\py{', '.join(str(j) for j in pivotes)}$ de $\Mat{A}$ forman una base de su espacio columna.
+#+END_SRC
+
+Los números de las filas con pivote se obtienen con ~posiciones_pivotes()~ (lección 10):
+
+#+BEGIN_SRC python :eval no :exports code
+filas = sorted(i for i, j in K.posiciones_pivotes())
 #+END_SRC
 
 *Quiero asegurarme de que el ejercicio dice lo que creo.* En el propio ~pycode~, con un ~assert~

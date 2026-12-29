@@ -252,6 +252,7 @@ TEXTOS_DE_SALIDA = {
             'posicion_de_vector': 'En una matriz cada posición tiene que ser (fila, columna): un índice suelto solo vale en un vector',
             'pasos_por_los_dos_lados': 'Hay {} transformaciones por la izquierda y {} por la derecha: para agruparlas juntas tiene que haber las mismas en cada lado',
             'flechas_no_validas': 'El argumento flechas tiene que ser {}',
+            'posiciones_pivotes_sin_columnas': 'posiciones_pivotes es para una Matrix (o un Sistema cuyos elementos sean Sistemas)',
             'no_cuadrada':    'La matriz no es cuadrada: tiene {} y {}',
             'singular':       'La matriz es singular: no tiene inversa (su rango es {} y su orden es {})',
             'no_en_funcion_de': 'El conjunto de soluciones no se puede expresar en función de las variables {}: al eliminar queda una columna con ceros en todas esas filas',
@@ -334,6 +335,7 @@ TEXTOS_DE_SALIDA = {
             'posicion_de_vector': 'In a matrix each position must be (row, column): a single index is only valid in a vector',
             'pasos_por_los_dos_lados': 'There are {} transformations on the left and {} on the right: to group them together there must be the same number on each side',
             'flechas_no_validas': 'The argument flechas must be {}',
+            'posiciones_pivotes_sin_columnas': 'posiciones_pivotes is for a Matrix (or a Sistema whose elements are Sistemas)',
             'no_cuadrada':    'The matrix is not square: it has {} and {}',
             'singular':       'The matrix is singular: it has no inverse (its rank is {} and its order is {})',
             'no_en_funcion_de': 'The solution set cannot be expressed in terms of the variables {}: elimination leaves a column with zeros in all those rows',
@@ -1709,6 +1711,34 @@ class Sistema:
         """
         nulos = self.indices_nulos(sust)
         return [j for j in range(1, len(self)+1) if j not in nulos]
+    
+    def posiciones_pivotes(self, sust=[]):
+        """Lista de las posiciones (fila, columna) de los pivotes de una Matrix
+    
+        El pivote de una columna no nula es su primera componente no nula.
+        Hay una posición por cada columna no nula, en el orden de las
+        columnas. En una forma pre-escalonada son las posiciones de pivote
+        de la matriz: no hay dos en la misma fila.
+    
+        Con una posición (i, j) el pivote es i|K|j.
+    
+        Parámetros:
+            sust (list): reglas de sustitución de variables simbólicas
+    
+        Ejemplos:
+        >>> K = Matrix([[0,0,1],[2,0,0],[2,0,3]])
+        >>> K.posiciones_pivotes()
+        [(2, 1), (1, 3)]
+        >>> sorted(i for i, j in K.posiciones_pivotes())  # filas con pivote
+        [1, 2]
+        >>> [i|K|j for i, j in K.posiciones_pivotes()]    # los pivotes
+        [2, 1]
+        """
+        sistema = self.subs(sust)
+        if not all(isinstance(columna, Sistema) for columna in sistema):
+            raise ValueError(texto_de_salida('posiciones_pivotes_sin_columnas'))
+        return [(columna.primer_no_nulo()[0], j)
+                for j, columna in enumerate(sistema, 1) if columna.no_es_nulo()]
     
     
     def es_arreglo_rectangular(self):
