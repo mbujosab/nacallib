@@ -138,6 +138,17 @@ larga, lo habitual es que se esté rehaciendo a mano algo que una orden ya hace.
     ~sust~, o con ~subs~ en la matriz o en los vectores antes de crear el subespacio. Para las
     preguntas a un subespacio, véase la última entrada de la lección 10.
 
+*Una salvedad: en la solución de un ejercicio, el código sigue al texto.* Los principios dicen
+cómo llegar a un resultado con el menor código. Pero cuando el texto de una solución expone un
+razonamiento («la condición se lee en la última columna tras la eliminación», «una base son las
+columnas no nulas de $\Mat{L}$», «$\Mat{B}$ es la identidad tras aplicarle las transformaciones de
+las columnas»), el código calcula por ese mismo camino, aunque otra orden dé el mismo resultado
+con menos código. Quien mantiene el ejercicio lee el código junto al texto y, si cambia los datos,
+los dos tienen que seguir diciendo lo mismo. Cuando esto choca con «crear el objeto y preguntarle»
+(principio 2) o con «pedir vectores y no posiciones» (principio 4), va antes. Lo que no cambia es
+que cada paso de ese camino se escribe con lo que NAcAL ya ha calculado (los pasos, con ~pasos~ o
+~TrC~; las columnas no nulas, con ~indices_no_nulos()~), sin rehacer a mano ninguna eliminación.
+
 ** Los principios, con ejemplos
 :PROPERTIES:
 :CUSTOM_ID: los-principios-con-ejemplos
@@ -381,6 +392,27 @@ dmath(A * Rn.solP)
 
 #+RESULTS:
 $$\begin{pmatrix}\frac{4}{5}\\[0.6ex] 0\\[0.6ex] \frac{12}{5}\end{pmatrix}$$
+
+*La salvedad: el código sigue al texto.* La solución de un ejercicio dice: «$\Mat{B}$ es la
+matriz identidad tras aplicarle las transformaciones de las columnas». Con la matriz ~Q~ y la
+diagonalización ~D~ del principio 6, ~D.B~ da esa matriz; pero el código que dice lo mismo que la
+frase aplica a la identidad las transformaciones de las columnas, que están en ~D.TrC~:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+I(3) & D.TrC
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(I(3) & D.TrC)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}1&-2&-2\\0&1&1\\0&0&1\\ \end{array} \right]$$
+
+El resultado es el mismo, y las transformaciones se siguen pidiendo a la eliminación (principio 6):
+no se reconstruyen con la lista de pasos. Otros dos casos, en las lecciones 8 (leer la condición
+para que haya solución en la eliminación que se muestra) y 9 (las columnas no nulas de una forma
+pre-escalonada).
 
 * NAcAL por tareas
 :PROPERTIES:
@@ -1936,6 +1968,30 @@ $$\left[ \begin{array}{cc|c}1&2&-1\\2&4&- k\\1&0&-3\\ \end{array} \right]\xright
 
 Hay solución cuando la última columna se anula entera: de nuevo, solo si $k=2$.
 
+Si el texto de una solución dice que la condición se lee en esa última matriz, el código la toma
+de ahí: se guarda el resultado, se elige su última columna y, de ella, las componentes no nulas,
+con ~indices_no_nulos()~:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Ek = aplicaPasos(Q.amplia(-bk, 1), Rk.pasos)
+ultima = Ek|Ek.n
+ultima|ultima.indices_no_nulos()
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+Ek = aplicaPasos(Q.amplia(-bk, 1), Rk.pasos)
+ultima = Ek|Ek.n
+dmath(ultima|ultima.indices_no_nulos())
+#+END_SRC
+
+#+RESULTS:
+$$\begin{pmatrix}2 - k,\end{pmatrix}$$
+
+Hay solución cuando se anulan todas las componentes de ese vector (aquí hay una sola, la de la
+segunda fila). El método ~primer_no_nulo()~ daría solo la posición de la primera, y con otros datos puede
+haber más de una condición; por eso se usa ~indices_no_nulos()~. Los valores de $k$ que las
+anulan se obtienen con ~sympy.solve~, como se hace un poco más abajo.
+
 Cuidado: con un parámetro, la eliminación supone que no se anula ninguna expresión que lo
 contenga (salvo las que son idénticamente nulas), y la respuesta puede no valer para algunos valores ({{{doc(ejemplos-de-sistemas-de-ecuaciones,Ejemplos de sistemas de ecuaciones)}}}).
 Aquí ~Rk.solP~ es el conjunto vacío, que es la respuesta para casi todos los valores de $k$, pero
@@ -2414,6 +2470,22 @@ dmath(SubEspacio(Kb.sis()).base)
 
 #+RESULTS:
 $$\left[ \begin{array}{cc}\begin{pmatrix}1\\ 0\\ 1\end{pmatrix};& \begin{pmatrix}0\\ 1\\ 0\end{pmatrix};\end{array} \right]$$
+
+Como ~Kb~ ya es pre-escalonada, esa base son sus propias columnas no nulas (las que tienen
+pivote). Cuando el texto de una solución dice «las columnas no nulas de $\Mat{K}$», se eligen así,
+con el selector y ~indices_no_nulos()~ (añadiendo ~.sis()~ se tiene el sistema de vectores en lugar de la
+matriz):
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Kb|Kb.indices_no_nulos()
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(Kb|Kb.indices_no_nulos())
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cc}1&0\\0&1\\1&0\\ \end{array} \right]$$
 
 No es la misma base que da ~SubEspacio(B.sis()).base~ (que está formada por columnas de ~B~), pero
 las dos lo son del mismo subespacio. Si hace falta la matriz original, se recupera deshaciendo la
