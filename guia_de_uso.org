@@ -123,7 +123,9 @@ larga, lo habitual es que se esté rehaciendo a mano algo que una orden ya hace.
    ~A.subs((c, 3))~.
 8. *El orden de los pasos es el de NAcAL*, que es el del libro. Solo cuando, mirando la matriz,
    otro orden es inmediato y acorta de verdad el desarrollo, se indican los pasos a mano con
-   ~aplicaPasos~.
+   ~aplicaPasos~. También se indican a mano cuando se quiere un desarrollo sin fracciones para
+   quien va a seguirlo con lápiz y papel. Ese es un motivo de comodidad, no de brevedad:
+   operando con fracciones se necesitan muchas veces menos operaciones.
 9. *Lo que NAcAL no tiene se escribe como dice el libro*, con las órdenes que sí tiene: la
    proyección, con las ecuaciones normales; los autovalores, con las raíces del polinomio
    característico.
@@ -392,6 +394,10 @@ dmath(A * Rn.solP)
 
 #+RESULTS:
 $$\begin{pmatrix}\frac{4}{5}\\[0.6ex] 0\\[0.6ex] \frac{12}{5}\end{pmatrix}$$
+
+Esto vale para proyectar un vector. Si lo que se pide es la *matriz* de proyección, se escribe con
+su fórmula, que es como la define el libro (lección 13): =A * (~A*A)**-1 * ~A=, o con
+=InvMat(~A*A)= en lugar de la potencia cuando se quiere mostrar el desarrollo de la inversa.
 
 *La salvedad: el código sigue al texto.* La solución de un ejercicio dice: «$\Mat{B}$ es la
 matriz identidad tras aplicarle las transformaciones de las columnas». Con la matriz ~Q~ y la
