@@ -1256,6 +1256,61 @@ dprint(X == K)
 #+RESULTS:
 =True=
 
+Una lista de transformaciones, como ~mis_pasos~, se aplica a las columnas. Para dar también pasos
+sobre las filas se escribe una lista con dos listas, la de los pasos sobre las filas y la de los
+pasos sobre las columnas (como el atributo ~pasos~ de cualquier eliminación):
+~aplicaPasos(G, [pasos_filas, pasos_columnas])~.
+
+*He visto* ~rprElim~ *y* ~dispElim~: *¿cuándo se usan?* Casi nunca hace falta: son las funciones
+con las que NAcAL escribe los desarrollos, y ~aplicaPasos~ las usa por dentro. Lo recomendado es
+~aplicaPasos~, que es más cómoda: admite la lista de pasos sin más, devuelve la matriz final y
+guarda en ella el desarrollo y las transformaciones. ~rprElim(G, pasos)~ solo devuelve el código
+\LaTeX{} del desarrollo, y ~dispElim(G, pasos)~ solo lo muestra en Jupyter; ninguna de las dos da
+la matriz final, y en las dos los pasos se escriben siempre como lista de dos listas (la primera,
+vacía si no hay pasos sobre las filas). El desarrollo es el mismo que guarda ~aplicaPasos~:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+rprElim(G, [[], mis_pasos]) == X.tex
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(rprElim(G, [[], mis_pasos]) == X.tex)
+#+END_SRC
+
+#+RESULTS:
+=True=
+
+Se necesitan cuando se quiere algo que ~aplicaPasos~ no deja elegir: la manera de simplificar
+cada matriz del desarrollo. ~aplicaPasos~ las escribe siempre factorizadas; con el argumento
+~metodo~ de ~rprElim~ y de ~dispElim~ se puede pedir otra cosa, por ejemplo ~expand~ para verlas
+desarrolladas. Con ~aplicaPasos~:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+c = sympy.symbols('c')
+Gc = Matrix([[1, c], [c, 1]])
+aplicaPasos(Gc, [ T((-c,1,2)) ], 1)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(aplicaPasos(Gc, [ T((-c,1,2)) ]).tex)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cc}1&c\\c&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(- c\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cc}1&0\\c&- \left(c - 1\right) \left(c + 1\right)\\ \end{array} \right]$$
+
+y con ~dispElim~ y ~metodo=expand~:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+dispElim(Gc, [[], [ T((-c,1,2)) ]], metodo=expand)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(rprElim(Gc, [[], [ T((-c,1,2)) ]], metodo=expand))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cc}1&c\\c&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(- c\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cc}1&0\\c&1 - c^{2}\\ \end{array} \right]$$
+
 *En el libro veo* ~Elim~, ~ElimG~, ~ElimGJ~: *¿son otra cosa?* No: son las mismas eliminaciones con
 otro nombre (el libro usa las cuatro primeras de la tabla). Dan la misma matriz y el mismo desarrollo que los métodos de esta
 lección, así que se puede escribir cualquiera de las dos formas:
