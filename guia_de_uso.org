@@ -86,7 +86,7 @@ El módulo se instala con =pip install nacal=.
 :CUSTOM_ID: como-plantear-un-ejercicio
 :END:
 
-NAcAL implementa el libro [[https://mbujosab.github.io/CursoDeAlgebraLineal/libro.pdf][/Curso de Álgebra Lineal/]]: cada orden es una definición o un
+NAcAL implementa el libro [[https://mbujosab.github.io/CursoDeAlgebraLineal/libro.pdf][/Curso de Álgebra Lineal/]]: casi todas las órdenes son una definición o un
 procedimiento del libro. Por eso un ejercicio del curso se resuelve casi siempre con una o dos
 órdenes, y por eso la mejor guía para usar el módulo es el propio libro. Cuando una solución sale
 larga, lo habitual es que se esté rehaciendo a mano algo que una orden ya hace.
@@ -3793,6 +3793,153 @@ dprint(sympy.expand(-(yo|1)**2 + 3*(yo|2)**2 - xs*X*xs))
 
 #+RESULTS:
 =0=
+
+* NAcAL con los métodos por filas
+:PROPERTIES:
+:CUSTOM_ID: metodos-por-filas
+:END:
+
+El libro elimina con las columnas, y así trabajan las tareas de esta guía. Este apartado es para
+quien viene de un texto que opera con las filas (eliminación gaussiana sobre la matriz ampliada) y
+quiere usar NAcAL de esa manera. No hace falta nada nuevo: son órdenes que ya han aparecido,
+usadas de otro modo. Las transformaciones de las filas se escriben debajo de las flechas.
+
+*Quiero escalonar una matriz operando con las filas.* ~A.U()~ da una forma escalonada por filas
+(triangular superior si la matriz es cuadrada) y ~A.UR()~ la forma escalonada reducida por filas;
+con un 1 como argumento muestran el desarrollo, que queda guardado en el atributo ~tex~
+({{{libro(target:TransfElementalesFilas,eliminación por filas)}}}):
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Af = Matrix([[1, 2, 1], [2, 5, 3], [1, 3, 3]])
+Uf = Af.U(1)
+#+END_SRC
+
+#+LATEX: {\footnotesize
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+Af = Matrix([[1, 2, 1], [2, 5, 3], [1, 3, 3]])
+Uf = Af.U()
+displaymath(Uf.tex)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}1&2&1\\2&5&3\\1&3&3\\ \end{array} \right]\xrightarrow[\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{1}+\mathbf{3} \right]\\\left[\left(-2\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}]{}\left[ \begin{array}{ccc}1&2&1\\0&1&1\\0&1&2\\ \end{array} \right]\xrightarrow[\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}]{}\left[ \begin{array}{ccc}1&2&1\\0&1&1\\0&0&1\\ \end{array} \right]$$
+
+#+LATEX: }
+
+*Quiero la inversa operando con las filas.* Con ~InvMatF~, que reduce por filas la matriz
+$\big[\Mat{A}\,|\,\Mat{I}\big]$ hasta llegar a $\big[\Mat{I}\,|\,\Mat{A}^{-1}\big]$:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Bf = Matrix([[1, 2], [3, 7]])
+InvMatF(Bf, 1)
+#+END_SRC
+
+#+LATEX: {\footnotesize
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+Bf = Matrix([[1, 2], [3, 7]])
+displaymath(InvMatF(Bf).tex)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cc|cc}1&2&1&0\\3&7&0&1\\ \end{array} \right]\xrightarrow[\underset{\begin{subarray}{c} \left[\left(-3\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}]{}\left[ \begin{array}{cc|cc}1&2&1&0\\0&1&-3&1\\ \end{array} \right]\xrightarrow[\underset{\begin{subarray}{c} \left[\left(-2\right)\mathbf{2}+\mathbf{1} \right]\end{subarray}}{\pmb{\tau}}]{}\left[ \begin{array}{cc|cc}1&0&7&-2\\0&1&-3&1\\ \end{array} \right]$$
+
+#+LATEX: }
+
+*Quiero resolver $\Mat{A}\Vect{x}=\Vect{b}$ operando con las filas.* Se forma la matriz
+ampliada $\big[\Mat{A}\,|\,\Vect{b}\big]$ con ~concatena~ (el 1 dibuja la línea vertical) y se
+reduce por filas con ~UR~. Al llegar a la forma reducida no hace falta la sustitución hacia atrás:
+si la matriz es invertible, la solución es la última columna.
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+bf = Vector([1, 2, 3])
+Ab = Af.concatena(Matrix([bf]), 1)
+Rf = Ab.UR(1)
+#+END_SRC
+
+#+LATEX: {\footnotesize
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+bf = Vector([1, 2, 3])
+Ab = Af.concatena(Matrix([bf]), 1)
+Rf = Ab.UR()
+displaymath(Rf.tex)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc|c}1&2&1&1\\2&5&3&2\\1&3&3&3\\ \end{array} \right]\xrightarrow[\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{1}+\mathbf{3} \right]\\\left[\left(-2\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}]{}\left[ \begin{array}{ccc|c}1&2&1&1\\0&1&1&0\\0&1&2&2\\ \end{array} \right]\xrightarrow[\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{2}+\mathbf{3} \right]\\\left[\left(-2\right)\mathbf{2}+\mathbf{1} \right]\end{subarray}}{\pmb{\tau}}]{}\left[ \begin{array}{ccc|c}1&0&-1&1\\0&1&1&0\\0&0&1&2\\ \end{array} \right]\xrightarrow[\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{3}+\mathbf{2} \right]\\\left[\left(1\right)\mathbf{3}+\mathbf{1} \right]\end{subarray}}{\pmb{\tau}}]{}\left[ \begin{array}{ccc|c}1&0&0&3\\0&1&0&-2\\0&0&1&2\\ \end{array} \right]$$
+
+#+LATEX: }
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Rf|4
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(Rf|4)
+#+END_SRC
+
+#+RESULTS:
+$$\begin{pmatrix}3\\ -2\\ 2\end{pmatrix}$$
+
+*Quiero el conjunto de soluciones cuando la matriz no es invertible.* Se reduce igual la matriz
+ampliada:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Cf = Matrix([[1, 1, 2], [1, 2, 5], [2, 3, 7]])
+cf = Vector([1, 3, 4])
+Rc = Cf.concatena(Matrix([cf]), 1).UR(1)
+#+END_SRC
+
+#+LATEX: {\footnotesize
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+Cf = Matrix([[1, 1, 2], [1, 2, 5], [2, 3, 7]])
+cf = Vector([1, 3, 4])
+Rc = Cf.concatena(Matrix([cf]), 1).UR()
+displaymath(Rc.tex)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc|c}1&1&2&1\\1&2&5&3\\2&3&7&4\\ \end{array} \right]\xrightarrow[\underset{\begin{subarray}{c} \left[\left(-2\right)\mathbf{1}+\mathbf{3} \right]\\\left[\left(-1\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}]{}\left[ \begin{array}{ccc|c}1&1&2&1\\0&1&3&2\\0&1&3&2\\ \end{array} \right]\xrightarrow[\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{2}+\mathbf{3} \right]\\\left[\left(-1\right)\mathbf{2}+\mathbf{1} \right]\end{subarray}}{\pmb{\tau}}]{}\left[ \begin{array}{ccc|c}1&0&-1&-1\\0&1&3&2\\0&0&0&0\\ \end{array} \right]$$
+
+#+LATEX: }
+
+Si apareciera una fila con ceros a la izquierda de la línea y un número no nulo a la derecha, el
+sistema no tendría solución. Aquí no ocurre, y lo que queda son unas ecuaciones cartesianas del
+conjunto de soluciones: la matriz reducida por el vector de incógnitas es igual a la última
+columna. Para escribirlo también con ecuaciones paramétricas hace falta una solución, y en la
+forma reducida se lee una: cada incógnita cuya columna tiene pivote toma el valor de la última
+columna en la fila de ese pivote, y las demás valen cero (aquí $x_1=-1$, $x_2=2$, $x_3=0$). Con
+la matriz reducida y esa solución, ~EAfin~ es el conjunto de soluciones (una ~Matrix~ como primer
+argumento indica el espacio nulo de esa matriz, y el 1 final hace que se escriba la solución
+tal como se ha dado; lección 12):
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+coef = Matrix(Rc|(1,2,3))
+EAfin(coef, Vector([-1, 2, 0]), 1)
+#+END_SRC
+
+#+LATEX: {\footnotesize
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+coef = Matrix(Rc|(1,2,3))
+dmath(EAfin(coef, Vector([-1, 2, 0]), 1))
+#+END_SRC
+
+#+RESULTS:
+$$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \text{existe}\ \boldsymbol{p}\in\mathbb{R}^1\ \text{tal que}\ \boldsymbol{v}= \begin{pmatrix}-1\\ 2\\ 0\end{pmatrix}+\left[ \begin{array}{c}1\\-3\\1\\ \end{array} \right]\boldsymbol{p}\right. \right\}\; = \;\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \left[ \begin{array}{ccc}3&1&0\\-1&0&1\\ \end{array} \right]\boldsymbol{v}=\begin{pmatrix}-1\\ 1\end{pmatrix}\right.\right\}$$
+
+#+LATEX: }
+
+Es el mismo conjunto que da ~SEL(Cf, cf).eafin~, que lo calcula con el método del libro (lección 8):
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+EAfin(coef, Vector([-1, 2, 0]), 1) == SEL(Cf, cf).eafin
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(EAfin(coef, Vector([-1, 2, 0]), 1) == SEL(Cf, cf).eafin)
+#+END_SRC
+
+#+RESULTS:
+=True=
 
 * Cómo ver y copiar los resultados
 :PROPERTIES:
