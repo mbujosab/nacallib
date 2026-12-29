@@ -1918,6 +1918,24 @@ $$\left[ \begin{array}{cc|c}1&2&-1\\2&4&- k\\1&0&-3\\ \hline 1&0&0\\0&1&0\\ \hli
 En la última matriz, la columna del lado derecho solo se anula en la parte de arriba si
 $2-k=0$: hay solución únicamente cuando $k=2$.
 
+Si solo se pregunta si hay solución (o para qué valores de $k$ la hay), la matriz identidad de
+debajo no hace falta, porque solo sirve para escribir después la solución. Se puede mostrar la
+misma eliminación sobre la matriz ampliada sola, aplicándole los pasos de ~SEL~ con ~aplicaPasos~
+(el lado derecho se pone cambiado de signo, como hace ~SEL~):
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+aplicaPasos(Q.amplia(-bk, 1), Rk.pasos, 1)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(aplicaPasos(Q.amplia(-bk, 1), Rk.pasos).tex)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cc|c}1&2&-1\\2&4&- k\\1&0&-3\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-2\right)\mathbf{1}+\mathbf{2} \right]\\\left[\left(1\right)\mathbf{1}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cc|c}1&0&0\\2&0&2 - k\\1&-2&-2\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-1\right)\mathbf{2}+\mathbf{3} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cc|c}1&0&0\\2&0&2 - k\\1&-2&0\\ \end{array} \right]$$
+
+Hay solución cuando la última columna se anula entera: de nuevo, solo si $k=2$.
+
 Cuidado: con un parámetro, la eliminación supone que no se anula ninguna expresión que lo
 contenga (salvo las que son idénticamente nulas), y la respuesta puede no valer para algunos valores ({{{doc(ejemplos-de-sistemas-de-ecuaciones,Ejemplos de sistemas de ecuaciones)}}}).
 Aquí ~Rk.solP~ es el conjunto vacío, que es la respuesta para casi todos los valores de $k$, pero
@@ -3728,12 +3746,13 @@ displaymath(Dc.tex)
 #+END_SRC
 
 #+RESULTS:
-$$\left[ \begin{array}{cc}1&2\\2&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-2\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cc}1&0\\2&-3\\ \end{array} \right]\xrightarrow[\underset{\begin{subarray}{c} \left[\left(-2\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}]{}\left[ \begin{array}{cc}1&0\\0&-3\\ \end{array} \right]$$
+$$\left[ \begin{array}{cc}1&2\\2&1\\ \end{array} \right]\xrightarrow[\underset{\begin{subarray}{c} \left[\left(-2\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}]{\underset{\begin{subarray}{c} \left[\left(-2\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cc}1&0\\0&-3\\ \end{array} \right]$$
 
 #+LATEX: }
 
-Aquí cada transformación se aplica a las columnas y también a las filas. El resultado, ~Dc~, es
-la matriz diagonal del final:
+Aquí cada transformación se aplica a las columnas y también a las filas: cada flecha lleva encima
+la transformación de las columnas y debajo la de las filas, y por eso todas las matrices del
+desarrollo son simétricas. El resultado, ~Dc~, es la matriz diagonal del final:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 Dc
@@ -3756,6 +3775,61 @@ dmath(Dc.B)
 
 #+RESULTS:
 $$\left[ \begin{array}{cc}1&-2\\0&1\\ \end{array} \right]$$
+
+*Quiero ver cómo se forma la matriz* ~B~ *, o las columnas y las filas por separado.* El argumento
+~flechas~ elige cómo se escribe el desarrollo. Con ~flechas='con_identidad'~ se escribe debajo la
+matriz identidad, que al final del desarrollo es ~B~:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+DiagonalizaC(X, 1, flechas='con_identidad')
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(DiagonalizaC(X, flechas='con_identidad').tex)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cc}1&2\\2&1\\ \hline 1&0\\0&1\\ \end{array} \right]\xrightarrow[\underset{\begin{subarray}{c} \left[\left(-2\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}]{\underset{\begin{subarray}{c} \left[\left(-2\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cc}1&0\\0&-3\\ \hline 1&-2\\0&1\\ \end{array} \right]$$
+
+Con ~flechas='separadas'~ cada paso se escribe con dos flechas, primero la de las columnas y después
+la de las filas (las matrices que quedan entre una y otra no son simétricas):
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+DiagonalizaC(X, 1, flechas='separadas')
+#+END_SRC
+
+#+LATEX: {\footnotesize
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(DiagonalizaC(X, flechas='separadas').tex)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cc}1&2\\2&1\\ \end{array} \right]\xrightarrow{\underset{\begin{subarray}{c} \left[\left(-2\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cc}1&0\\2&-3\\ \end{array} \right]\xrightarrow[\underset{\begin{subarray}{c} \left[\left(-2\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}]{}\left[ \begin{array}{cc}1&0\\0&-3\\ \end{array} \right]$$
+
+#+LATEX: }
+
+*Quiero diagonalizar por congruencia con mis propios pasos, o con menos flechas.* Los pasos
+propios se dan a ~aplicaPasos~ en dos listas, la de las filas y la de las columnas, y con
+~flechas='juntas'~ se escriben como arriba (por defecto ~aplicaPasos~ pone las flechas separadas).
+La lista de las filas se escribe en orden contrario al de aplicación, como en el atributo ~pasos~
+de cualquier eliminación. Con la matriz ~X~, el único paso es restar el doble de la primera a la
+segunda, en las columnas y en las filas:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+paso = T((-2, 1, 2))
+aplicaPasos(X, [[paso], [paso]], 1, flechas='juntas')
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+displaymath(aplicaPasos(X, [[paso], [paso]], flechas='juntas').tex)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cc}1&2\\2&1\\ \end{array} \right]\xrightarrow[\underset{\begin{subarray}{c} \left[\left(-2\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}]{\underset{\begin{subarray}{c} \left[\left(-2\right)\mathbf{1}+\mathbf{2} \right]\end{subarray}}{\pmb{\tau}}}\left[ \begin{array}{cc}1&0\\0&-3\\ \end{array} \right]$$
+
+Para reunir varios pasos de ~DiagonalizaC~ en una misma flecha, ~agrupaPasos~ admite los pasos por
+los dos lados: ~aplicaPasos(X, agrupaPasos(Dc.pasos), flechas='juntas')~ los pone todos en una
+flecha, y con una lista de cortes se reparten como se quiera ({{{doc(agrupacion-de-los-pasos,Cómo se reparten los pasos en las flechas: ~agrupaPasos~)}}}).
 
 *Quiero escribir una forma cuadrática.* Se multiplica la matriz por un vector de símbolos a cada
 lado, y ~sympy.expand~ desarrolla el resultado:

@@ -1793,3 +1793,75 @@ def test_espejo_de_una_transformacion():
     t = T([(2, 1, 3), (5, 2)])
     assert t.espejo() == T([(2, 3, 1), (5, 2)])
     assert t.espejo() & I(3) == I(3) & t
+
+
+# --- flechas en DiagonalizaC y aplicaPasos, y agrupaPasos con dos lados (0.5.55)
+
+def test_flechas_de_DiagonalizaC():
+    q = sympy.symbols('q')
+    A = Matrix([[1, 2, 0], [2, 1, 3], [0, 3, q]])
+    D = DiagonalizaC(A)
+    assert D.tex == rprElimFyC(A, D.pasos) == A.diagonalizaC().tex == DiagonalizaC(A, flechas='juntas').tex
+    assert D.tex.count('xrightarrow') == 2
+    S = DiagonalizaC(A, flechas='separadas')
+    assert S.tex == rprElimCF(A, D.pasos) and S.tex.count('xrightarrow') == 4
+    C = DiagonalizaC(A, flechas='con_identidad')
+    assert C.tex == rprElimFyC(A.apila(I(3), 1), D.pasos)
+    assert S == D == C and S.B == D.B == C.B and ~D.B * A * D.B == D
+    # con sust, el desarrollo lleva la letra salvo que se pida repsust
+    assert 'q' in DiagonalizaC(A, sust=[(q, 7)]).tex
+    assert 'q' not in DiagonalizaC(A, sust=[(q, 7)], repsust=1).tex
+    assert 'q' not in DiagonalizaC(A, sust=[(q, 7)], repsust=1, flechas='con_identidad').tex
+    for orden in (lambda: DiagonalizaC(A, flechas='otra'), lambda: A.diagonalizaC(flechas=1)):
+        with pytest.raises(ValueError):
+            orden()
+
+
+def test_flechas_de_aplicaPasos():
+    A = Matrix([[0, 1, 2, 1], [1, 0, 1, 3], [2, 1, 0, 1], [1, 3, 1, 2]])
+    D = DiagonalizaC(A)
+    R = aplicaPasos(A, D.pasos, flechas='juntas')
+    assert R == D and R.tex == D.tex and R.pasos == D.pasos
+    assert aplicaPasos(A, D.pasos).tex == aplicaPasos(A, D.pasos, flechas='separadas').tex == rprElim(A, D.pasos)
+    # con la identidad debajo, y continuando un desarrollo anterior
+    assert aplicaPasos(A.apila(I(4), 1), D.pasos, flechas='juntas').tex == DiagonalizaC(A, flechas='con_identidad').tex
+    mitad = [D.pasos[0][2:], D.pasos[1][:2]]
+    resto = [D.pasos[0][:2], D.pasos[1][2:]]
+    dos = aplicaPasos(aplicaPasos(A, mitad, flechas='juntas'), resto, flechas='juntas')
+    assert dos == D and dos.tex == D.tex and dos.pasos == D.pasos
+    # con repsust, también la matriz inicial lleva el valor
+    q = sympy.symbols('q')
+    B = Matrix([[1, q], [q, 1]])
+    p = [[T((-2, 1, 2))], [T((-2, 1, 2))]]
+    assert 'q' in aplicaPasos(B, p, sust=[(q, 2)], flechas='juntas').tex
+    assert 'q' not in aplicaPasos(B, p, sust=[(q, 2)], repsust=1, flechas='juntas').tex
+    with pytest.raises(ValueError):
+        aplicaPasos(A, D.pasos, flechas='con_identidad')
+    with pytest.raises(ValueError):
+        aplicaPasos(A, [[], D.pasos[1]], flechas='juntas')      # distinto número de pasos
+
+
+def test_agrupaPasos_con_dos_lados():
+    A = Matrix([[0, 1, 2, 1], [1, 0, 1, 3], [2, 1, 0, 1], [1, 3, 1, 2]])
+    D = DiagonalizaC(A)
+    n = len(D.TrC.abreviaturas)
+    assert n == 13
+    for cortes, flechas in ((None, 1), (1, 13), (2, 7), (3, 5), ([4], 2), ([1, 5], 3)):
+        g = agrupaPasos(D.pasos, cortes)
+        assert len(g[0]) == len(g[1]) == flechas
+        R = aplicaPasos(A, g, flechas='juntas')
+        assert R == D and R.tex.count('xrightarrow') == flechas
+    # las formas que se escribían a mano
+    p = T(D.pasos[1])
+    ab = p.abreviaturas
+    assert agrupaPasos(D.pasos) == [[T(D.pasos[0])], [T(D.pasos[1])]]
+    assert agrupaPasos([[~p], [p]], [4]) == [[~T(ab[:4]), ~T(ab[4:])][::-1], [T(ab[:4]), T(ab[4:])]]
+    # solo por la izquierda
+    U = Matrix([[1, 2, 3], [2, 5, 7], [1, 1, 4]]).U()
+    assert U.pasos[0] and not U.pasos[1]
+    for cortes in (None, 1, 2, [1]):
+        g = agrupaPasos(U.pasos, cortes)
+        assert g[1] == [] and aplicaPasos(Matrix([[1, 2, 3], [2, 5, 7], [1, 1, 4]]), g) == U
+    assert [t.abreviaturas for t in agrupaPasos(U.pasos, 1)[0]] == [[x] for x in T(U.pasos[0]).abreviaturas]
+    with pytest.raises(ValueError, match='por la izquierda'):
+        agrupaPasos([[T((2, 1))], D.pasos[1]], 1)

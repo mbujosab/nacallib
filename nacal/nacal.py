@@ -250,7 +250,8 @@ TEXTOS_DE_SALIDA = {
             'determinante_por_bloques': 'No se calcula el determinante de una matriz por bloques (con símbolos que no conmutan): el producto de los pivotes no es su determinante',
             'ceros_no_valido': 'ceros tiene que ser True, False, un bloque o una lista de bloques; cada bloque es (franja de filas, franja de columnas), (franja de filas, None) o (None, franja de columnas). En desarrollo puede ser además un diccionario {número de sistema: valor}',
             'posicion_de_vector': 'En una matriz cada posición tiene que ser (fila, columna): un índice suelto solo vale en un vector',
-            'pasos_por_los_dos_lados': 'Hay pasos por la izquierda: agrupe solo la lista de pasos por la derecha',
+            'pasos_por_los_dos_lados': 'Hay {} transformaciones por la izquierda y {} por la derecha: para agruparlas juntas tiene que haber las mismas en cada lado',
+            'flechas_no_validas': 'El argumento flechas tiene que ser {}',
             'no_cuadrada':    'La matriz no es cuadrada: tiene {} y {}',
             'singular':       'La matriz es singular: no tiene inversa (su rango es {} y su orden es {})',
             'no_en_funcion_de': 'El conjunto de soluciones no se puede expresar en función de las variables {}: al eliminar queda una columna con ceros en todas esas filas',
@@ -331,7 +332,8 @@ TEXTOS_DE_SALIDA = {
             'determinante_por_bloques': 'The determinant of a block matrix (with non-commutative symbols) is not computed: the product of the pivots is not its determinant',
             'ceros_no_valido': 'ceros must be True, False, a block or a list of blocks; each block is (band of rows, band of columns), (band of rows, None) or (None, band of columns). In desarrollo it can also be a dictionary {number of the system: value}',
             'posicion_de_vector': 'In a matrix each position must be (row, column): a single index is only valid in a vector',
-            'pasos_por_los_dos_lados': 'There are steps on the left: group only the list of steps on the right',
+            'pasos_por_los_dos_lados': 'There are {} transformations on the left and {} on the right: to group them together there must be the same number on each side',
+            'flechas_no_validas': 'The argument flechas must be {}',
             'no_cuadrada':    'The matrix is not square: it has {} and {}',
             'singular':       'The matrix is singular: it has no inverse (its rank is {} and its order is {})',
             'no_en_funcion_de': 'The solution set cannot be expressed in terms of the variables {}: elimination leaves a column with zeros in all those rows',
@@ -732,10 +734,16 @@ def rprElimCF(data, pasos, TexPasosPrev=[], sust=[], metodo=factor):
     return TexDesarrollo(previo, nuevos)
 
 
-def texYpasos(data, pasos, rep=0, sust=[], repsust=0):
+def texYpasos(data, pasos, rep=0, sust=[], repsust=0, flechas='separadas'):
     pasosPrevios = data.pasos if hasattr(data, 'pasos') and data.pasos else [[],[]]
     TexPasosPrev = data.tex   if hasattr(data, 'tex')   and data.tex   else []
-    if repsust:
+    if flechas not in ('separadas', 'juntas'):
+        raise ValueError(texto_de_salida('flechas_no_validas').format("'separadas' o 'juntas'"))
+    if flechas == 'juntas':
+        # filas y columnas en la misma flecha (la matriz inicial, con las sustituciones si se muestran)
+        inicial = data.fullcopy().subs(sust) if repsust else data
+        tex = rprElimFyC(inicial, pasos, TexPasosPrev, sust if repsust else [])
+    elif repsust:
         tex = rprElim(data, pasos, TexPasosPrev, sust)
     else:
         tex = rprElim(data, pasos, TexPasosPrev)
@@ -761,7 +769,7 @@ def dispElimCF(self, pasos, TexPasosPrev=[], sust=[], metodo=factor):
     display(Math(rprElimCF(self, pasos, TexPasosPrev, sust, metodo)))
 
 
-def aplicaPasos(sistema, pasos, rep=0, sust=[], repsust=0):
+def aplicaPasos(sistema, pasos, rep=0, sust=[], repsust=0, flechas='separadas'):
     """Aplica a un Sistema unos pasos (transformaciones elementales) dados
 
     Parámetros:
@@ -773,6 +781,12 @@ def aplicaPasos(sistema, pasos, rep=0, sust=[], repsust=0):
         rep:  si es True se muestran los pasos en Jupyter
         sust: lista de reglas de sustitución de variables simbólicas
         repsust: si es True los pasos se muestran tras la sustitución
+        flechas: 'separadas' (por defecto), una flecha por cada paso por
+            la izquierda y después una por cada paso por la derecha;
+            'juntas', cada flecha lleva un paso sobre las columnas
+            (encima) y un paso sobre las filas (debajo), como en la
+            diagonalización por congruencia: el sistema ha de ser una
+            Matrix y tiene que haber el mismo número de pasos a cada lado
 
     Atributos del Sistema devuelto (los mismos que con elim):
         pasos: [pasos por la izquierda (filas), pasos por la derecha]
@@ -786,6 +800,10 @@ def aplicaPasos(sistema, pasos, rep=0, sust=[], repsust=0):
     Matrix([Vector([1, 3]), Vector([0, 1])])
     >>> B.pasos
     [[], [T([(-2, 1, 2)]), T([(-1/2, 2)])]]
+    >>> S = Matrix([[1,2],[2,1]])
+    >>> C = aplicaPasos(S, [[T((-2,1,2))], [T((-2,1,2))]], flechas='juntas')
+    >>> C, C.tex.count('xrightarrow')
+    (Matrix([Vector([1, 0]), Vector([0, -3])]), 1)
     """
     if isinstance(pasos, T):
         pasos = [[], [pasos]]
@@ -805,7 +823,7 @@ def aplicaPasos(sistema, pasos, rep=0, sust=[], repsust=0):
         A & paso
 
     A = factor(A.subs(sust))
-    A.tex, A.pasos = texYpasos(sistema, pasos, rep, sust, repsust)
+    A.tex, A.pasos = texYpasos(sistema, pasos, rep, sust, repsust, flechas)
     A.TrF = T(A.pasos[0])
     A.TrC = T(A.pasos[1])
     return A
@@ -816,14 +834,20 @@ def agrupaPasos(pasos, cortes=None):
 
     Parámetros:
         pasos: lista de transformaciones T (o una sola T); o bien
-            [[], pasos por la derecha], como el atributo pasos de un
-            resultado de elim que no tenga pasos por la izquierda
+            [pasos por la izquierda, pasos por la derecha], como el
+            atributo pasos de un resultado de elim o de DiagonalizaC.
+            Si hay pasos por los dos lados, tiene que haber el mismo
+            número de transformaciones en cada uno
         cortes: lista con la posición (contando desde 1) de la última
             transformación de cada grupo; o un entero n, para formar
-            grupos de n transformaciones; o None (todas en un grupo)
+            grupos de n transformaciones; o None (todas en un grupo).
+            Las posiciones se cuentan en el orden en que se aplican
+            las transformaciones; si hay pasos por los dos lados, los
+            dos se cortan en los mismos sitios
 
     Devuelve los pasos con la misma forma en que se han dado (una lista
-    de T, o [[], lista de T]). Cada T se representa con una flecha.
+    de T, o [lista de T, lista de T]). Cada T se representa con una
+    flecha.
 
     Ejemplos:
     >>> p = [T([(-2,1,2), (-4,1,3)]), T((-3,2,3)), T((5,1,4))]
@@ -833,14 +857,22 @@ def agrupaPasos(pasos, cortes=None):
     [T([(-2, 1, 2)]), T([(-4, 1, 3)]), T([(-3, 2, 3)]), T([(5, 1, 4)])]
     >>> agrupaPasos([[], p])
     [[], [T([(-2, 1, 2), (-4, 1, 3), (-3, 2, 3), (5, 1, 4)])]]
+    >>> D = DiagonalizaC(Matrix([[1,2,0],[2,1,3],[0,3,1]]))
+    >>> D.pasos
+    [[T([(1, 2, 3)]), T([(-2, 1, 2)])], [T([(-2, 1, 2)]), T([(1, 2, 3)])]]
+    >>> agrupaPasos(D.pasos)
+    [[T([(1, 2, 3), (-2, 1, 2)])], [T([(-2, 1, 2), (1, 2, 3)])]]
     """
     con_dos_lados = (not isinstance(pasos, T) and len(pasos) == 2
                      and all(isinstance(p, list) for p in pasos))
-    if con_dos_lados and len(pasos[0]):
-        raise ValueError(texto_de_salida('pasos_por_los_dos_lados'))
 
-    abreviaturas = T(pasos[1] if con_dos_lados else pasos).abreviaturas
-    n = len(abreviaturas)
+    # Los pasos por la izquierda están guardados en orden contrario al
+    # de aplicación (la lista, y también las abreviaturas de cada T)
+    izquierda = T(pasos[0]).abreviaturas[::-1] if con_dos_lados else []
+    derecha   = T(pasos[1] if con_dos_lados else pasos).abreviaturas
+    if izquierda and derecha and len(izquierda) != len(derecha):
+        raise ValueError(texto_de_salida('pasos_por_los_dos_lados').format(len(izquierda), len(derecha)))
+    n = max(len(izquierda), len(derecha))
 
     if cortes is None:
         cortes = []
@@ -855,8 +887,12 @@ def agrupaPasos(pasos, cortes=None):
             raise ValueError(texto_de_salida('cortes_no_validos').format(n))
 
     limites  = [0] + [c for c in cortes if c < n] + [n]
-    grupos   = [T(abreviaturas[i:j]) for i, j in zip(limites, limites[1:]) if i < j]
-    return [[], grupos] if con_dos_lados else grupos
+    tramos   = [(i, j) for i, j in zip(limites, limites[1:]) if i < j]
+    grupos   = [T(derecha[i:j]) for i, j in tramos] if derecha else []
+    if not con_dos_lados:
+        return grupos
+    grupos_izquierda = [T(izquierda[i:j][::-1]) for i, j in tramos][::-1] if izquierda else []
+    return [grupos_izquierda, grupos]
 
 
 class SimboloMatriz(sympy.Symbol):
@@ -3665,7 +3701,7 @@ class Matrix(BlockM):
         D.TrC = T(D.pasos[1])
         return D
         
-    def diagonalizaC(self, rep=False, sust=[], variante=0, repsust=False):
+    def diagonalizaC(self, rep=False, sust=[], variante=0, repsust=False, flechas='juntas'):
         """Diagonaliza por congruencia (véase el texto de ayuda de la clase DiagonalizaC)"""
         
         def BuscaPrimerNoNuloEnLaDiagonal(self, i=1):
@@ -3679,6 +3715,8 @@ class Matrix(BlockM):
         
         if not variante in {0,1}:
             raise ValueError('La variante debe ser 0 o 1')
+        if flechas not in ('juntas', 'separadas', 'con_identidad'):
+            raise ValueError(texto_de_salida('flechas_no_validas').format("'juntas', 'separadas' o 'con_identidad'"))
         
         D            = Matrix(self).copy().subs(sust)
         
@@ -3721,8 +3759,12 @@ class Matrix(BlockM):
                
         D.pasos     = pasosPrevios
         # el desarrollo se escribe con los símbolos, salvo que se pida repsust
-        D.tex       = rprElimCF(Matrix(self).subs(sust), D.pasos, [], sust) if (repsust or not sust) \
-                      else rprElimCF(Matrix(self), D.pasos, [], [])
+        con_valores = repsust or not sust
+        inicial     = Matrix(self).subs(sust) if con_valores else Matrix(self)
+        if flechas == 'con_identidad':
+            inicial = inicial.apila(I(self.n), 1)
+        escribe     = rprElimCF if flechas == 'separadas' else rprElimFyC
+        D.tex       = escribe(inicial, D.pasos, [], sust if con_valores else [])
         D.TrF       = filtradopasos(T(D.pasos[0]))
         D.TrC       = filtradopasos(T(D.pasos[1]))
         D.B         = I(self.n) & D.TrC
@@ -6429,6 +6471,13 @@ class DiagonalizaC(Matrix):
             no usar fracciones; 1, solo transformaciones Tipo I
         repsust (bool): si es cierto, el desarrollo se escribe con los valores
             de sust ya puestos; si no, con los símbolos
+        flechas (str): cómo se escribe el desarrollo. 'juntas' (por
+            defecto), una flecha por paso, con la transformación de las
+            columnas encima y la de las filas debajo: todas las matrices
+            del desarrollo son simétricas; 'separadas', una flecha para
+            las columnas y otra para las filas; 'con_identidad', como
+            'juntas' pero con la matriz identidad debajo, que al final
+            del desarrollo es B
 
     Atributos:
         B (Matrix): matriz invertible tal que ~B * A * B == D
@@ -6443,11 +6492,13 @@ class DiagonalizaC(Matrix):
     Matrix([Vector([1, 0]), Vector([-2, 1])])
     >>> ~D.B * A * D.B == D
     True
+    >>> D.tex.count('xrightarrow'), DiagonalizaC(A, flechas='separadas').tex.count('xrightarrow')
+    (1, 2)
     """
-    def __init__(self, sistema, rep=False, sust=[], variante=0, repsust=False):
+    def __init__(self, sistema, rep=False, sust=[], variante=0, repsust=False, flechas='juntas'):
         """Inicializa la diagonalización (véase el texto de ayuda de la clase)"""
         A = Matrix(sistema)
-        D = A.diagonalizaC(rep, sust, variante, repsust)
+        D = A.diagonalizaC(rep, sust, variante, repsust, flechas)
             
         self.__dict__.update(D.__dict__)
         self.__class__ = type(sistema)
