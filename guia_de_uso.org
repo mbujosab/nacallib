@@ -2882,8 +2882,10 @@ dprint(Matrix([[1, 2, 3], [0, 4, 5], [0, 0, 6]]) in Ssim)
 
 *Quiero un subespacio de polinomios.* Igual, con un ~Sistema~ de polinomios (~Polinomio~). Pueden
 ser de distinto grado (desde la versión 0.5.57): se trabaja en el espacio de los polinomios de
-grado menor o igual que el mayor de ellos. Aquí el subespacio se da con los polinomios que lo generan (con polinomios, =~= no devuelve
-polinomios).
+grado menor o igual que el mayor de ellos. Aquí el subespacio se da con los polinomios que lo
+generan: con polinomios no hay complemento ortogonal (=~= da un error), porque entre polinomios no
+hay un producto escalar fijado. Tampoco se pueden mezclar polinomios con vectores, ni polinomios de
+distinta variable: son elementos de espacios distintos.
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 x = sympy.symbols('x')

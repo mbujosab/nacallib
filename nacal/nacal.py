@@ -272,6 +272,9 @@ TEXTOS_DE_SALIDA = {
             'tal_que':        ('tal que', 'tales que'),
             'indices_de_variables': 'Los índices de las variables deben ser números enteros distintos entre 1 y {}',
             'solo_vectores':  'Solo se puede hacer con espacios afines de vectores de Rn',
+            'polinomios_y_otros': 'No se pueden mezclar polinomios con vectores o matrices: son elementos de espacios distintos',
+            'polinomios_de_distinta_variable': 'Los polinomios tienen que ser de la misma variable, y hay unos con la variable {} y otros con la variable {}',
+            'ortogonal_de_polinomios': 'El complemento ortogonal no está definido para subespacios de polinomios (entre polinomios no hay un producto escalar fijado)',
             'sin_solucion':   'El sistema no tiene solución',
             'varios_lados_derechos': 'Hay varios lados derechos: use el método en_funcion_de del conjunto de soluciones de uno de ellos (atributo soluciones)',
             'solo_se_suman':  'Solo se suman Sistemas del mismo tipo y misma longitud',
@@ -355,6 +358,9 @@ TEXTOS_DE_SALIDA = {
             'tal_que':        ('such that', 'such that'),
             'indices_de_variables': 'The indices of the variables must be distinct integers between 1 and {}',
             'solo_vectores':  'This can only be done with affine spaces of vectors of Rn',
+            'polinomios_y_otros': 'Polynomials cannot be mixed with vectors or matrices: they belong to different spaces',
+            'polinomios_de_distinta_variable': 'The polynomials must have the same variable, and some have the variable {} and others the variable {}',
+            'ortogonal_de_polinomios': 'The orthogonal complement is not defined for subspaces of polynomials (there is no fixed inner product between polynomials)',
             'sin_solucion':   'The system has no solution',
             'varios_lados_derechos': 'There are several right-hand sides: use the method en_funcion_de of the solution set of one of them (attribute soluciones)',
             'solo_se_suman':  'Only systems of the same type and the same length can be added',
@@ -4507,11 +4513,17 @@ class SubEspacio:
             self.cart = SubEspacio(self.sgen, sust, self.Rn).cart
     
         else:
-            if all(isinstance(p, Polinomio) for p in data) and len(set(p.n for p in data)) > 1:
-                # polinomios de distinto grado: se completan con ceros hasta la longitud del más largo
-                data = Sistema(SubEspacio.polinomios_completados(data))
-            if isinstance(data|1, Polinomio):
-                self._variable = (data|1).variable     # para el polinomio nulo
+            if any(isinstance(p, Polinomio) for p in data):
+                if not all(isinstance(p, Polinomio) for p in data):
+                    raise ValueError(texto_de_salida('polinomios_y_otros'))
+                variables = {p.variable for p in data if not p.variable_implicita}
+                if len(variables) > 1:
+                    raise ValueError(texto_de_salida('polinomios_de_distinta_variable').format(*list(variables)[:2]))
+                if len(set(p.n for p in data)) > 1:
+                    # polinomios de distinto grado: se completan con ceros hasta la longitud del más largo
+                    data = Sistema(SubEspacio.polinomios_completados(data))
+                self._variable           = next(iter(variables), (data|1).variable)   # para el polinomio nulo
+                self._variable_implicita = not variables
     
             if isinstance(data|1, BlockM):
                 self.Rn = ((data|1).m, (data|1).n)
@@ -4584,13 +4596,62 @@ class SubEspacio:
         variable   = next((p.variable for p in polinomios if not p.variable_implicita), None)
         return [Polinomio(p.lista + [0]*(n - p.n), variable=variable or p.variable) for p in polinomios]
     
+    def es_de_polinomios(self):
+        """Uso interno: indica si los elementos del subespacio son polinomios"""
+        return getattr(self, '_variable', None) is not None
+    
+    def comprueba_variable(self, variable, implicita=False):
+        """Uso interno: da un error si esa variable no es la de los polinomios del subespacio"""
+        if variable != self._variable and not (implicita or getattr(self, '_variable_implicita', False)):
+            raise ValueError(texto_de_salida('polinomios_de_distinta_variable').format(self._variable, variable))
+    
+    def con_polinomios_de_longitud(self, n):
+        """Uso interno: el mismo subespacio de polinomios, escritos con n coeficientes"""
+        return SubEspacio(Sistema(SubEspacio.polinomios_completados(self.sgen, n)))
+    
+    def elemento_adaptado(self, elemento):
+        """Uso interno: el elemento, comprobado que es de la clase de los del subespacio
+    
+        Da un error si se mezclan polinomios con vectores o matrices, o
+        polinomios de distinta variable. Un polinomio de otro grado se
+        completa con ceros, o se le quitan los coeficientes de más si son
+        nulos (si no lo son devuelve None: no cabe en el espacio).
+        """
+        if isinstance(elemento, Polinomio) != self.es_de_polinomios():
+            raise ValueError(texto_de_salida('polinomios_y_otros'))
+        if not isinstance(elemento, Polinomio) or elemento.n == self.Rn:
+            if isinstance(elemento, Polinomio):
+                self.comprueba_variable(elemento.variable, elemento.variable_implicita)
+            return elemento
+        self.comprueba_variable(elemento.variable, elemento.variable_implicita)
+        if Vector(elemento.lista[self.Rn:] + [0]).no_es_nulo():
+            return None
+        return Polinomio((elemento.lista + [0]*self.Rn)[:self.Rn], variable=elemento.variable)
+    
+    def elemento_de_coordenadas(self, v):
+        """Uso interno: el elemento del espacio (vector, matriz o polinomio) cuyas coordenadas son las del Vector v"""
+        if self.es_de_polinomios():
+            return Polinomio(v.lista, variable=self._variable)
+        return v.reshape(self.Rn) if isinstance(self.Rn, tuple) else v
+    
     def en_el_mismo_espacio(self, other):
-        """Uso interno: los dos subespacios; si son de polinomios y de distinta
-        longitud, con los polinomios completados con ceros hasta la mayor"""
-        if (isinstance(other, SubEspacio) and self.Rn != other.Rn
-            and isinstance(self.sgen|1, Polinomio) and isinstance(other.sgen|1, Polinomio)):
-            n = max(self.Rn, other.Rn)
-            return tuple(SubEspacio(Sistema(SubEspacio.polinomios_completados(S.sgen, n))) for S in (self, other))
+        """Uso interno: los dos conjuntos (SubEspacio o EAfin), comprobado que son de la misma clase
+    
+        Da un error si uno es de polinomios y el otro no, o si son de
+        polinomios de distinta variable. Si son de polinomios de distinta
+        longitud, los devuelve con los polinomios completados con ceros
+        hasta la mayor.
+        """
+        if not isinstance(other, (SubEspacio, EAfin)):
+            return self, other
+        S, O = (X.S if isinstance(X, EAfin) else X for X in (self, other))
+        if S.es_de_polinomios() != O.es_de_polinomios():
+            raise ValueError(texto_de_salida('polinomios_y_otros'))
+        if S.es_de_polinomios():
+            S.comprueba_variable(O._variable, getattr(O, '_variable_implicita', False))
+            if S.Rn != O.Rn:
+                n = max(S.Rn, O.Rn)
+                return self.con_polinomios_de_longitud(n), other.con_polinomios_de_longitud(n)
         return self, other
     
     
@@ -4620,7 +4681,14 @@ class SubEspacio:
     
     
     def __invert__(self):
-        """Devuelve el complemento ortogonal"""
+        """Devuelve el complemento ortogonal
+    
+        Con matrices, respecto del producto que suma los productos de sus
+        componentes. Con polinomios da un error: entre polinomios no hay
+        un producto escalar que el libro fije.
+        """
+        if self.es_de_polinomios():
+            raise ValueError(texto_de_salida('ortogonal_de_polinomios'))
         if isinstance(self.sgen|1, Vector):
             return SubEspacio( Sistema( ~(self.cart) ) )
         
@@ -4630,15 +4698,11 @@ class SubEspacio:
     
     def __contains__(self, other):
         """Indica si un Vector pertenece a un SubEspacio"""    
+        other = self.elemento_adaptado(other)   # un polinomio de otro grado, completado o recortado
+        if other is None:
+            return False                        # le sobran coeficientes no nulos: no pertenece
         if not isinstance(other, type(self.sgen|1)):
             raise ValueError('Objeto de tipo distinto a los del SubEspacio')
-    
-        if isinstance(other, Polinomio) and other.n != self.Rn:
-            # un polinomio de otro grado: se completa con ceros, o se le quitan los
-            # coeficientes de más si son nulos (si no lo son, no pertenece)
-            if Vector(other.lista[self.Rn:] + [0]).no_es_nulo():
-                return False
-            other = SubEspacio.polinomios_completados([Polinomio(other.lista[:self.Rn], variable=other.variable)], self.Rn)[0]
     
         if not estructura(other)==estructura(self.sgen|1):
             raise ValueError('Objeto tiene estructura o longitud distinta a la de los vectores del SubEspacio')
@@ -4766,6 +4830,17 @@ class EAfin:
     def __init__(self, data, v, vi=0):
         """Inicializa el espacio afín (véase el texto de ayuda de la clase)"""
         self.S  = data if isinstance(data, SubEspacio) else SubEspacio(data)
+        if self.S.es_de_polinomios() != isinstance(v, Polinomio):
+            raise ValueError(texto_de_salida('polinomios_y_otros'))
+        if self.S.es_de_polinomios():
+            self.S.comprueba_variable(v.variable, v.variable_implicita)
+            # polinomios de distinto grado: se completan con ceros, como en SubEspacio;
+            # un polinomio constante sin variable indicada toma la del subespacio
+            n = max(v.n, self.S.Rn)
+            if self.S.Rn < n:
+                self.S = self.S.con_polinomios_de_longitud(n)
+            if v.n < n or v.variable_implicita:
+                v = Polinomio(v.lista + [0]*(n - v.n), variable=self.S._variable if v.variable_implicita else v.variable)
         self.Rn = self.S.Rn
         
         if isinstance(self.Rn, int):
@@ -4781,6 +4856,9 @@ class EAfin:
     
     def __contains__(self, other):
         """Indica si un Vector pertenece a un EAfin"""
+        other = self.S.elemento_adaptado(other)   # un polinomio de otro grado, completado o recortado
+        if other is None:
+            return False                          # le sobran coeficientes no nulos: no pertenece
         if isinstance(self.S.sgen|1, Vector):
             if not isinstance(other, Vector) or other.n != self.Rn:
                 raise ValueError\
@@ -4796,6 +4874,7 @@ class EAfin:
     
     def contenido_en(self, other):
         """Indica si este EAfin está contenido en other"""
+        self, other = self.en_el_mismo_espacio(other)
         self.verificacion(other)
         
         if isinstance(other, SubEspacio):
@@ -4807,6 +4886,7 @@ class EAfin:
     
     def __eq__(self, other):
         """Indica si un EAfin de Rn es igual a other"""
+        self, other = self.en_el_mismo_espacio(other)
         self.verificacion(other)
         return self.contenido_en(other) and other.contenido_en(self)
     
@@ -4815,6 +4895,14 @@ class EAfin:
         return not (self == other)
     
     
+    def en_el_mismo_espacio(self, other):
+        """Uso interno: como en SubEspacio (comprueba la clase de los elementos y completa los polinomios)"""
+        return SubEspacio.en_el_mismo_espacio(self, other)
+    
+    def con_polinomios_de_longitud(self, n):
+        """Uso interno: el mismo espacio afín de polinomios, escritos con n coeficientes"""
+        return EAfin(self.S.con_polinomios_de_longitud(n), Polinomio(self.v.lista + [0]*(n - self.v.n), variable=self.v.variable), 1)
+    
     def verificacion(self,other):
         """Uso interno: da un error si other no es un SubEspacio o un EAfin del mismo espacio"""
         if not isinstance(other, (SubEspacio, EAfin)) or  not self.Rn == other.Rn: 
@@ -4822,7 +4910,12 @@ class EAfin:
     
     
     def __and__(self, other):
-        """Devuelve la intersección de este EAfin con other"""
+        """Devuelve la intersección de este EAfin con other
+    
+        El resultado es de la misma clase de elementos (vectores, matrices
+        o polinomios); si la intersección es vacía, set().
+        """
+        self, other = self.en_el_mismo_espacio(other)
         self.verificacion(other)
         if isinstance(other, EAfin):
             M = self.S.cart.apila( other.S.cart )
@@ -4837,7 +4930,11 @@ class EAfin:
             elif isinstance(self.S.sgen|1, Matrix):
                 w = (self.S.cart*self.v.vec()).concatena( V0(other.cart.m) )
                 
-        return SEL(M,w).eafin
+        R = SEL(M,w).eafin
+        if not isinstance(R, EAfin) or not (isinstance(self.Rn, tuple) or self.S.es_de_polinomios()):
+            return R
+        # con matrices o polinomios, SEL da las coordenadas: se vuelve a la clase de partida
+        return EAfin(Sistema([self.S.elemento_de_coordenadas(g) for g in R.S.sgen]), self.S.elemento_de_coordenadas(R.v), 1)
     
     
     def __invert__(self):

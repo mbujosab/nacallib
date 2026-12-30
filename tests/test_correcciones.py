@@ -1992,3 +1992,69 @@ def test_EcDespejadas_y_en_funcion_de_conservan_la_letra_de_repre():
     assert 'boldsymbol{x}' in latex(F) and 'x_{1}' in F.EcDespejadas()
     S = SubEspacio(Sistema([Vector([1, 2, 1])]))
     assert 'x_{1}' in S.repre('x').EcDespejadas(libres=(2,)) and 'v_{1}' in S.EcDespejadas(libres=(2,))
+
+
+def test_EAfin_con_polinomios_de_distinto_grado():
+    x = sympy.Symbol('x')
+    E = EAfin(Sistema([Polinomio(1 + x)]), Polinomio(x**2))
+    assert E.Rn == 3 and isinstance(E.v, Polinomio)
+    assert Polinomio(1 + x + x**2) in E and Polinomio(x**2) in E
+    assert Polinomio(x**3) not in E and Polinomio(1 + x) not in E
+    # el mismo espacio afín escrito con más coeficientes
+    assert E == EAfin(Sistema([Polinomio(1 + x + 0*x**3)]), Polinomio(x**2))
+    assert E.contenido_en(SubEspacio(Sistema([Polinomio(1 + x), Polinomio(x**2), Polinomio(x**3)])))
+
+
+def test_la_interseccion_de_espacios_afines_conserva_la_clase_de_los_elementos():
+    x = sympy.Symbol('x')
+    E1 = EAfin(Sistema([Polinomio(1 + x), Polinomio(x**2)]), Polinomio(x))
+    E2 = EAfin(Sistema([Polinomio(x), Polinomio(1 + x**2)]), Polinomio(1))
+    R = E1 & E2
+    assert isinstance(R.v, Polinomio) and all(isinstance(g, Polinomio) for g in R.S.sgen)
+    assert R == (E2 & E1) and R.contenido_en(E1) and R.contenido_en(E2) and (E1 & E1) == E1
+    assert Polinomio(1 + 2*x) in R and Polinomio(2 + 3*x + x**2) in R
+    M1 = EAfin(Sistema([Matrix([[1, 0], [0, 0]]), Matrix([[0, 1], [1, 0]])]), Matrix([[0, 0], [0, 1]]))
+    M2 = EAfin(Sistema([Matrix([[1, 1], [1, 0]]), Matrix([[0, 0], [0, 1]])]), M0(2, 2))
+    R = M1 & M2
+    assert isinstance(R.v, Matrix) and all(isinstance(g, Matrix) for g in R.S.sgen)
+    assert R == EAfin(Sistema([Matrix([[1, 1], [1, 0]])]), Matrix([[0, 0], [0, 1]]))
+    assert isinstance((M1 & M2.S).v, Matrix) and isinstance((M2.S & M1).v, Matrix) and (M1 & M1) == M1
+    # vacía, y con vectores de Rn como hasta ahora
+    assert (EAfin(Sistema([Polinomio(1 + x)]), Polinomio(x)) & EAfin(Sistema([Polinomio(1 + x)]), Polinomio(2*x))) == set()
+    V = EAfin(Sistema([Vector([1, 0, 1])]), Vector([1, 1, 1])) & SubEspacio(Sistema([Vector([0, 1, 0]), Vector([1, 0, 1])]))
+    assert isinstance(V.v, Vector) and not isinstance(V.v, Polinomio) and V.S.dim == 1
+
+
+def test_polinomios_y_vectores_no_se_mezclan_en_los_subespacios():
+    x, y = sympy.symbols('x y')
+    P, R2 = SubEspacio(Sistema([Polinomio(1 + x)])), SubEspacio(Sistema([Vector([1, 1])]))
+    for mezcla in (lambda: P == R2, lambda: P + R2, lambda: P & R2, lambda: R2.contenido_en(P),
+                   lambda: Vector([1, 1]) in P, lambda: Polinomio(1 + x) in R2,
+                   lambda: EAfin(Sistema([Polinomio(1 + x)]), Vector([1, 2])),
+                   lambda: EAfin(Sistema([Vector([1, 1])]), Polinomio(1 + x)),
+                   lambda: SubEspacio(Sistema([Polinomio(1 + x), Vector([1, 1])])),
+                   lambda: EAfin(P, Polinomio(x)) == EAfin(R2, Vector([0, 1]))):
+        with pytest.raises(ValueError):
+            mezcla()
+    # polinomios de distinta variable
+    Py = SubEspacio(Sistema([Polinomio(1 + y)]))
+    for mezcla in (lambda: P == Py, lambda: P + Py, lambda: P & Py, lambda: Polinomio(1 + y) in P,
+                   lambda: SubEspacio(Sistema([Polinomio(1 + x), Polinomio(1 + y)])),
+                   lambda: EAfin(P, Polinomio(y))):
+        with pytest.raises(ValueError):
+            mezcla()
+    # un polinomio constante (sin variable indicada) vale con cualquiera
+    assert Polinomio(0) in P and Polinomio(3) not in P
+    assert SubEspacio(Sistema([Polinomio(1), Polinomio(y)])) == SubEspacio(Sistema([Polinomio(1 + y), Polinomio(1 - y)]))
+    assert EAfin(Py, Polinomio(1)).v.variable == y
+
+
+def test_el_complemento_ortogonal_no_esta_definido_con_polinomios():
+    x = sympy.Symbol('x')
+    P = SubEspacio(Sistema([Polinomio(1 + x)]))
+    with pytest.raises(ValueError):
+        ~P
+    with pytest.raises(ValueError):
+        ~EAfin(P, Polinomio(x))
+    S = SubEspacio(Sistema([Matrix([[1, 0], [0, 1]])]))          # con matrices sigue como estaba
+    assert (~S).dim == 3 and all(isinstance(M, Matrix) for M in (~S).base)
