@@ -65,7 +65,7 @@
 Módulo nacal: Notación Asociativa para un curso de Álgebra Lineal (NAcAL).
 """
 
-__version__ = "0.5.59"
+__version__ = "0.5.60"
 __author__  = "Marcos Bujosa"
 __name__    = "nacal"
 
@@ -2355,35 +2355,43 @@ def Normalizacion(sistema):
 
 El escalonamiento (opción +20) es la demostración del corolario de /Eliminación gaussiana/: se
 pre-escalona la matriz y se reordenan sus columnas, colocando primero las no nulas, ordenadas por
-su posición de pivote, y después las nulas. Para ello se recorren las filas de arriba
-a abajo; cada vez que se encuentra una fila que es posición de pivote de alguna columna aún no
-colocada, dicha columna se intercambia con la que ocupa el primer lugar todavía libre. Como solo
-se mueven columnas con pivote, las columnas nulas terminan a la derecha. La función devuelve la
-secuencia de intercambios.
+su posición de pivote, y después las nulas. Para ello se recorren las posiciones de pivote de
+menor a mayor (en una matriz, las filas con pivote de arriba abajo); la columna que tiene su pivote
+en esa posición se intercambia con la que ocupa el primer lugar todavía libre. Como solo se mueven
+columnas con pivote, las columnas nulas terminan a la derecha. La función devuelve la secuencia de
+intercambios.
+
+Como el resto de la eliminación, vale para cualquier ~Sistema~ y no solo para una ~Matrix~ (desde
+la versión 0.5.60; hasta entonces buscaba los pivotes en las filas de la matriz, y con otro
+~Sistema~ daba un error o no reordenaba). La posición de pivote de un elemento es la lista de
+índices que da ~primer_no_nulo~, y las listas se ordenan comparando el primer índice, a igualdad
+el segundo, y así sucesivamente. En un ~Sistema~ de matrices la posición es (columna, fila), de
+modo que el orden es el de las columnas de la matriz que resulta de escribir cada matriz como un
+vector con sus columnas apiladas (~vec~). Con la opción +100 todo va al revés: se usa la última
+componente no nula, las posiciones se recorren de mayor a menor y los elementos se colocan desde el
+final, con lo que los nulos quedan al principio.
 
 #+name: Escalonamiento
 #+BEGIN_SRC python
 def Escalonamiento(sistema):
     M = sistema.copy()
-    if 100 in analisis_opcion_elegida(variante): # con recorrido de atrás hacia delante
-        destino       = lambda     : (M.n)-r+1
-        resto         = lambda    r: slice(None, max(M.n-r,1))
-        columnaAMover = lambda i, r: posicionXPivote(i|M|resto(r))[0]   if posicionXPivote(i|M|resto(r)) and i==posicionXPivote(M|posicionXPivote(i|M|resto(r))[0]  )[0] else 0
-    else:                                        # con recorrido de delante hacia atrás
-        destino       = lambda     : r
-        resto         = lambda    r: slice(r+1, None)
-        columnaAMover = lambda i, r: posicionXPivote(i|M|resto(r))[0]+r if posicionXPivote(i|M|resto(r)) and i==posicionXPivote(M|posicionXPivote(i|M|resto(r))[0]+r)[0] else 0
+    hacia_atras = 100 in analisis_opcion_elegida(variante)   # con recorrido de atrás hacia delante
+    posicion    = lambda j: posicionXPivote(M|j) if XPivote(M|j) else None   # None: elemento nulo
+    # posiciones de pivote de los elementos no nulos, en el orden en que se van a colocar
+    posiciones  = sorted((posicion(j) for j in range(1, len(M)+1) if posicion(j) is not None), reverse=hacia_atras)
 
     r = 0
     intercambios = []
-    for i,_ in recorrido(M|1):
-        indiceColumnaPivote = columnaAMover(i,r)
-        if indiceColumnaPivote:
-            r += 1
-            intercambio  = T( {destino(), indiceColumnaPivote} )
-            M & intercambio
-            intercambios.append(intercambio)
-            
+    for p in posiciones:
+        # entre los elementos aún no colocados, el que tiene su pivote en la posición p
+        libres = range(len(M)-r, 0, -1) if hacia_atras else range(r+1, len(M)+1)
+        indiceElementoPivote = next(j for j in libres if posicion(j) == p)
+        r += 1
+        destino      = len(M)-r+1 if hacia_atras else r
+        intercambio  = T( {destino, indiceElementoPivote} )
+        M & intercambio
+        intercambios.append(intercambio)
+
     return filtradopasos(T(intercambios))
 #+END_SRC
 
@@ -11452,9 +11460,14 @@ class Homogenea:
     """
     def __init__(self, sistema, rep=0, sust=[], repsust=0):
         """Inicializa el conjunto de soluciones (véase el texto de ayuda de la clase)"""
+        if isinstance(sistema, BlockV):
+            # un Vector es el Sistema de sus componentes (como en K y en espacio_nulo), no una matriz columna
+            sistema = Sistema(sistema.lista)
         try:
             if any(isinstance(e, Polinomio) for e in sistema):
                 raise TypeError('los polinomios no se sustituyen por sus coeficientes')
+            if any(es_numero(e) for e in sistema):
+                raise TypeError('un sistema de números es una matriz de una fila')   # Matrix([0, 5]) no lo es
             A0 = Matrix(sistema)
         except Exception:
             A0 = BlockM([sistema])

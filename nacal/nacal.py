@@ -2324,25 +2324,23 @@ class Sistema:
             return filtradopasos(T([ (cociente(1, p), indiceXP) for p, indiceXP in pivotes ]))
         def Escalonamiento(sistema):
             M = sistema.copy()
-            if 100 in analisis_opcion_elegida(variante): # con recorrido de atrás hacia delante
-                destino       = lambda     : (M.n)-r+1
-                resto         = lambda    r: slice(None, max(M.n-r,1))
-                columnaAMover = lambda i, r: posicionXPivote(i|M|resto(r))[0]   if posicionXPivote(i|M|resto(r)) and i==posicionXPivote(M|posicionXPivote(i|M|resto(r))[0]  )[0] else 0
-            else:                                        # con recorrido de delante hacia atrás
-                destino       = lambda     : r
-                resto         = lambda    r: slice(r+1, None)
-                columnaAMover = lambda i, r: posicionXPivote(i|M|resto(r))[0]+r if posicionXPivote(i|M|resto(r)) and i==posicionXPivote(M|posicionXPivote(i|M|resto(r))[0]+r)[0] else 0
+            hacia_atras = 100 in analisis_opcion_elegida(variante)   # con recorrido de atrás hacia delante
+            posicion    = lambda j: posicionXPivote(M|j) if XPivote(M|j) else None   # None: elemento nulo
+            # posiciones de pivote de los elementos no nulos, en el orden en que se van a colocar
+            posiciones  = sorted((posicion(j) for j in range(1, len(M)+1) if posicion(j) is not None), reverse=hacia_atras)
         
             r = 0
             intercambios = []
-            for i,_ in recorrido(M|1):
-                indiceColumnaPivote = columnaAMover(i,r)
-                if indiceColumnaPivote:
-                    r += 1
-                    intercambio  = T( {destino(), indiceColumnaPivote} )
-                    M & intercambio
-                    intercambios.append(intercambio)
-                    
+            for p in posiciones:
+                # entre los elementos aún no colocados, el que tiene su pivote en la posición p
+                libres = range(len(M)-r, 0, -1) if hacia_atras else range(r+1, len(M)+1)
+                indiceElementoPivote = next(j for j in libres if posicion(j) == p)
+                r += 1
+                destino      = len(M)-r+1 if hacia_atras else r
+                intercambio  = T( {destino, indiceElementoPivote} )
+                M & intercambio
+                intercambios.append(intercambio)
+        
             return filtradopasos(T(intercambios))
         def transformacionYPasos(sistema, operacion, pasosPrevios):
             pasoDado = operacion(sistema)
@@ -5317,9 +5315,14 @@ class Homogenea:
     """
     def __init__(self, sistema, rep=0, sust=[], repsust=0):
         """Inicializa el conjunto de soluciones (véase el texto de ayuda de la clase)"""
+        if isinstance(sistema, BlockV):
+            # un Vector es el Sistema de sus componentes (como en K y en espacio_nulo), no una matriz columna
+            sistema = Sistema(sistema.lista)
         try:
             if any(isinstance(e, Polinomio) for e in sistema):
                 raise TypeError('los polinomios no se sustituyen por sus coeficientes')
+            if any(es_numero(e) for e in sistema):
+                raise TypeError('un sistema de números es una matriz de una fila')   # Matrix([0, 5]) no lo es
             A0 = Matrix(sistema)
         except Exception:
             A0 = BlockM([sistema])

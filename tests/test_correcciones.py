@@ -2058,3 +2058,52 @@ def test_el_complemento_ortogonal_no_esta_definido_con_polinomios():
         ~EAfin(P, Polinomio(x))
     S = SubEspacio(Sistema([Matrix([[1, 0], [0, 1]])]))          # con matrices sigue como estaba
     assert (~S).dim == 3 and all(isinstance(M, Matrix) for M in (~S).base)
+
+
+def test_Homogenea_con_un_Vector_es_la_del_Sistema_de_sus_componentes():
+    v = Vector([1, 2, 3])
+    H = Homogenea(v)
+    assert H.sgen == Homogenea(Sistema([1, 2, 3])).sgen == v.espacio_nulo().sgen
+    assert len(H.sgen) == 2 and all(v * x == 0 for x in H.sgen)
+    assert Homogenea(V0(2)).sgen == Sistema([Vector([1, 0]), Vector([0, 1])])
+    assert Homogenea(Vector([0, 5])).sgen == Homogenea(Sistema([0, 5])).sgen == Sistema([Vector([1, 0])])
+    assert Homogenea(Sistema([0, 1, 2])).sgen == Sistema([0, 1, 2]).espacio_nulo().sgen
+    B = BlockV([I(2), 2*I(2)])
+    assert Homogenea(B).sgen == Homogenea(Sistema([I(2), 2*I(2)])).sgen == Sistema([Vector([-2, 1])])
+
+
+def test_escalonar_un_Sistema_que_no_es_Matrix():
+    import random
+    x = sympy.Symbol('x')
+    SV = Sistema([Vector([0, 0]), Vector([1, 2]), Vector([3, 4])])
+    assert SV.L() == ElimG(SV) == Sistema([Vector([1, 2]), Vector([0, -2]), Vector([0, 0])])
+    assert SV.R() == ElimGJ(SV) == Sistema([Vector([1, 0]), Vector([0, 1]), Vector([0, 0])])
+    assert not isinstance(SV.L(), Matrix)
+    assert SV.elim(120) == Sistema([Vector([0, 0]), Vector([-1, 0]), Vector([3, 4])])   # hacia atrás: los nulos, delante
+    assert Sistema([Polinomio(x + x**2), Polinomio(1 + x), Polinomio(2 + 2*x)]).L() \
+        == Sistema([Polinomio(1 - x**2), Polinomio(x + x**2), Polinomio(0*x**2)])
+    assert Sistema([0, 2, 4]).R() == Sistema([1, 0, 0])
+    random.seed(11)
+    for _ in range(40):
+        m, n = random.randint(1, 4), random.randint(1, 5)
+        columnas = [[random.choice([0, 0, 1, -1, 2, 3]) for _ in range(m)] for _ in range(n)]
+        S, M = Sistema([Vector(c) for c in columnas]), Matrix([Vector(c) for c in columnas])
+        for variante in (20, 22, 32, 120, 132):
+            # un Sistema de vectores: el mismo resultado y los mismos pasos que la Matrix
+            a, b = S.elim(variante), M.elim(variante)
+            assert list(a) == list(b) and repr(a.pasos) == repr(b.pasos)
+        f, c = random.randint(1, 3), random.randint(1, 3)
+        matrices = [Matrix([[random.choice([0, 0, 1, -1, 2]) for _ in range(c)] for _ in range(f)])
+                    for _ in range(random.randint(1, 5))]
+        SM, MV = Sistema(matrices), Matrix([A.vec() for A in matrices])
+        for variante in (20, 32, 120):
+            # un Sistema de matrices: lo mismo que la Matrix de sus vec
+            a, b = SM.elim(variante), MV.elim(variante)
+            assert [A.vec() for A in a] == list(b) and repr(a.pasos) == repr(b.pasos)
+        L = SM.L()
+        posiciones = [primer_no_nulo(A) for A in L]
+        no_nulas   = [p for p in posiciones if p]
+        assert posiciones[:len(no_nulas)] == no_nulas == sorted(no_nulas)       # en escalera, y las nulas al final
+        assert len(set(map(tuple, no_nulas))) == len(no_nulas)
+        assert SubEspacio(Sistema(list(L))) == SubEspacio(SM)                   # generan lo mismo
+        assert L == (SM.copy() & T(L.pasos[1]))                                 # los pasos reproducen el resultado
