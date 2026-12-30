@@ -1870,20 +1870,24 @@ def test_agrupaPasos_con_dos_lados():
 def test_posiciones_pivotes():
     k = sympy.symbols('k')
     K = Matrix([[0, 0, 1], [2, 0, 0], [2, 0, 3]])
-    assert K.posiciones_pivotes() == [(2, 1), (1, 3)]
-    assert [i | K | j for i, j in K.posiciones_pivotes()] == [2, 1]
+    assert K.posiciones_pivotes() == [(1, 2), (3, 1)]                 # (columna, fila)
+    assert [i | K | j for j, i in K.posiciones_pivotes()] == [2, 1]
+    assert list(K.posiciones_pivotes()[0]) == primer_no_nulo(K)
     assert M0(2, 3).posiciones_pivotes() == [] and I(3).posiciones_pivotes() == [(1, 1), (2, 2), (3, 3)]
     # lo que se escribía con primer_no_nulo()
     A = Matrix([[1, 2, 0, 1], [2, 4, 0, 2], [1, 3, 1, 0]])
     L = A.L()
-    assert L.posiciones_pivotes() == [((L | j).primer_no_nulo()[0], j) for j in L.indices_no_nulos()]
-    assert sorted(i for i, j in L.posiciones_pivotes()) == [1, 3]      # un pivote fuera de la diagonal
+    assert L.posiciones_pivotes() == [(j, (L | j).primer_no_nulo()[0]) for j in L.indices_no_nulos()]
+    assert L.posiciones_pivotes() == [(1, 1), (2, 3)] and sorted(i for j, i in L.posiciones_pivotes()) == [1, 3]      # un pivote fuera de la diagonal
     assert len(A.K().posiciones_pivotes()) == A.rango()
     # con un parámetro
     Mk = Matrix([[1, 0], [2, k - 1]])
     assert Mk.posiciones_pivotes() == [(1, 1), (2, 2)] and Mk.posiciones_pivotes(sust=[(k, 1)]) == [(1, 1)]
     with pytest.raises(ValueError):
         Vector([1, 2]).posiciones_pivotes()
+    # un Sistema de matrices: la posición completa de cada pivote
+    S = Sistema([Matrix([[0, 1], [1, 0]]), Matrix([[0, 0], [0, 1]])])
+    assert S.posiciones_pivotes() == [(1, 1, 2), (2, 2, 2)] == [tuple([j] + primer_no_nulo(M)) for j, M in enumerate(S, 1)]
 
 
 def test_SubEspacio_de_polinomios_de_distinto_grado():
@@ -1915,3 +1919,76 @@ def test_SubEspacio_de_matrices_por_ecuaciones():
     assert U == SubEspacio(Sistema([E(i, j) for i in range(1, 4) for j in range(i, 4)]))
     A = Matrix([[1, 2, 3], [0, 4, 5], [0, 0, 6]])
     assert A in U and A not in S and (A + ~A) in S and all(B.es_diagonal() for B in (U & S).base)
+
+
+def test_pasos_heredados_no_cuentan_como_propios():
+    B = Matrix([[1, 2], [3, 4]])
+    # la inversa de un resultado es la de ese resultado
+    assert (B**-1)**-1 == B and InvMat(InvMat(B)) == B and (B**-1).inversa() == B
+    for X in (B.K(), B.L(), B.R(), B.GS(), B**-1, aplicaPasos(B, [T((-2, 1, 2))]), 2*B.K(), B.K() - 3*I(2)):
+        for inversa in (X**-1, InvMat(X), InvMatF(X), InvMatFC(X), X.inversa()):
+            assert X * inversa == I(2) and inversa == Matrix(X)**-1
+        assert InvMat(X).tex == InvMat(Matrix(X)).tex
+    # el espacio nulo de un resultado es el de ese resultado
+    N = Matrix([[1, 2], [2, 4]]).K()
+    assert N == Matrix([[1, 0], [2, 0]])
+    assert SubEspacio(N) == SubEspacio(Matrix(N)) and N.espacio_nulo() == Matrix(N).espacio_nulo()
+    assert all((N * v).es_nulo() for v in SubEspacio(N).sgen) and all((N * v).es_nulo() for v in N.espacio_nulo().sgen)
+    assert N.sel(Vector([1, 2])) == SEL(N, Vector([1, 2])).eafin
+    # el encadenado del desarrollo se conserva, y la matriz de partida no cambia
+    K = B.K()
+    antes = (K.pasos, K.tex)
+    K**-1, SubEspacio(K), K.espacio_nulo()
+    assert (K.pasos, K.tex) == antes
+    assert B.K().L().tex.count('xrightarrow') == B.K().tex.count('xrightarrow') + Matrix(B.K()).L().tex.count('xrightarrow')
+
+
+def test_la_suma_y_el_producto_por_un_numero_no_arrastran_el_desarrollo():
+    B = Matrix([[1, 2], [3, 4]])
+    K = B.K()
+    for X in (K + I(2), K - I(2), 2*K, K*2, -K, fracc(1, 2)*K):
+        assert not hasattr(X, 'pasos') and not hasattr(X, 'tex')
+    assert hasattr(K, 'pasos') and hasattr(K, 'tex')                 # K no cambia
+    M = K - I(2)
+    assert M.L().tex == Matrix(M).L().tex and M.L().pasos == Matrix(M).L().pasos
+    v = Vector([1, 2]) + Vector([1, 1])                              # sin desarrollo, como siempre
+    assert v == Vector([2, 3])
+
+
+def test_sel_es_el_eafin_de_SEL_tambien_con_sust():
+    a = sympy.symbols('a')
+    M, b = Matrix([[1, 2], [2, a]]), Vector([1, 2])
+    assert M.sel(b, 0, [(a, 4)]) == SEL(M, b, sust=[(a, 4)]).eafin == EAfin(Sistema([Vector([-2, 1])]), Vector([1, 0]), 1)
+    bk = Vector([1, a])                                             # la letra en el lado derecho
+    assert isinstance(Matrix([[1, 2], [2, 4]]).sel(bk, sust=[(a, 2)]), EAfin)
+    assert Matrix([[1, 2], [2, 4]]).sel(Vector([1, 3])) == set()
+    S = Sistema([Vector([1, 2]), Vector([2, 4]), Vector([0, 1])])   # un Sistema que no es Matrix
+    assert S.sel(Vector([1, 2])) == SEL(S, Vector([1, 2])).eafin
+
+
+def test_conjunto_ortogonal_a_un_EAfin():
+    E = EAfin(Sistema([Vector([1, 0, 1])]), Vector([1, 1, 1]))
+    P = ~E
+    assert P == SubEspacio(Sistema([Vector([-1, 0, 1])]))
+    # sus vectores son perpendiculares a los de E (al punto y a la dirección)
+    assert all(w * E.v == 0 and all(w * g == 0 for g in E.S.sgen) for w in P.base)
+    assert (~E.S).dim == 2                                   # las direcciones normales siguen en ~E.S
+    # si pasa por el origen es el complemento ortogonal del subespacio
+    S = SubEspacio(Sistema([Vector([1, 0, 1]), Vector([0, 1, 0])]))
+    assert ~EAfin(S, V0(3)) == ~S
+    # un punto solo (subespacio nulo) y un espacio afín de matrices
+    assert (~EAfin(Sistema([V0(2)]), Vector([1, 2]))) == SubEspacio(Sistema([Vector([-2, 1])]))
+    Em = EAfin(Sistema([Matrix([[1, 0], [0, 0]])]), Matrix([[0, 0], [0, 1]]))
+    assert (~Em).dim == 2 and all(isinstance(M, Matrix) for M in (~Em).base)
+
+
+def test_EcDespejadas_y_en_funcion_de_conservan_la_letra_de_repre():
+    A = Matrix([[1, 2], [2, 4]])
+    E = SEL(A, Vector([1, 2])).eafin
+    assert E.repre('x').EcDespejadas(libres=(2,)) == E.EcDespejadas(libres=(2,), incognitas='x')
+    assert 'v_{1}' in E.EcDespejadas(libres=(2,))                       # por defecto, v
+    assert 'y_{1}' in E.repre('x').EcDespejadas(libres=(2,), incognitas='y')   # el argumento manda
+    F = E.repre('x').en_funcion_de((2,))
+    assert 'boldsymbol{x}' in latex(F) and 'x_{1}' in F.EcDespejadas()
+    S = SubEspacio(Sistema([Vector([1, 2, 1])]))
+    assert 'x_{1}' in S.repre('x').EcDespejadas(libres=(2,)) and 'v_{1}' in S.EcDespejadas(libres=(2,))

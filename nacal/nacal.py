@@ -736,6 +736,21 @@ def rprElimCF(data, pasos, TexPasosPrev=[], sust=[], metodo=factor):
     return TexDesarrollo(previo, nuevos)
 
 
+def sin_pasos(sistema):
+    """Uso interno: el mismo sistema, o una copia sin el desarrollo previo si lo trae
+
+    Una matriz obtenida por eliminación guarda en pasos y tex cómo se
+    obtuvo, y una nueva eliminación los encadena con los suyos. Las
+    órdenes que calculan con los pasos de su propia eliminación (la
+    inversa, el espacio nulo) parten de esta copia, para no contar como
+    propios los pasos heredados."""
+    if not any(hasattr(sistema, atributo) for atributo in ('pasos', 'tex', 'TrF', 'TrC')):
+        return sistema
+    copia = sistema.fullcopy()
+    for atributo in ('pasos', 'tex', 'TrF', 'TrC'):
+        copia.__dict__.pop(atributo, None)
+    return copia
+
 def texYpasos(data, pasos, rep=0, sust=[], repsust=0, flechas='separadas'):
     pasosPrevios = data.pasos if hasattr(data, 'pasos') and data.pasos else [[],[]]
     TexPasosPrev = data.tex   if hasattr(data, 'tex')   and data.tex   else []
@@ -1713,14 +1728,20 @@ class Sistema:
         return [j for j in range(1, len(self)+1) if j not in nulos]
     
     def posiciones_pivotes(self, sust=[]):
-        """Lista de las posiciones (fila, columna) de los pivotes de una Matrix
+        """Lista de las posiciones (columna, fila) de los pivotes de una Matrix
     
-        El pivote de una columna no nula es su primera componente no nula.
-        Hay una posición por cada columna no nula, en el orden de las
-        columnas. En una forma pre-escalonada son las posiciones de pivote
-        de la matriz: no hay dos en la misma fila.
+        El pivote de una columna no nula es su primera componente no nula,
+        y su posición de pivote es el índice de la fila en la que está. Hay
+        un par por cada columna no nula, en el orden de las columnas: el
+        número de la columna y su posición de pivote. Es el orden en que se
+        selecciona en un Sistema (primero el elemento, después su
+        componente) y el que da la función primer_no_nulo.
     
-        Con una posición (i, j) el pivote es i|K|j.
+        Con un par (j, i), el pivote es i|K|j.
+    
+        Si los elementos del Sistema no son vectores (un Sistema de
+        matrices), cada posición tiene, tras el índice del elemento, todos
+        los índices que da primer_no_nulo(elemento).
     
         Parámetros:
             sust (list): reglas de sustitución de variables simbólicas
@@ -1728,16 +1749,18 @@ class Sistema:
         Ejemplos:
         >>> K = Matrix([[0,0,1],[2,0,0],[2,0,3]])
         >>> K.posiciones_pivotes()
-        [(2, 1), (1, 3)]
-        >>> sorted(i for i, j in K.posiciones_pivotes())  # filas con pivote
+        [(1, 2), (3, 1)]
+        >>> sorted(i for j, i in K.posiciones_pivotes())  # filas con pivote
         [1, 2]
-        >>> [i|K|j for i, j in K.posiciones_pivotes()]    # los pivotes
+        >>> [i|K|j for j, i in K.posiciones_pivotes()]    # los pivotes
         [2, 1]
+        >>> primer_no_nulo(K)                             # la posición del primero
+        [1, 2]
         """
         sistema = self.subs(sust)
         if not all(isinstance(columna, Sistema) for columna in sistema):
             raise ValueError(texto_de_salida('posiciones_pivotes_sin_columnas'))
-        return [(columna.primer_no_nulo()[0], j)
+        return [tuple([j] + primer_no_nulo(columna))
                 for j, columna in enumerate(sistema, 1) if columna.no_es_nulo()]
     
     
@@ -1886,41 +1909,31 @@ class Sistema:
         (True, Vector([0, 0]))
         """
         if self: Rn = self.n
-        K = self.elim(0, False, sust)
+        K = sin_pasos(self).elim(0, False, sust)
         E = I(self.n) & T(K.pasos[1])
         lista = [E|j for j in K.indices_nulos()]
         return SubEspacio(Sistema(lista)) if lista else SubEspacio(Sistema([]), Rn=Rn)
     
     
     def sel(self, v, rep=False, sust=[]):
-        """Devuelve el conjunto solución con las soluciones x de sistema*x=v
+        """Devuelve el conjunto de las soluciones x de sistema*x=v
     
-        Si no hay solución devuelve el conjunto vacío, set(), como el
-        atributo eafin de la clase SEL.
+        Es SEL(sistema, v, rep, sust).eafin: un EAfin, o el conjunto vacío,
+        set(), si no hay solución.
     
+        Parámetros:
+            v (Vector): lado derecho
+            rep (bool): si es cierto se muestra en Jupyter el desarrollo
+            sust (list): reglas de sustitución de variables simbólicas
+    
+        Ejemplos:
+        >>> A = Matrix([[1,2],[2,4]])
+        >>> A.sel(Vector([1,2]))
+        EAfin(Sistema([Vector([-2, 1])]), Vector([1, 0]), 1)
+        >>> A.sel(Vector([1,3]))
+        set()
         """
-        A = self.copy().amplia(-v,1)
-        operaciones = A.elim(0,False,sust).pasos[1]
-        testigo     = 0| (I(A.n) & T(operaciones)) |0
-        Normaliza   = T([]) if testigo==1 else T([( fracc(1,testigo), A.n )])
-        pasos       = operaciones+[Normaliza] if Normaliza else operaciones
-        K           = A & T(pasos)
-        
-        if rep:
-            try:
-                MA = Matrix(self.copy().amplia(-v)).subs(sust).csis({self.n}).apila(I(self.n+1),1)
-                MA.corteElementos.update({self.n+A.m})
-            except Exception:
-                MA = BlockM([self.copy().amplia(-v)]).subs(sust).csis({self.n}).apila(I(self.n+1),1)
-                MA.corteElementos.update({self.n+A.m})
-                
-            dispElim(MA, [[],pasos], [], sust)
-        
-        if (K|0).no_es_nulo():
-            return set()
-        else:
-            solP = factor(I(self.n).amplia(V0(self.n)) & T(pasos))|0
-            return EAfin(self.espacio_nulo().sgen, solP, 1)
+        return SEL(self, v, rep, sust).eafin
     
     
     def __or__(self,j):
@@ -2013,7 +2026,7 @@ class Sistema:
         """
         if not type(self)==type(other) or not len(self)==len(other):
             raise ValueError (texto_de_salida('solo_se_suman') + ('. ' + texto_de_salida('numero_y_sistema') if es_numero(other) else ''))
-        suma = self.fullcopy()
+        suma = sin_pasos(self).fullcopy()
         suma.lista = [ (self|i) + (other|i) for i in range(1,len(self)+1) ]
         suma.corteSistema.update(other.corteSistema)
         return factor(suma)
@@ -2034,7 +2047,7 @@ class Sistema:
         """
         if not type(self)==type(other) or not len(self)==len(other):
             raise ValueError (texto_de_salida('solo_se_restan') + ('. ' + texto_de_salida('numero_y_sistema') if es_numero(other) else ''))
-        diferencia = self.fullcopy()
+        diferencia = sin_pasos(self).fullcopy()
         diferencia.lista = [ (self|i) - (other|i) for i in range(1,len(self)+1) ]
         diferencia.corteSistema.update(other.corteSistema)
         return factor(diferencia)
@@ -2061,7 +2074,7 @@ class Sistema:
         """
         if es_numero(x):
             x = racional(x)
-            multiplo = self.fullcopy()
+            multiplo = sin_pasos(self).fullcopy()
             multiplo.lista = [ x*(self|i) for i in range(1,len(self)+1) ]
             return factor(multiplo)
     
@@ -2111,7 +2124,7 @@ class Sistema:
         if es_numero(x):
             if not no_conmuta(x):
                 return x*self
-            multiplo = self.fullcopy()          # si x no conmuta, multiplica por la derecha
+            multiplo = sin_pasos(self).fullcopy()          # si x no conmuta, multiplica por la derecha
             multiplo.lista = [ (self|i)*x for i in range(1,len(self)+1) ]
             return factor(multiplo)
     
@@ -3586,7 +3599,7 @@ class Matrix(BlockM):
         if not self.es_cuadrada():
             raise ValueError(error_no_cuadrada(self))
         
-        pasos = self.elim(2).elim(20).elim(10).pasos
+        pasos = sin_pasos(self).elim(2).elim(20).elim(10).pasos
         TrF = pasos[0]
         TrC = pasos[1]
         tex   = rprElim(self.apila(I(self.n),1),pasos)
@@ -4470,7 +4483,7 @@ class SubEspacio:
         
         def sistema_generador_del_espacio_nulo_de(A, sust=[], Rn=[]):
             """Encuentra un sistema generador del Espacio Nulo de A"""
-            K = A.K(0, sust);
+            K = sin_pasos(A).K(0, sust)
             E = I(A.n) & T(K.pasos[1])
             lista = [ (E|j).reshape(Rn) for j in K.indices_nulos(sust) ]
             return Sistema(lista) if lista else Sistema([self.vector_nulo()])
@@ -4663,7 +4676,7 @@ class SubEspacio:
         Los argumentos son los de EcDespejadas de EAfin; aquí hay que
         indicar las variables libres.
         """
-        return EAfin(self.sgen, self.vector_nulo()).EcDespejadas(d, libres, incognitas, con_libres)
+        return EAfin(self.sgen, self.vector_nulo()).repre(getattr(self, '_vector', None)).EcDespejadas(d, libres, incognitas, con_libres)
     
     def latex(self, vector=None):
         """ Construye el comando LaTeX para un SubEspacio de Rn
@@ -4828,8 +4841,18 @@ class EAfin:
     
     
     def __invert__(self):
-        """Devuelve el mayor SubEspacio perpendicular a self"""
-        return SubEspacio( Sistema([v.reshape(self.Rn) for v in ~(self.S.cart)]))
+        """Devuelve el conjunto ortogonal: el SubEspacio de los vectores perpendiculares a todos los de este EAfin
+    
+        Es el complemento ortogonal del subespacio generado por el vector v
+        y los generadores de S. El complemento ortogonal del subespacio
+        paralelo (las direcciones normales) es ~E.S.
+    
+        Ejemplos:
+        >>> E = EAfin(Sistema([Vector([1,0,1])]), Vector([1,1,1]))
+        >>> (~E).base, (~E.S).dim
+        (Sistema([Vector([-1, 0, 1]);]), 2)
+        """
+        return ~SubEspacio(self.S.sgen.concatena(Sistema([self.v])))
     
     
     def en_funcion_de(self, lista, rep=0):
@@ -4901,6 +4924,8 @@ class EAfin:
         E = EAfin( Sistema([ tuple(range(1, n+1))|W|c for c in range(1, k+1) ]) if k else self.S,
                    tuple(range(1, n+1))|W|(k+1), 1 )
         E.tex, E.pasos, E.libres = tex, pasos, tuple(lista)
+        if hasattr(self, '_vector'):
+            E._vector = self._vector      # la letra indicada con repre
         return E
     
     
@@ -5082,7 +5107,10 @@ class EAfin:
         else:
             raise ValueError(texto_de_salida('faltan_variables_libres'))
         n, lista = E.Rn, list(E.libres)
-        nombres  = nombres_de_incognitas(incognitas if incognitas is not None else 'v', n)
+        vector   = getattr(self, '_vector', None)                # la letra indicada con repre
+        letra    = vector if isinstance(vector, str) and '\\' not in vector else \
+                   (latex(vector) if vector is not None and not isinstance(vector, str) else None)
+        nombres  = nombres_de_incognitas(incognitas if incognitas is not None else (letra or 'v'), n)
         # columnas de la base en el orden de los índices de sus variables libres
         orden    = sorted(range(len(lista)), key=lambda j: lista[j])
         libres_  = [lista[j] for j in orden]
@@ -6296,7 +6324,7 @@ class InvMat(Sistema):
            muestran en Jupyter los pasos dados
 
         """
-        S = sistema.subs(sust)
+        S = sin_pasos(sistema).subs(sust)
         if not S.es_cuadrada():
             raise ValueError(error_no_cuadrada(S))
 
@@ -6345,7 +6373,7 @@ class InvMatF(Sistema):
 
         """
 
-        S = sistema.subs(sust)
+        S = sin_pasos(sistema).subs(sust)
         if not S.es_cuadrada():
             raise ValueError(error_no_cuadrada(S))
     
@@ -6402,7 +6430,7 @@ class InvMatFC(Sistema):
 
         """
 
-        S = sistema.subs(sust)
+        S = sin_pasos(sistema).subs(sust)
         if not S.es_cuadrada():
             raise ValueError(error_no_cuadrada(S))
 

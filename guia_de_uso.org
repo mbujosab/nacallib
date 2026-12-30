@@ -396,7 +396,7 @@ dmath(A * Rn.solP)
 $$\begin{pmatrix}\frac{4}{5}\\[0.6ex] 0\\[0.6ex] \frac{12}{5}\end{pmatrix}$$
 
 Esto vale para proyectar un vector. Si lo que se pide es la *matriz* de proyección, se escribe con
-su fórmula, que es como la define el libro (lección 13): =A * (~A*A)**-1 * ~A=, o con
+su fórmula, que es como la escribe el libro (lección 13): =A * (~A*A)**-1 * ~A=, o con
 =InvMat(~A*A)= en lugar de la potencia cuando se quiere mostrar el desarrollo de la inversa.
 
 *La salvedad: el código sigue al texto.* La solución de un ejercicio dice: «$\Mat{B}$ es la
@@ -1602,7 +1602,7 @@ dprint(Ak.subs((k, 2)).rango())
 =2=
 
 Para no fijar a mano la posición del pivote (y no dejarse ninguno), el método
-~posiciones_pivotes()~ da la lista de las posiciones (fila, columna) de todos los pivotes; con
+~posiciones_pivotes()~ da, para cada columna con pivote, el par (columna, fila) de su posición; con
 ella se escriben los pivotes y los valores de $k$ que anulan alguno:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
@@ -1617,30 +1617,30 @@ dprint(Lk.posiciones_pivotes())
 =[(1, 1), (2, 2), (3, 3)]=
 
 #+BEGIN_SRC jupyter-python :exports code :results none
-[i|Lk|j for i, j in Lk.posiciones_pivotes()]
+[i|Lk|j for j, i in Lk.posiciones_pivotes()]
 #+END_SRC
 
 #+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
-dprint([i|Lk|j for i, j in Lk.posiciones_pivotes()])
+dprint([i|Lk|j for j, i in Lk.posiciones_pivotes()])
 #+END_SRC
 
 #+RESULTS:
 =[1, 1, k - 2]=
 
 #+BEGIN_SRC jupyter-python :exports code :results none
-[valor for i, j in Lk.posiciones_pivotes() for valor in sympy.solve(i|Lk|j, k)]
+[valor for j, i in Lk.posiciones_pivotes() for valor in sympy.solve(i|Lk|j, k)]
 #+END_SRC
 
 #+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
-dprint([valor for i, j in Lk.posiciones_pivotes() for valor in sympy.solve(i|Lk|j, k)])
+dprint([valor for j, i in Lk.posiciones_pivotes() for valor in sympy.solve(i|Lk|j, k)])
 #+END_SRC
 
 #+RESULTS:
 =[2]=
 
-No vale tomar la diagonal (~Lk.diag()~) en su lugar: los pivotes solo están todos en la diagonal
-cuando la matriz es cuadrada y de rango completo para casi todos los valores del parámetro. En
-otro caso algún pivote queda fuera de la diagonal y no se miraría.
+No vale tomar la diagonal (~Lk.diag()~) en su lugar: solo es seguro que todos los pivotes estén en
+la diagonal cuando la matriz es cuadrada y de rango completo para casi todos los valores del
+parámetro. En otro caso puede quedar alguno fuera de la diagonal, y no se miraría.
 
 *Quiero deshacer unas transformaciones elementales.* Con el exponente $-1$ se obtiene la secuencia
 inversa: las inversas de cada transformación, en orden contrario
@@ -2665,8 +2665,9 @@ dmath(SubEspacio(~B).base)
 $$\left[ \begin{array}{c}\begin{pmatrix}-1\\ 0\\ 1\end{pmatrix};\end{array} \right]$$
 
 *Quiero las posiciones de los pivotes, o los números de las filas con pivote.* El método
-~posiciones_pivotes()~ de una forma pre-escalonada (o escalonada) da la lista de las posiciones de
-sus pivotes, cada una como un par (fila, columna), en el orden de las columnas. Con la forma
+~posiciones_pivotes()~ de una forma pre-escalonada (o escalonada) da, para cada columna no nula y en
+el orden de las columnas, un par (columna, fila): el número de la columna y la fila en la que está
+su pivote (lo que el libro llama su {{{libro(targ:posicionPivote,posición de pivote)}}}). Con la forma
 escalonada reducida ~Rb~ de la entrada anterior:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
@@ -2680,17 +2681,17 @@ dprint(Rb.posiciones_pivotes())
 #+RESULTS:
 =[(1, 1), (2, 2)]=
 
-Los números de las filas con pivote son el primer elemento de cada par. Sirven para nombrarlas en
+Los números de las filas con pivote son el segundo elemento de cada par. Sirven para nombrarlas en
 un texto («las filas 1 y 2 de $\Mat{B}$ forman una base de su espacio fila») y para elegir esas filas
 de ~B~ con el selector:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
-filas_con_pivote = sorted(i for i, j in Rb.posiciones_pivotes())
+filas_con_pivote = sorted(i for j, i in Rb.posiciones_pivotes())
 filas_con_pivote
 #+END_SRC
 
 #+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
-filas_con_pivote = sorted(i for i, j in Rb.posiciones_pivotes())
+filas_con_pivote = sorted(i for j, i in Rb.posiciones_pivotes())
 dprint(filas_con_pivote)
 #+END_SRC
 
@@ -2708,7 +2709,10 @@ dmath(filas_con_pivote|B)
 #+RESULTS:
 $$\left[ \begin{array}{cccc}1&2&0&1\\0&1&1&0\\ \end{array} \right]$$
 
-Con una posición ~(i, j)~, el pivote es ~i|Rb|j~. (Las columnas con pivote son las columnas no
+Con un par ~(j, i)~, el pivote es ~i|Rb|j~. Para una sola columna, el método ~primer_no_nulo()~
+da (en una lista) la fila de su pivote: ~(Rb|2).primer_no_nulo()~ es ~[2]~. Y la función
+~primer_no_nulo(Rb)~ da la posición del primer pivote de la matriz, también como columna y fila:
+~[1, 1]~. (Las columnas con pivote son las columnas no
 nulas: ~Rb.indices_no_nulos()~, lección 4. Las filas no nulas no sirven para saber cuáles tienen
 pivote: una fila sin pivote puede no ser nula, como la tercera de ~Rb~.)
 
@@ -3869,7 +3873,8 @@ dprint(Vector(Ds.espectro).diag() == Ds)
 *Ya he calculado los autovectores de cada autovalor: quiero montar* $\Mat{S}$ *con ellos.* Cuando
 se resuelve el ejercicio paso a paso, calculando cada autoespacio con ~Homogenea~ (lección 16), lo
 natural es que las columnas de $\Mat{S}$ sean los autovectores que se han mostrado.
-~DiagonalizaS~ hace su propio cálculo y da otros (múltiplos de aquellos, y en otro orden); queda
+~DiagonalizaS~ hace su propio cálculo y da otros autovectores (en este ejemplo, múltiplos de
+aquellos), y en otro orden; queda
 para cuando se quiere toda la diagonalización con una sola orden. El atributo ~sgen~ de cada
 ~Homogenea~ es el sistema de los autovectores encontrados; se juntan con ~concatena~ y con ~Matrix~
 se forma la matriz que los tiene por columnas:
@@ -4826,7 +4831,7 @@ Las columnas $\py{', '.join(str(j) for j in pivotes)}$ de $\Mat{A}$ forman una b
 Los números de las filas con pivote se obtienen con ~posiciones_pivotes()~ (lección 10):
 
 #+BEGIN_SRC python :eval no :exports code
-filas = sorted(i for i, j in K.posiciones_pivotes())
+filas = sorted(i for j, i in K.posiciones_pivotes())
 #+END_SRC
 
 *Quiero asegurarme de que el ejercicio dice lo que creo.* En el propio ~pycode~, con un ~assert~

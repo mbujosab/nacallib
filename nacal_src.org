@@ -65,7 +65,7 @@
 Módulo nacal: Notación Asociativa para un curso de Álgebra Lineal (NAcAL).
 """
 
-__version__ = "0.5.57"
+__version__ = "0.5.58"
 __author__  = "Marcos Bujosa"
 __name__    = "nacal"
 
@@ -929,14 +929,20 @@ def indices_no_nulos(self, sust=[]):
     return [j for j in range(1, len(self)+1) if j not in nulos]
 
 def posiciones_pivotes(self, sust=[]):
-    """Lista de las posiciones (fila, columna) de los pivotes de una Matrix
+    """Lista de las posiciones (columna, fila) de los pivotes de una Matrix
 
-    El pivote de una columna no nula es su primera componente no nula.
-    Hay una posición por cada columna no nula, en el orden de las
-    columnas. En una forma pre-escalonada son las posiciones de pivote
-    de la matriz: no hay dos en la misma fila.
+    El pivote de una columna no nula es su primera componente no nula,
+    y su posición de pivote es el índice de la fila en la que está. Hay
+    un par por cada columna no nula, en el orden de las columnas: el
+    número de la columna y su posición de pivote. Es el orden en que se
+    selecciona en un Sistema (primero el elemento, después su
+    componente) y el que da la función primer_no_nulo.
 
-    Con una posición (i, j) el pivote es i|K|j.
+    Con un par (j, i), el pivote es i|K|j.
+
+    Si los elementos del Sistema no son vectores (un Sistema de
+    matrices), cada posición tiene, tras el índice del elemento, todos
+    los índices que da primer_no_nulo(elemento).
 
     Parámetros:
         sust (list): reglas de sustitución de variables simbólicas
@@ -944,16 +950,18 @@ def posiciones_pivotes(self, sust=[]):
     Ejemplos:
     >>> K = Matrix([[0,0,1],[2,0,0],[2,0,3]])
     >>> K.posiciones_pivotes()
-    [(2, 1), (1, 3)]
-    >>> sorted(i for i, j in K.posiciones_pivotes())  # filas con pivote
+    [(1, 2), (3, 1)]
+    >>> sorted(i for j, i in K.posiciones_pivotes())  # filas con pivote
     [1, 2]
-    >>> [i|K|j for i, j in K.posiciones_pivotes()]    # los pivotes
+    >>> [i|K|j for j, i in K.posiciones_pivotes()]    # los pivotes
     [2, 1]
+    >>> primer_no_nulo(K)                             # la posición del primero
+    [1, 2]
     """
     sistema = self.subs(sust)
     if not all(isinstance(columna, Sistema) for columna in sistema):
         raise ValueError(texto_de_salida('posiciones_pivotes_sin_columnas'))
-    return [(columna.primer_no_nulo()[0], j)
+    return [tuple([j] + primer_no_nulo(columna))
             for j, columna in enumerate(sistema, 1) if columna.no_es_nulo()]
 
 #+END_SRC
@@ -1020,6 +1028,15 @@ def es_de_composicion_y_longitud_uniforme(self):
 #+END_SRC
 
 ***** Búsqueda del primer, o del último, elemento no nulo del ~Sistema~
+
+Los métodos ~primer_no_nulo~ y ~ultimo_no_nulo~ dan, en una lista, la posición del primer (o del
+último) elemento no nulo del sistema; la lista es vacía si todos son nulos. Miran un solo nivel: en
+un ~Vector~, o en una columna de una ~Matrix~, la posición es el índice de la componente (en una
+columna de una forma pre-escalonada, la fila de su pivote); en una ~Matrix~ es el índice de la
+primera columna no nula. Las funciones del mismo nombre (~primer_no_nulo(M)~, definidas más abajo)
+siguen bajando por los niveles y dan la posición completa: en una ~Matrix~, ~[columna, fila]~. Es
+el mismo orden, (columna, fila), en que ~posiciones_pivotes~ da las posiciones de todos los
+pivotes.
 
 #+BEGIN_SRC python
 
@@ -1152,7 +1169,7 @@ def espacio_nulo(self, sust=[], Rn=[]):
     (True, Vector([0, 0]))
     """
     if self: Rn = self.n
-    K = self.elim(0, False, sust)
+    K = sin_pasos(self).elim(0, False, sust)
     E = I(self.n) & T(K.pasos[1])
     lista = [E|j for j in K.indices_nulos()]
     return SubEspacio(Sistema(lista)) if lista else SubEspacio(Sistema([]), Rn=Rn)
@@ -1167,34 +1184,24 @@ def espacio_nulo(self, sust=[], Rn=[]):
 #+BEGIN_SRC python
 
 def sel(self, v, rep=False, sust=[]):
-    """Devuelve el conjunto solución con las soluciones x de sistema*x=v
+    """Devuelve el conjunto de las soluciones x de sistema*x=v
 
-    Si no hay solución devuelve el conjunto vacío, set(), como el
-    atributo eafin de la clase SEL.
+    Es SEL(sistema, v, rep, sust).eafin: un EAfin, o el conjunto vacío,
+    set(), si no hay solución.
 
+    Parámetros:
+        v (Vector): lado derecho
+        rep (bool): si es cierto se muestra en Jupyter el desarrollo
+        sust (list): reglas de sustitución de variables simbólicas
+
+    Ejemplos:
+    >>> A = Matrix([[1,2],[2,4]])
+    >>> A.sel(Vector([1,2]))
+    EAfin(Sistema([Vector([-2, 1])]), Vector([1, 0]), 1)
+    >>> A.sel(Vector([1,3]))
+    set()
     """
-    A = self.copy().amplia(-v,1)
-    operaciones = A.elim(0,False,sust).pasos[1]
-    testigo     = 0| (I(A.n) & T(operaciones)) |0
-    Normaliza   = T([]) if testigo==1 else T([( fracc(1,testigo), A.n )])
-    pasos       = operaciones+[Normaliza] if Normaliza else operaciones
-    K           = A & T(pasos)
-    
-    if rep:
-        try:
-            MA = Matrix(self.copy().amplia(-v)).subs(sust).csis({self.n}).apila(I(self.n+1),1)
-            MA.corteElementos.update({self.n+A.m})
-        except Exception:
-            MA = BlockM([self.copy().amplia(-v)]).subs(sust).csis({self.n}).apila(I(self.n+1),1)
-            MA.corteElementos.update({self.n+A.m})
-            
-        dispElim(MA, [[],pasos], [], sust)
-    
-    if (K|0).no_es_nulo():
-        return set()
-    else:
-        solP = factor(I(self.n).amplia(V0(self.n)) & T(pasos))|0
-        return EAfin(self.espacio_nulo().sgen, solP, 1)
+    return SEL(self, v, rep, sust).eafin
 
 #+END_SRC
 
@@ -1562,7 +1569,7 @@ def __add__(self, other):
     <<Texto de ayuda para el operador suma en la clase Sistema>>
     if not type(self)==type(other) or not len(self)==len(other):
         raise ValueError (texto_de_salida('solo_se_suman') + ('. ' + texto_de_salida('numero_y_sistema') if es_numero(other) else ''))
-    suma = self.fullcopy()
+    suma = sin_pasos(self).fullcopy()
     suma.lista = [ (self|i) + (other|i) for i in range(1,len(self)+1) ]
     suma.corteSistema.update(other.corteSistema)
     return factor(suma)
@@ -1571,7 +1578,7 @@ def __sub__(self, other):
     <<Texto de ayuda para el operador diferencia en la clase Sistema>>
     if not type(self)==type(other) or not len(self)==len(other):
         raise ValueError (texto_de_salida('solo_se_restan') + ('. ' + texto_de_salida('numero_y_sistema') if es_numero(other) else ''))
-    diferencia = self.fullcopy()
+    diferencia = sin_pasos(self).fullcopy()
     diferencia.lista = [ (self|i) - (other|i) for i in range(1,len(self)+1) ]
     diferencia.corteSistema.update(other.corteSistema)
     return factor(diferencia)
@@ -1652,7 +1659,7 @@ def __rmul__(self, x):
     <<Texto de ayuda para el operador producto por la izquierda de un Sistema>>
     if es_numero(x):
         x = racional(x)
-        multiplo = self.fullcopy()
+        multiplo = sin_pasos(self).fullcopy()
         multiplo.lista = [ x*(self|i) for i in range(1,len(self)+1) ]
         return factor(multiplo)
 
@@ -1840,7 +1847,7 @@ def __mul__(self,x):
     if es_numero(x):
         if not no_conmuta(x):
             return x*self
-        multiplo = self.fullcopy()          # si x no conmuta, multiplica por la derecha
+        multiplo = sin_pasos(self).fullcopy()          # si x no conmuta, multiplica por la derecha
         multiplo.lista = [ (self|i)*x for i in range(1,len(self)+1) ]
         return factor(multiplo)
 
@@ -2021,8 +2028,9 @@ El método ~elim~ pertenece a la clase ~Sistema~, y no a la subclase ~Matrix~, p
 transformaciones elementales actúan sobre cualquier sistema de vectores
 ({{{libro(target:TransfElementalesSistemas,Sección 9.3)}}}). Basta generalizar la idea de pivote: el pivote de un
 elemento del sistema es su primera componente no nula, y si dicha componente es a su vez un
-~Sistema~, se busca dentro de él su primera componente no nula, y así sucesivamente (por eso los
-métodos ~primer_no_nulo~ y ~ultimo_no_nulo~ devuelven una lista de índices). De este modo el mismo
+~Sistema~, se busca dentro de él su primera componente no nula, y así sucesivamente (por eso las
+funciones ~primer_no_nulo~ y ~ultimo_no_nulo~ devuelven una lista con un índice por cada nivel; los
+métodos del mismo nombre miran un solo nivel y devuelven una lista con un índice). De este modo el mismo
 código pre-escalona las columnas de una ~Matrix~, un ~Sistema~ de matrices (véase el ejemplo de la
 clase ~SEL~) o los sistemas «acoplados» de vectores de la
 {{{libro(target:SistemasAcoplados,Sección 9.5.1)}}}.
@@ -2625,8 +2633,9 @@ sobre la copia ~Matrix(A)~).
 
 Las {{{libro(targ:posicionPivote,posiciones de pivote)}}} se leen en la forma pre-escalonada: hay
 pivote en las columnas no nulas, y el pivote de cada una es su primera componente no nula. El
-método ~posiciones_pivotes~ (desde la versión 0.5.56) da la lista de esas posiciones, cada una
-como un par (fila, columna), en el orden de las columnas. En esta forma pre-escalonada la tercera
+método ~posiciones_pivotes~ (desde la versión 0.5.56) da, para cada columna no nula y en el orden
+de las columnas, un par (columna, fila): el número de la columna y su posición de pivote (hasta la
+versión 0.5.57 el par era (fila, columna)). En esta forma pre-escalonada la tercera
 columna es nula; las posiciones de los pivotes de las otras dos son:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
@@ -2639,7 +2648,7 @@ dprint(K7.posiciones_pivotes())
 #+END_SRC
 
 #+RESULTS:
-=[(2, 1), (1, 2)]=
+=[(1, 2), (2, 1)]=
 
 ***** Reducción con y sin fracciones
 
@@ -2790,8 +2799,32 @@ comodidad añadimos dos atributos más: =TrF= es la
 transformación (de la clase =T=) aplicada a las filas y =TrC= es la
 aplicada a las columnas.
 
+Ese encadenado vale para mostrar un desarrollo seguido, como el de ~A.K().L()~. Pero una orden que
+calcula con los pasos de su propia eliminación no puede contar como propios los heredados: la
+inversa de ~K = A.K()~ es la de ~K~, no la de ~A~. Por eso la inversa (~inversa~, ~InvMat~,
+~InvMatF~, ~InvMatFC~), el espacio nulo (~espacio_nulo~, ~sel~) y ~SubEspacio~ con una ~Matrix~
+parten de una copia sin desarrollo previo, que da la función auxiliar ~sin_pasos~ (desde la
+versión 0.5.58; hasta entonces ~(B**-1)**-1~ no devolvía ~B~).
+Por el mismo motivo, la suma, la resta y el producto por un número devuelven un sistema sin
+desarrollo previo: ~K - I(2)~ no se ha obtenido eliminando, y su desarrollo no es el de ~K~.
+
 #+name: Método que define los atributos .tex y .pasos y representa los pasos si se pide
 #+BEGIN_SRC python
+
+def sin_pasos(sistema):
+    """Uso interno: el mismo sistema, o una copia sin el desarrollo previo si lo trae
+
+    Una matriz obtenida por eliminación guarda en pasos y tex cómo se
+    obtuvo, y una nueva eliminación los encadena con los suyos. Las
+    órdenes que calculan con los pasos de su propia eliminación (la
+    inversa, el espacio nulo) parten de esta copia, para no contar como
+    propios los pasos heredados."""
+    if not any(hasattr(sistema, atributo) for atributo in ('pasos', 'tex', 'TrF', 'TrC')):
+        return sistema
+    copia = sistema.fullcopy()
+    for atributo in ('pasos', 'tex', 'TrF', 'TrC'):
+        copia.__dict__.pop(atributo, None)
+    return copia
 
 def texYpasos(data, pasos, rep=0, sust=[], repsust=0, flechas='separadas'):
     pasosPrevios = data.pasos if hasattr(data, 'pasos') and data.pasos else [[],[]]
@@ -6210,7 +6243,7 @@ def inversa(self, rep=0, sust=[], repsust=0):
     if not self.es_cuadrada():
         raise ValueError(error_no_cuadrada(self))
     
-    pasos = self.elim(2).elim(20).elim(10).pasos
+    pasos = sin_pasos(self).elim(2).elim(20).elim(10).pasos
     TrF = pasos[0]
     TrC = pasos[1]
     tex   = rprElim(self.apila(I(self.n),1),pasos)
@@ -7628,7 +7661,7 @@ class InvMat(Sistema):
            muestran en Jupyter los pasos dados
 
         """
-        S = sistema.subs(sust)
+        S = sin_pasos(sistema).subs(sust)
         if not S.es_cuadrada():
             raise ValueError(error_no_cuadrada(S))
 
@@ -7680,7 +7713,7 @@ class InvMatF(Sistema):
 
         """
 
-        S = sistema.subs(sust)
+        S = sin_pasos(sistema).subs(sust)
         if not S.es_cuadrada():
             raise ValueError(error_no_cuadrada(S))
     
@@ -7740,7 +7773,7 @@ class InvMatFC(Sistema):
 
         """
 
-        S = sistema.subs(sust)
+        S = sin_pasos(sistema).subs(sust)
         if not S.es_cuadrada():
             raise ValueError(error_no_cuadrada(S))
 
@@ -9998,7 +10031,7 @@ una base del espacio nulo.
 
 def sistema_generador_del_espacio_nulo_de(A, sust=[], Rn=[]):
     """Encuentra un sistema generador del Espacio Nulo de A"""
-    K = A.K(0, sust);
+    K = sin_pasos(A).K(0, sust)
     E = I(A.n) & T(K.pasos[1])
     lista = [ (E|j).reshape(Rn) for j in K.indices_nulos(sust) ]
     return Sistema(lista) if lista else Sistema([self.vector_nulo()])
@@ -10252,7 +10285,7 @@ def EcDespejadas(self, d=0, libres=None, incognitas=None, con_libres=False):
     Los argumentos son los de EcDespejadas de EAfin; aquí hay que
     indicar las variables libres.
     """
-    return EAfin(self.sgen, self.vector_nulo()).EcDespejadas(d, libres, incognitas, con_libres)
+    return EAfin(self.sgen, self.vector_nulo()).repre(getattr(self, '_vector', None)).EcDespejadas(d, libres, incognitas, con_libres)
 
 def latex(self, vector=None):
     """ Construye el comando LaTeX para un SubEspacio de Rn
@@ -10693,13 +10726,29 @@ def __and__(self, other):
 
 #+END_SRC
 
-Con =~A= obtendremos el mayor ~SubEspacio~ perpendicular a ~A~.
+Con =~E= se obtiene el conjunto ortogonal a ~E~: el de los vectores perpendiculares a todos los
+de ~E~ ({{{libro(target:ComplementoOrtogonal,lección 11 del libro)}}}). Los vectores de ~E~ son las sumas del vector ~E.v~
+con los del subespacio ~E.S~, así que un vector es perpendicular a todos ellos cuando lo es a
+~E.v~ y a los generadores de ~E.S~: es el complemento ortogonal del subespacio que generan juntos.
+(Hasta la versión 0.5.57 devolvía el complemento ortogonal de ~E.S~, que solo coincide con el
+conjunto ortogonal si ~E~ pasa por el origen; ese sigue siendo =~E.S=, y da las direcciones
+normales a una recta o a un plano.)
 
 #+BEGIN_SRC python
 
 def __invert__(self):
-    """Devuelve el mayor SubEspacio perpendicular a self"""
-    return SubEspacio( Sistema([v.reshape(self.Rn) for v in ~(self.S.cart)]))
+    """Devuelve el conjunto ortogonal: el SubEspacio de los vectores perpendiculares a todos los de este EAfin
+
+    Es el complemento ortogonal del subespacio generado por el vector v
+    y los generadores de S. El complemento ortogonal del subespacio
+    paralelo (las direcciones normales) es ~E.S.
+
+    Ejemplos:
+    >>> E = EAfin(Sistema([Vector([1,0,1])]), Vector([1,1,1]))
+    >>> (~E).base, (~E.S).dim
+    (Sistema([Vector([-1, 0, 1]);]), 2)
+    """
+    return ~SubEspacio(self.S.sgen.concatena(Sistema([self.v])))
 
 #+END_SRC
 
@@ -10801,6 +10850,8 @@ def en_funcion_de(self, lista, rep=0):
     E = EAfin( Sistema([ tuple(range(1, n+1))|W|c for c in range(1, k+1) ]) if k else self.S,
                tuple(range(1, n+1))|W|(k+1), 1 )
     E.tex, E.pasos, E.libres = tex, pasos, tuple(lista)
+    if hasattr(self, '_vector'):
+        E._vector = self._vector      # la letra indicada con repre
     return E
 
 #+END_SRC
@@ -11068,7 +11119,10 @@ def EcDespejadas(self, d=0, libres=None, incognitas=None, con_libres=False):
     else:
         raise ValueError(texto_de_salida('faltan_variables_libres'))
     n, lista = E.Rn, list(E.libres)
-    nombres  = nombres_de_incognitas(incognitas if incognitas is not None else 'v', n)
+    vector   = getattr(self, '_vector', None)                # la letra indicada con repre
+    letra    = vector if isinstance(vector, str) and '\\' not in vector else \
+               (latex(vector) if vector is not None and not isinstance(vector, str) else None)
+    nombres  = nombres_de_incognitas(incognitas if incognitas is not None else (letra or 'v'), n)
     # columnas de la base en el orden de los índices de sus variables libres
     orden    = sorted(range(len(lista)), key=lambda j: lista[j])
     libres_  = [lista[j] for j in orden]
@@ -14418,7 +14472,7 @@ los módulos =io= y =warnings= ni los siguientes nombres de uso interno: =Number
 =CreaLista=, =es_ristra=, =es_ristra_de_numeros=, =es_funcion_racional=, =elementoPivote=,
 =elementoAntiPivote=, =fin_del_argumento=, =trozos_del_desarrollo=, =flecha_resumen=, =componentes_del_tex=, =posiciones_resaltadas=, =bloques_sin_ceros=, =ceros_por_sistema=, =resalta_por_sistema=, =retoca_tex=, =TexDesarrollo=, =texYpasos=,
 =no_conmuta=, =SimboloMatriz=, =SimboloMatrizInvertible=, =SimboloVector=, =bloques_invertibles=, =tiene_inversa=, =TEX_DE_BLOQUES=, =es_bloque_vector=, =escritura_de_los_bloques=,
-=TEXTOS_DE_SALIDA=, =idioma_en_uso=, =texto_de_salida=, =error_de_producto=, =error_de_indice=, =comprueba_indices_de_la_transformacion=, =transformaciones_hasta=, =error_de_dato_del_selector=, =error_no_cuadrada=, =error_singular=, =cuantos=, =fracciones_en_uso=, =salto_de_fila=, =en_un_notebook=, =muestra_tex=, =letra_en_negrita=, =nombres_indicados=, =nombres_de_incognitas=, =ecuaciones_alineadas=, =celdas_de_sumandos= y =CodigoLatex=.
+=sin_pasos=, =TEXTOS_DE_SALIDA=, =idioma_en_uso=, =texto_de_salida=, =error_de_producto=, =error_de_indice=, =comprueba_indices_de_la_transformacion=, =transformaciones_hasta=, =error_de_dato_del_selector=, =error_no_cuadrada=, =error_singular=, =cuantos=, =fracciones_en_uso=, =salto_de_fila=, =en_un_notebook=, =muestra_tex=, =letra_en_negrita=, =nombres_indicados=, =nombres_de_incognitas=, =ecuaciones_alineadas=, =celdas_de_sumandos= y =CodigoLatex=.
 
 Una prueba (=tests/test_exportaciones.py=) comprueba que todo nombre nuevo del módulo está en una
 de las dos listas, de modo que al añadir una función hay que decidir si se exporta; otra comprueba
@@ -15324,7 +15378,12 @@ def CreaSistema(t):
 
 #+END_SRC
 
-*** Métodos ~primer_no_nulo~ y ~ultimo_no_nulo~ de un Sistema
+*** Funciones ~primer_no_nulo~ y ~ultimo_no_nulo~ de un Sistema
+
+Dan la posición del primer (o del último) elemento no nulo de un sistema bajando por todos sus
+niveles: una lista con un índice por nivel, en el orden en que se seleccionan (en una ~Matrix~,
+~[columna, fila]~). Las usa la eliminación para localizar los pivotes. Los métodos del mismo
+nombre miran un solo nivel.
 
 #+name: Métodos primer_no_nulo y ultimo_no_nulo de un Sistema
 #+BEGIN_SRC python
