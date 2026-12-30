@@ -4411,6 +4411,11 @@ class SubEspacio:
         Rn (int): número de componentes de los vectores; solo hace falta
             si data es un Sistema vacío
 
+    El Sistema puede ser también de matrices del mismo orden (subespacio
+    de matrices) o de polinomios; los polinomios pueden ser de distinto
+    grado: se trabaja en el espacio de los de grado menor o igual que el
+    mayor de ellos.
+
     Atributos:
         dim (int): dimensión
         Rn (int): número de componentes de sus vectores
@@ -4453,6 +4458,12 @@ class SubEspacio:
     >>> # Suma, intersección y complemento ortogonal
     >>> (S + SubEspacio(M)).dim, (S & SubEspacio(M)).dim, (~S).base
     (3, 1, Sistema([Vector([-1, 1, 1]);]))
+
+    >>> # Polinomios de distinto grado
+    >>> t = sympy.symbols('t')
+    >>> P = SubEspacio( Sistema([Polinomio(1+t), Polinomio(t+t**2)]) )
+    >>> Polinomio(1-t**2) in P, Polinomio(t) in P, Polinomio(t**3) in P
+    (True, False, False)
     """
     def __init__(self, data, sust=[], Rn=[]):
         """Inicializa un SubEspacio de Rn"""
@@ -4483,6 +4494,12 @@ class SubEspacio:
             self.cart = SubEspacio(self.sgen, sust, self.Rn).cart
     
         else:
+            if all(isinstance(p, Polinomio) for p in data) and len(set(p.n for p in data)) > 1:
+                # polinomios de distinto grado: se completan con ceros hasta la longitud del más largo
+                data = Sistema(SubEspacio.polinomios_completados(data))
+            if isinstance(data|1, Polinomio):
+                self._variable = (data|1).variable     # para el polinomio nulo
+    
             if isinstance(data|1, BlockM):
                 self.Rn = ((data|1).m, (data|1).n)
             elif isinstance(data|1, Sistema):
@@ -4505,11 +4522,14 @@ class SubEspacio:
     
     def vector_nulo(self):
         """Uso interno: el vector nulo (o la matriz nula) del espacio al que pertenece el subespacio"""
+        if getattr(self, '_variable', None) is not None:
+            return Polinomio([0]*self.Rn, variable=self._variable)
         return M0(self.Rn[0],self.Rn[1]) if isinstance(self.Rn, tuple) else V0(self.Rn)
     
     
     def contenido_en(self, other):
         """Indica si este SubEspacio está contenido en other"""
+        self, other = self.en_el_mismo_espacio(other)
         self.verificacion(other)
         if isinstance(other, SubEspacio):
             return all ([ (other.cart*v.vec()).es_nulo() for v in self.sgen ])
@@ -4524,11 +4544,13 @@ class SubEspacio:
     
     def __eq__(self, other):
         """Indica si un subespacio de Rn es igual a otro"""
+        self, other = self.en_el_mismo_espacio(other)
         self.verificacion(other)
         return self.contenido_en(other) and other.contenido_en(self)
     
     def __ne__(self, other):
         """Indica si un subespacio de Rn es distinto de otro"""
+        self, other = self.en_el_mismo_espacio(other)
         self.verificacion(other)
         return not (self == other)
     
@@ -4540,14 +4562,35 @@ class SubEspacio:
              ValueError('Ambos argumentos deben ser subconjuntos de un mismo espacio')
     
     
+    @staticmethod
+    def polinomios_completados(polinomios, n=0):
+        """Uso interno: lista de esos polinomios con los coeficientes completados con
+        ceros hasta tener todos n coeficientes (o los del más largo, si son más)"""
+        polinomios = list(polinomios)
+        n          = max([p.n for p in polinomios] + [n])
+        variable   = next((p.variable for p in polinomios if not p.variable_implicita), None)
+        return [Polinomio(p.lista + [0]*(n - p.n), variable=variable or p.variable) for p in polinomios]
+    
+    def en_el_mismo_espacio(self, other):
+        """Uso interno: los dos subespacios; si son de polinomios y de distinta
+        longitud, con los polinomios completados con ceros hasta la mayor"""
+        if (isinstance(other, SubEspacio) and self.Rn != other.Rn
+            and isinstance(self.sgen|1, Polinomio) and isinstance(other.sgen|1, Polinomio)):
+            n = max(self.Rn, other.Rn)
+            return tuple(SubEspacio(Sistema(SubEspacio.polinomios_completados(S.sgen, n))) for S in (self, other))
+        return self, other
+    
+    
     def __add__(self, other):
         """Devuelve la suma de subespacios de Rn"""
+        self, other = self.en_el_mismo_espacio(other)
         self.verificacion(other)
         return SubEspacio(self.sgen.concatena(other.sgen))
     
     
     def __and__(self, other):
         """Devuelve la intersección de subespacios"""
+        self, other = self.en_el_mismo_espacio(other)
         self.verificacion(other)
         
         if isinstance(other, SubEspacio):
@@ -4576,6 +4619,13 @@ class SubEspacio:
         """Indica si un Vector pertenece a un SubEspacio"""    
         if not isinstance(other, type(self.sgen|1)):
             raise ValueError('Objeto de tipo distinto a los del SubEspacio')
+    
+        if isinstance(other, Polinomio) and other.n != self.Rn:
+            # un polinomio de otro grado: se completa con ceros, o se le quitan los
+            # coeficientes de más si son nulos (si no lo son, no pertenece)
+            if Vector(other.lista[self.Rn:] + [0]).no_es_nulo():
+                return False
+            other = SubEspacio.polinomios_completados([Polinomio(other.lista[:self.Rn], variable=other.variable)], self.Rn)[0]
     
         if not estructura(other)==estructura(self.sgen|1):
             raise ValueError('Objeto tiene estructura o longitud distinta a la de los vectores del SubEspacio')

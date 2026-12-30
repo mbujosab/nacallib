@@ -1884,3 +1884,34 @@ def test_posiciones_pivotes():
     assert Mk.posiciones_pivotes() == [(1, 1), (2, 2)] and Mk.posiciones_pivotes(sust=[(k, 1)]) == [(1, 1)]
     with pytest.raises(ValueError):
         Vector([1, 2]).posiciones_pivotes()
+
+
+def test_SubEspacio_de_polinomios_de_distinto_grado():
+    t = sympy.symbols('t')
+    P = SubEspacio(Sistema([Polinomio(1 + t), Polinomio(t + t**2), Polinomio(1 + 2*t + t**2)]))
+    assert P.dim == 2 and P.Rn == 3 and P.cart == Matrix([[1, -1, 1]])
+    assert Polinomio(1 - t**2) in P and Polinomio(1 + t) in P
+    assert Polinomio(t) not in P and Polinomio(1 + t**3) not in P and Polinomio(2, variable=t) not in P
+    assert Polinomio([1, 0, -1, 0, 0], variable=t) in P            # coeficientes nulos de más
+    # igual que con todos los polinomios escritos con la misma longitud
+    assert P == SubEspacio(Sistema([Polinomio([1, 1, 0], variable=t), Polinomio(t + t**2)]))
+    # operaciones entre subespacios de distinto grado máximo
+    P1 = SubEspacio(Sistema([Polinomio(1 + t)]))
+    P3 = SubEspacio(Sistema([Polinomio(1 + t), Polinomio(t**3)]))
+    assert P1.contenido_en(P) and not P.contenido_en(P1) and P != P3 and P + P1 == P
+    assert (P + P3).dim == 3 and (P & P3) == P1 and (P1 & P) == P1
+    # se puede representar, y el subespacio nulo es de polinomios
+    assert 'mathbb{R}^3' in latex(P)
+    Z = SubEspacio(Sistema([Polinomio(0*t)]))
+    assert Z.dim == 0 and Polinomio(0, variable=t) in Z and Polinomio(t) not in Z and (P & Z).dim == 0
+
+
+def test_SubEspacio_de_matrices_por_ecuaciones():
+    def E(i, j):
+        return Matrix([[1 if (r, c) == (i, j) else 0 for c in range(1, 4)] for r in range(1, 4)])
+    U = ~SubEspacio(Sistema([E(2, 1), E(3, 1), E(3, 2)]))           # triangulares superiores
+    S = ~SubEspacio(Sistema([E(1, 2) - E(2, 1), E(1, 3) - E(3, 1), E(2, 3) - E(3, 2)]))   # simétricas
+    assert (U.dim, S.dim, (U & S).dim, (U + S).dim) == (6, 6, 3, 9)
+    assert U == SubEspacio(Sistema([E(i, j) for i in range(1, 4) for j in range(i, 4)]))
+    A = Matrix([[1, 2, 3], [0, 4, 5], [0, 0, 6]])
+    assert A in U and A not in S and (A + ~A) in S and all(B.es_diagonal() for B in (U & S).base)

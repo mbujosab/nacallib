@@ -2773,6 +2773,143 @@ dprint((S1 + S2).dim)
 #+RESULTS:
 =3=
 
+*Quiero un subespacio de matrices (las simétricas, las triangulares…).* Las matrices de un mismo
+orden forman un espacio vectorial, y ~SubEspacio~ admite también un ~Sistema~ de matrices: todo
+lo de las lecciones 6, 9 y 10 (~in~, ~==~, ~dim~, ~base~, ~+~, ~&~) funciona igual. Un subespacio
+se puede dar con las matrices que lo generan, ~SubEspacio(Sistema([...]))~, o con las ecuaciones
+que cumplen sus matrices. Lo segundo suele ser más corto. Cada ecuación se escribe como una
+matriz con sus coeficientes, colocados en la posición del elemento al que multiplican. Las matrices triangulares
+superiores de orden 3 son las que cumplen $a_{21}=0$, $a_{31}=0$ y $a_{32}=0$:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Cu = Sistema([Matrix([[0,0,0], [1,0,0], [0,0,0]]),
+              Matrix([[0,0,0], [0,0,0], [1,0,0]]),
+              Matrix([[0,0,0], [0,0,0], [0,1,0]])])
+Cu
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+Cu = Sistema([Matrix([[0,0,0], [1,0,0], [0,0,0]]),
+              Matrix([[0,0,0], [0,0,0], [1,0,0]]),
+              Matrix([[0,0,0], [0,0,0], [0,1,0]])])
+dmath(Cu)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}\left[ \begin{array}{ccc}0&0&0\\1&0&0\\0&0&0\\ \end{array} \right];& \left[ \begin{array}{ccc}0&0&0\\0&0&0\\1&0&0\\ \end{array} \right];& \left[ \begin{array}{ccc}0&0&0\\0&0&0\\0&1&0\\ \end{array} \right];\end{array} \right]$$
+
+Las matrices que cumplen esas ecuaciones son las perpendiculares a las de ~Cu~ (tomando como producto punto
+de dos matrices la suma de los productos de sus elementos correspondientes): el complemento
+ortogonal, que se obtiene con =~= (lección 11), del subespacio que generan.
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Usup = ~SubEspacio(Cu)
+Usup.base
+#+END_SRC
+
+#+LATEX: {\footnotesize
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+Usup = ~SubEspacio(Cu)
+dmath(Usup.base)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cccccc}\left[ \begin{array}{ccc}1&0&0\\0&0&0\\0&0&0\\ \end{array} \right];& \left[ \begin{array}{ccc}0&1&0\\0&0&0\\0&0&0\\ \end{array} \right];& \left[ \begin{array}{ccc}0&0&0\\0&1&0\\0&0&0\\ \end{array} \right];& \left[ \begin{array}{ccc}0&0&1\\0&0&0\\0&0&0\\ \end{array} \right];& \left[ \begin{array}{ccc}0&0&0\\0&0&1\\0&0&0\\ \end{array} \right];& \left[ \begin{array}{ccc}0&0&0\\0&0&0\\0&0&1\\ \end{array} \right];\end{array} \right]$$
+
+#+LATEX: }
+
+Las simétricas son las que cumplen $a_{12}-a_{21}=0$, $a_{13}-a_{31}=0$ y $a_{23}-a_{32}=0$:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Cs = Sistema([Matrix([[0,1,0], [-1,0,0], [0,0,0]]),
+              Matrix([[0,0,1], [0,0,0], [-1,0,0]]),
+              Matrix([[0,0,0], [0,0,1], [0,-1,0]])])
+Ssim = ~SubEspacio(Cs)
+Ssim.dim
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+Cs = Sistema([Matrix([[0,1,0], [-1,0,0], [0,0,0]]),
+              Matrix([[0,0,1], [0,0,0], [-1,0,0]]),
+              Matrix([[0,0,0], [0,0,1], [0,-1,0]])])
+Ssim = ~SubEspacio(Cs)
+dprint(Ssim.dim)
+#+END_SRC
+
+#+RESULTS:
+=6=
+
+La intersección (las matrices diagonales) y la suma (todas las matrices de orden 3):
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+(Usup & Ssim).base
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath((Usup & Ssim).base)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}\left[ \begin{array}{ccc}-1&0&0\\0&0&0\\0&0&0\\ \end{array} \right];& \left[ \begin{array}{ccc}0&0&0\\0&-1&0\\0&0&0\\ \end{array} \right];& \left[ \begin{array}{ccc}0&0&0\\0&0&0\\0&0&-1\\ \end{array} \right];\end{array} \right]$$
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+(Usup + Ssim).dim
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint((Usup + Ssim).dim)
+#+END_SRC
+
+#+RESULTS:
+=9=
+
+Y la pertenencia:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Matrix([[1, 2, 3], [0, 4, 5], [0, 0, 6]]) in Ssim
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(Matrix([[1, 2, 3], [0, 4, 5], [0, 0, 6]]) in Ssim)
+#+END_SRC
+
+#+RESULTS:
+=False=
+
+*Quiero un subespacio de polinomios.* Igual, con un ~Sistema~ de polinomios (~Polinomio~). Pueden
+ser de distinto grado (desde la versión 0.5.57): se trabaja en el espacio de los polinomios de
+grado menor o igual que el mayor de ellos. Aquí el subespacio se da con los polinomios que lo generan (con polinomios, =~= no devuelve
+polinomios).
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+x = sympy.symbols('x')
+Px = SubEspacio(Sistema([Polinomio(1 + x), Polinomio(x + x**2), Polinomio(1 + 2*x + x**2)]))
+Px.base
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+x = sympy.symbols('x')
+Px = SubEspacio(Sistema([Polinomio(1 + x), Polinomio(x + x**2), Polinomio(1 + 2*x + x**2)]))
+dmath(Px.base)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cc}1 + x;& x + x^{2};\end{array} \right]$$
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Polinomio(1 - x**2) in Px
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(Polinomio(1 - x**2) in Px)
+#+END_SRC
+
+#+RESULTS:
+=True=
+
+Al mostrar el subespacio (~Px~), cada polinomio aparece como el vector de sus coeficientes,
+ordenados de menor a mayor grado.
+
 *Hay una letra en los datos y pregunto algo a un subespacio.* Un ~SubEspacio~ se calcula eliminando,
 así que con una letra todo lo que responde (~dim~, ~base~, ~cart~, ~in~, ~==~, ~+~, ~&~) vale para
 casi todos los valores de la letra (principio 10), y un ~SubEspacio~ no guarda el desarrollo en el
