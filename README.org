@@ -32,7 +32,7 @@ minutos en cargar el módulo y el Notebook de demostración).
    :CUSTOM_ID: instalación
    :END:
 
-[[https://pypi.org/project/nacal/][nacal]] funciona con Python >=3.6.  Puede instalar el paquete desde PyPI via pip:
+[[https://pypi.org/project/nacal/][nacal]] funciona con Python >=3.9 y SymPy >=1.7.1.  Puede instalar el paquete desde PyPI via pip:
 
 #+BEGIN_SRC sh
   pip3 install nacal

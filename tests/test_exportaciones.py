@@ -6,7 +6,7 @@ import nacal.nacal as modulo
 
 # nombres públicos del módulo que deliberadamente NO se exportan
 INTERNOS = {
-    'io', 'warnings', 'NumberTypes', 'RistraTypes', 'CreaLista', 'es_ristra',
+    'warnings', 'NumberTypes', 'RistraTypes', 'CreaLista', 'es_ristra',
     'es_ristra_de_numeros', 'es_funcion_racional', 'elementoPivote',
     'elementoAntiPivote', 'fin_del_argumento', 'trozos_del_desarrollo',
     'flecha_resumen', 'TEXTOS_DE_SALIDA', 'idioma_en_uso', 'texto_de_salida', 'error_de_producto', 'error_de_indice', 'comprueba_indices_de_la_transformacion', 'transformaciones_hasta', 'error_de_dato_del_selector', 'error_no_cuadrada', 'error_singular', 'cuantos',
@@ -37,7 +37,7 @@ def test_import_estrella():
     exec('from nacal import *', entorno)
     assert set(entorno) - {'__builtins__'} == set(modulo.__all__)
     assert isinstance(entorno['sympy'], types.ModuleType)
-    assert 'io' not in entorno and 'trozos_del_desarrollo' not in entorno
+    assert 'warnings' not in entorno and 'trozos_del_desarrollo' not in entorno
 
 
 def test_la_lista_de_la_documentacion_coincide_con_INTERNOS():

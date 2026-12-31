@@ -1,9 +1,9 @@
-# coding=utf8
-import sympy
+"""Módulo nacal: Notación Asociativa para un curso de Álgebra Lineal (NAcAL)"""
 import warnings
+from os.path import join
+
+import sympy
 from IPython.display import display, Math, display_png
-import io
-from os.path import join           
 
 NumberTypes = (int, float, complex, sympy.Basic)
 def es_numero(x):
@@ -213,7 +213,7 @@ def elementoPivote(s):
     elif CreaSistema(s).elementoPivote():
         return elementoPivote(CreaSistema(s).extractor(CreaSistema(s).primer_no_nulo()))
     else:
-        None
+        return None
 
 def elementoAntiPivote(s):
     """Último elemento no nulo"""
@@ -222,7 +222,7 @@ def elementoAntiPivote(s):
     elif CreaSistema(s).elementoAntiPivote():
         return elementoAntiPivote(CreaSistema(s).extractor(CreaSistema(s).ultimo_no_nulo()))
     else:
-        None
+        return None
 
 
 def particion(s,n):
@@ -679,6 +679,7 @@ class TexDesarrollo(str):
 
     @property
     def trozos(self):
+        """Uso interno: lista de los trozos del desarrollo (los del previo y el último)"""
         previo = self._previo
         return (previo.trozos if isinstance(previo, TexDesarrollo)
                 else trozos_del_desarrollo(previo)) + self._eslabones
@@ -796,6 +797,7 @@ def sin_pasos(sistema):
     return copia
 
 def texYpasos(data, pasos, rep=0, sust=[], repsust=0, flechas='separadas'):
+    """Uso interno: (código LaTeX del desarrollo, pasos acumulados) tras aplicar pasos a data"""
     pasosPrevios = data.pasos if hasattr(data, 'pasos') and data.pasos else [[],[]]
     TexPasosPrev = data.tex   if hasattr(data, 'tex')   and data.tex   else []
     if flechas not in ('separadas', 'juntas'):
@@ -1721,7 +1723,7 @@ class Sistema:
             else:
                 try:
                     return elemento == 0*elemento
-                except Exception:
+                except (TypeError, ValueError, AttributeError, IndexError):
                     return False
                 
         return all(nulo(elemento) for elemento in self.subs(sust))
@@ -1822,17 +1824,13 @@ class Sistema:
         else:
             return False
     
-    def no_es_arreglo_rectangular(self):
-        """Indica si el Sistema no tiene estructura de arreglo rectangular"""
-        return not self.es_arreglo_rectangular()
-    
     
     def es_de_composicion_uniforme(self):
-       """Indica si es cierto que todos los elementos son del mismo tipo"""
-       if all([es_numero(c) for c in self]):
-          return True
-       else:
-          return all(type(elemento)==type(self|1) for elemento in self)
+        """Indica si es cierto que todos los elementos son del mismo tipo"""
+        if all([es_numero(c) for c in self]):
+            return True
+        else:
+            return all(type(elemento) is type(self|1) for elemento in self)
     
     
     def es_de_composicion_y_longitud_uniforme(self):
@@ -1903,7 +1901,6 @@ class Sistema:
             return ~BlockM(list(zip(*(iter(self.lista),)*orden[0])))
         else:
             raise ValueError('Orden incompatible con el número de elementos')
-            return None
     
     
     def estructura(self):
@@ -2076,8 +2073,8 @@ class Sistema:
         >>> Matrix([[1,5],[5,1]]) + Matrix([[1,0],[0,1]])
         Matrix([Vector([2, 5]), Vector([5, 2])])
         """
-        if not type(self)==type(other) or not len(self)==len(other):
-            raise ValueError (texto_de_salida('solo_se_suman') + ('. ' + texto_de_salida('numero_y_sistema') if es_numero(other) else ''))
+        if type(self) is not type(other) or len(self) != len(other):
+            raise ValueError(texto_de_salida('solo_se_suman') + ('. ' + texto_de_salida('numero_y_sistema') if es_numero(other) else ''))
         suma = sin_pasos(self).fullcopy()
         suma.lista = [ (self|i) + (other|i) for i in range(1,len(self)+1) ]
         suma.corteSistema.update(other.corteSistema)
@@ -2097,8 +2094,8 @@ class Sistema:
         >>> Matrix([[1,5],[5,1]]) - Matrix([[1,0],[0,1]]) 
         Matrix([Vector([0, 5]), Vector([5, 0])])
         """
-        if not type(self)==type(other) or not len(self)==len(other):
-            raise ValueError (texto_de_salida('solo_se_restan') + ('. ' + texto_de_salida('numero_y_sistema') if es_numero(other) else ''))
+        if type(self) is not type(other) or len(self) != len(other):
+            raise ValueError(texto_de_salida('solo_se_restan') + ('. ' + texto_de_salida('numero_y_sistema') if es_numero(other) else ''))
         diferencia = sin_pasos(self).fullcopy()
         diferencia.lista = [ (self|i) - (other|i) for i in range(1,len(self)+1) ]
         diferencia.corteSistema.update(other.corteSistema)
@@ -2106,11 +2103,11 @@ class Sistema:
     
     def __radd__(self, other):
         """Suma con algo que no es un Sistema a la izquierda (no está definida)"""
-        raise ValueError (texto_de_salida('solo_se_suman') + '. ' + texto_de_salida('aviso_de_precedencia'))
+        raise ValueError(texto_de_salida('solo_se_suman') + '. ' + texto_de_salida('aviso_de_precedencia'))
     
     def __rsub__(self, other):
         """Resta con algo que no es un Sistema a la izquierda (no está definida)"""
-        raise ValueError (texto_de_salida('solo_se_restan') + '. ' + texto_de_salida('aviso_de_precedencia'))
+        raise ValueError(texto_de_salida('solo_se_restan') + '. ' + texto_de_salida('aviso_de_precedencia'))
                 
     
     def __rmul__(self, x):
@@ -2549,7 +2546,6 @@ class Sistema:
     def __str__(self):
         """ Muestra un Sistema en su representación python """
         pc = ';' if len(self.lista) else ''
-        ln = [len(n) for n in particion(self.corteSistema,self.n)]
         return '[' + \
                  ';|'.join(['; '.join([str(c) for c in s]) \
                            for s in [ self|i for i in particion(self.corteSistema, self.n)] ]) + pc + ']'
@@ -2578,19 +2574,9 @@ class Sistema:
         return html(self.latex())
     
     def _repr_latex_(self):
-        """ Representación para el entorno jupyter en Emacs """
+        """ Representación LaTeX para el entorno jupyter """
         return '$'+self.latex()+'$'
     
-    def _repr_png_(self):
-        """ Representación png para el entorno jupyter en Emacs """
-        try:
-            expr = '$'+self.latex()+'$'
-            imagen = io.BytesIO()
-            sympy.preview(expr, viewer='BytesIO', outputbuffer=imagen)
-            return imagen.getvalue()
-        except Exception:
-            return '$'+self.latex()+'$'
-                                                                   
     
     def csis(self, conjuntoIndices={}):
         """Modifica el atributo corteSistema para insertar líneas entre
@@ -2650,14 +2636,6 @@ class BlockV(Sistema):
         
         if all([es_numero(e) for e in arg]):
             self.__class__ = Vector
-        #if all([isinstance(e, Vector) for e in arg]) and self.es_arreglo_rectangular():
-        #    self.__class__ = Matrix
-        #    try:
-        #        self.m = (self|1).n
-        #    except:
-        #        self.m = 0
-        #    self.corteElementos = set()
-            
     
     def repre(self, rpr='h'):
         """ Devuelve el BlockV con la representación indicada """
@@ -2673,7 +2651,6 @@ class BlockV(Sistema):
     def __str__(self):
         """ Muestra el BlockV en su representación Python """
         pc = ',' if len(self.lista) else ''
-        ln = [len(n) for n in particion(self.corteSistema,self.n)]
         return '(' + \
             ',|'.join([', '.join([str(c) for c in s]) \
                        for s in [ self|i for i in particion(self.corteSistema, self.n)]]) + \
@@ -3106,9 +3083,8 @@ class BlockM(Sistema):
             lista = (~BlockM([BlockV(i) for i in arg])).lista
             
         else: 
-            raise ValueError("""El argumento debe ser una lista de
-            BlockVs o una lista, tupla o Sistema de listas, tuplas o
-            sistemas con el mismo número de elementos!""")
+            raise ValueError('El argumento debe ser una lista de BlockVs o una lista, tupla o Sistema '
+                             'de listas, tuplas o sistemas con el mismo número de elementos')
     
         listaFinal = [BlockV( elemento, rpr = 'columna' )  for elemento in lista]
     
@@ -3116,7 +3092,7 @@ class BlockM(Sistema):
     
         try: 
             self.m  = (self|1).n
-        except Exception:
+        except (TypeError, ValueError, AttributeError, IndexError):
             self.m  = 0
                 
         self.corteElementos = set()
@@ -3135,15 +3111,6 @@ class BlockM(Sistema):
         M = BlockM([ BlockV([v|f for v in self]) for f in range(1,self.m+1)])
         M.corteElementos, M.corteSistema = self.corteSistema, self.corteElementos
         return M
-    
-    
-    def columnas_homogeneas(self):
-        """Indica si las columnas contienen objetos del mismo tipo y longitud"""
-        return self.es_de_composicion_y_longitud_uniforme()
-    
-    def filas_homogeneas(self):
-        """Indica si las filas contienen objetos del mismo tipo y longitud"""
-        return (~self).es_de_composicion_y_longitud_uniforme()
     
     
     def apila(self, lista, marcas = False):
@@ -3305,7 +3272,6 @@ class BlockM(Sistema):
     
     def __str__(self):
         """ Muestra un BlockM en su representación Python str """
-        ln  = [len(n) for n in particion(self.corteSistema,self.n)]
         car = max([len(str(e)) for c in self for e in c])
     
         def escribeFila(f,d=0):
@@ -3406,8 +3372,8 @@ class Matrix(BlockM):
             pass
     
         else: 
-            raise ValueError("""El argumento debe ser una lista de Vectores o una lista de listas o
-            tuplas con el mismo número de elementos!""")
+            raise ValueError('El argumento debe ser una lista de Vectores o una lista de listas o '
+                             'tuplas con el mismo número de elementos')
     
         for v in self.lista:
             v.rpr='columna'
@@ -3497,7 +3463,7 @@ class Matrix(BlockM):
     
         M = self if n else I(self.n)
         for i in range(1,abs(n)):
-        	M = M * self
+            M = M * self
     
         return M.inversa() if n < 0 else M
     
@@ -3830,7 +3796,7 @@ class Matrix(BlockM):
             d = (slice(i,None)|self|slice(i,None)).diag().sis()
             return next((pos for pos, x in enumerate(d) if not es_cero(x)), -i) + i
         
-        if not variante in {0,1}:
+        if variante not in {0,1}:
             raise ValueError('La variante debe ser 0 o 1')
         if flechas not in ('juntas', 'separadas', 'con_identidad'):
             raise ValueError(texto_de_salida('flechas_no_validas').format("'juntas', 'separadas' o 'con_identidad'"))
@@ -3940,8 +3906,6 @@ class Matrix(BlockM):
         
         espectro     = [sympy.S(l).subs(sust) for l in espectro]    
         S            = I(D.n)
-        Tex          = latex( D.apila(S,1) )
-        pasosPrevios = [[],[]]
         selecc       = list(range(1,D.n+1))
     
         for l in espectro:
@@ -4126,6 +4090,7 @@ RistraTypes = (tuple, list, Sistema)
 es_ristra  = lambda x: isinstance(x, RistraTypes) 
 
 def es_ristra_de_numeros(arg):
+    """Uso interno: indica si arg es una ristra y todos sus elementos son números"""
     return all( [es_numero(elemento) for elemento in arg] ) if es_ristra(arg) else None
 
 
@@ -4299,7 +4264,7 @@ class T:
         return T( list(reversed(self.abreviaturas)), rpr=self.rpr) if isinstance(self.abreviaturas, list) else self
         
     
-    def Tinversa ( self ):
+    def Tinversa(self):
         """Inversa de la transformación elemental (o de la sucesión de transformaciones)
     
         Es la sucesión de las inversas de cada transformación, en orden
@@ -4323,7 +4288,7 @@ class T:
     def __pow__(self,n):
         """Calcula potencias de una T (incluida la inversa)"""
         
-        def Tinversa ( self ):
+        def Tinversa(self):
             """Inversa de la transformación elemental (o de la sucesión de transformaciones)
         
             Es la sucesión de las inversas de cada transformación, en orden
@@ -4352,7 +4317,7 @@ class T:
         
         return TransformacionElemental if n>0 else Tinversa(TransformacionElemental)
             
-    def espejo ( self ):
+    def espejo(self):
         """Transformación espejo: la misma secuencia con los dos índices de cada transformación Tipo I intercambiados
     
         Las transformaciones Tipo II y los intercambios quedan igual, y el
@@ -4576,14 +4541,14 @@ class SubEspacio:
             return Sistema(lista) if lista else Sistema([self._vector_nulo()])
         
         if not isinstance(data, Sistema):
-            raise ValueError(' Argumento debe ser un Sistema o Matrix ')
+            raise ValueError('El argumento debe ser un Sistema o una Matrix')
         if data and all(es_numero(e) for e in data):
             # un Vector (o un Sistema de números) no dice qué subespacio se quiere
             raise ValueError(texto_de_salida('subespacio_de_numeros'))
         
         if not data:
             if not Rn:
-                raise ValueError(' Si el sistema es vacío, es necesario indicar el espacio Rn ')
+                raise ValueError('Si el sistema es vacío, es necesario indicar el espacio Rn')
             else:
                 self.Rn = Rn
                 self.__dict__ = SubEspacio(Sistema([self._vector_nulo()])).__dict__.copy()
@@ -4616,7 +4581,7 @@ class SubEspacio:
                 
             try:
                 A = Matrix(data).subs(sust)
-            except Exception:
+            except (TypeError, ValueError, AttributeError, IndexError):
                 A = BlockM([data]).subs(sust)
             datos     = data.subs(sust) if sust else data    # la base, con los valores indicados en sust
             self.base = Sistema([datos|j for j in A.elim(0).indices_no_nulos()])
@@ -4642,10 +4607,6 @@ class SubEspacio:
         self._verificacion(other)
         if isinstance(other, SubEspacio):
             return all ([ (other.cart*v.vec()).es_nulo() for v in self.sgen ])
-            #if isinstance(self.sgen|1, Vector):
-            #    return all ([ (other.cart*v).es_nulo() for v in self.sgen ])
-            #elif isinstance(self.sgen|1, Matrix):
-            #    return all ([ (other.cart*v.vec()).es_nulo() for v in self.sgen ])
             
         elif isinstance(other, EAfin):
             return self._vector_nulo() in other and self.contenido_en(other.S)   # el vector nulo tiene que estar en other
@@ -5470,7 +5431,7 @@ class Homogenea:
             if any(es_numero(e) for e in sistema):
                 raise TypeError('un sistema de números es una matriz de una fila')   # Matrix([0, 5]) no lo es
             A0 = Matrix(sistema)
-        except Exception:
+        except (TypeError, ValueError, AttributeError, IndexError):
             A0 = BlockM([sistema])
         A = A0.subs(sust)       # se elimina con las sustituciones hechas; A0 es lo que se muestra
 
@@ -5699,7 +5660,7 @@ class SEL:
                 if any(isinstance(e, Polinomio) for e in sistema.amplia(lados)):
                     raise TypeError('los polinomios no se sustituyen por sus coeficientes')
                 A0 = Matrix(sistema.amplia(lados))
-            except Exception:
+            except (TypeError, ValueError, AttributeError, IndexError):
                 A0 = BlockM([sistema.amplia(lados)])
             A0.csis(set(range(n, n+k)))
             A = A0.subs(sust)       # se elimina con las sustituciones hechas; A0 es lo que se muestra
@@ -5741,7 +5702,7 @@ class SEL:
             if any(isinstance(e, Polinomio) for e in sistema.amplia(-b)):
                 raise TypeError('los polinomios no se sustituyen por sus coeficientes')
             A0 = Matrix(sistema.amplia(-b)).csis({sistema.n})
-        except Exception:
+        except (TypeError, ValueError, AttributeError, IndexError):
             A0 = BlockM([sistema.amplia(-b)]).csis({sistema.n})
         A = A0.subs(sust)       # se elimina con las sustituciones hechas; A0 es lo que se muestra
             
@@ -6265,84 +6226,84 @@ def ecuaciones(A, b=None, incognitas=None):
     return r'\left\{' + ecuaciones_alineadas(filas, b.lista, nombres) + r'\right.'
 
 class Determinante:
-   """Determinante de una Matrix cuadrada, calculado por eliminación por columnas
+    """Determinante de una Matrix cuadrada, calculado por eliminación por columnas
 
-   Guarda el valor y el proceso. Su representación es el valor; los
-   pasos están en el atributo tex, y con rep=1 se muestran en Jupyter.
+    Guarda el valor y el proceso. Su representación es el valor; los
+    pasos están en el atributo tex, y con rep=1 se muestran en Jupyter.
 
-   Parámetros:
-       data (Matrix): matriz cuadrada
-       rep (bool): si es cierto se muestran en Jupyter los pasos dados
-       sust (list): reglas de sustitución de variables simbólicas
-       repsust (bool): si es cierto, el desarrollo se escribe con los valores
-           de sust ya puestos; si no, con los símbolos
+    Parámetros:
+        data (Matrix): matriz cuadrada
+        rep (bool): si es cierto se muestran en Jupyter los pasos dados
+        sust (list): reglas de sustitución de variables simbólicas
+        repsust (bool): si es cierto, el desarrollo se escribe con los valores
+             de sust ya puestos; si no, con los símbolos
 
-   Atributos:
-       valor: valor del determinante
-       tex (str): código LaTeX del proceso sobre la matriz extendida
-       pasos (list): transformaciones aplicadas [a las filas, a las columnas]
+    Atributos:
+        valor: valor del determinante
+        tex (str): código LaTeX del proceso sobre la matriz extendida
+        pasos (list): transformaciones aplicadas [a las filas, a las columnas]
 
-   Ejemplos:
-   >>> A = Matrix([[1,-1,0],[1,1,1],[2,0,3]])
-   >>> D = Determinante(A)
-   >>> D.valor
-   4
-   >>> D
-   Valor del determinante: 4
-   >>> D.valor == A.determinante() == A.det()
-   True
-   """
-   def __init__(self, data, rep=0, sust=[], repsust=0):
+    Ejemplos:
+    >>> A = Matrix([[1,-1,0],[1,1,1],[2,0,3]])
+    >>> D = Determinante(A)
+    >>> D.valor
+    4
+    >>> D
+    Valor del determinante: 4
+    >>> D.valor == A.determinante() == A.det()
+    True
+    """
+    def __init__(self, data, rep=0, sust=[], repsust=0):
+        
+        def calculoDet(A, sust=[], desarrollo=None):
+            
+            producto  = lambda x: 1 if not x else x[0] * producto(x[1:])
+            
+            def productos_realizados(operaciones):
+                P = [ producto([-1 if isinstance(abv,set) else abv[0] \
+                                for op in paso for abv in filter( lambda x: len(x)==2, op.abreviaturas)]) for paso in operaciones]
+                return P
+            
+            operacionesEnColumnas = (A.L(0,sust).pasos[1])
+            operacionesEnFilas    = [T((fracc(1,d),A.n+1)) for d in productos_realizados(operacionesEnColumnas)]
+            pasos                 = [operacionesEnFilas[::-1], operacionesEnColumnas]
+            
+            matrixExtendida       = T(operacionesEnFilas) & A.extDiag(I(1),1) & T(operacionesEnColumnas)
+            
+            determinante          = sympy.sympify( producto( matrixExtendida.diag() ) ).simplify()
+            
+            tex                   = rprElimFyC( (A if desarrollo is None else desarrollo).extDiag(I(1),1), pasos)
+            
+            return [tex, determinante, pasos]
+            
       
-      def calculoDet(A, sust=[], desarrollo=None):
-          
-          producto  = lambda x: 1 if not x else x[0] * producto(x[1:])
-          
-          def productos_realizados(operaciones):
-              P = [ producto([-1 if isinstance(abv,set) else abv[0] \
-                              for op in paso for abv in filter( lambda x: len(x)==2, op.abreviaturas)]) for paso in operaciones]
-              return P
-          
-          operacionesEnColumnas = (A.L(0,sust).pasos[1])
-          operacionesEnFilas    = [T((fracc(1,d),A.n+1)) for d in productos_realizados(operacionesEnColumnas)]
-          pasos                 = [operacionesEnFilas[::-1], operacionesEnColumnas]
-          
-          matrixExtendida       = T(operacionesEnFilas) & A.extDiag(I(1),1) & T(operacionesEnColumnas)
-          
-          determinante          = sympy.sympify( producto( matrixExtendida.diag() ) ).simplify()
-          
-          tex                   = rprElimFyC( (A if desarrollo is None else desarrollo).extDiag(I(1),1), pasos)
-          
-          return [tex, determinante, pasos]
-          
+        A  = Matrix(data.subs(sust))
       
-      A  = Matrix(data.subs(sust))
+        if not A.es_cuadrada():  raise ValueError(error_no_cuadrada(A))
       
-      if not A.es_cuadrada():  raise ValueError(error_no_cuadrada(A))
+        if no_conmuta(A):        raise ValueError(texto_de_salida('determinante_por_bloques'))
       
-      if no_conmuta(A):        raise ValueError(texto_de_salida('determinante_por_bloques'))
+        # el cálculo se hace con los valores de sust; el desarrollo, con los
+        # símbolos salvo que se pida repsust (como en la eliminación)
+        A0 = A if (repsust or not sust) else Matrix(data)
+        self.tex, self.valor, self.pasos = calculoDet( A, desarrollo=A0 )
       
-      # el cálculo se hace con los valores de sust; el desarrollo, con los
-      # símbolos salvo que se pida repsust (como en la eliminación)
-      A0 = A if (repsust or not sust) else Matrix(data)
-      self.tex, self.valor, self.pasos = calculoDet( A, desarrollo=A0 )
-      
-      if rep:
-         muestra_tex(self.tex)
+        if rep:
+            muestra_tex(self.tex)
 
-   
-   def __repr__(self):
-      """Muestra el valor del determinante en su representación Python"""
-      return texto_de_salida('determinante') + ' ' + repr (self.valor)
-   
-   def _repr_html_(self):
-      """Construye la representación para el entorno Jupyter Notebook"""
-      return html(self.latex())
-   
-   def latex(self):
-      """Código LaTeX del valor del determinante"""
-      return latex(self.valor)
-   
+    
+    def __repr__(self):
+        """Muestra el valor del determinante en su representación Python"""
+        return texto_de_salida('determinante') + ' ' + repr (self.valor)
+    
+    def _repr_html_(self):
+        """Construye la representación para el entorno Jupyter Notebook"""
+        return html(self.latex())
+    
+    def latex(self):
+        """Código LaTeX del valor del determinante"""
+        return latex(self.valor)
+    
          
 
 

@@ -138,8 +138,12 @@ description = "Notacion Asociativa para un curso de Algebra Lineal (NAcAL)"
 readme = "README.md"
 authors = [{name = "Marcos Bujosa", email = "mbujosab@ucm.es"}]
 license = {text = "GPLv3"}
-requires-python = ">=3.6"
-dependencies = ["sympy>=1.1.0", "ipython"]
+# SymPy: 1.7.1 es la versión más antigua con la que pasan las pruebas (2026-12-31, con
+# Python 3.11; pasan con 1.7.1, 1.8, 1.9, 1.10.1, 1.11.1, 1.12, 1.13.3 y 1.14.0, y fallan con
+# 1.6.2 y anteriores). Python: solo se ha probado con 3.11; el mínimo es una estimación (la
+# sintaxis del módulo es válida desde 3.6, y 3.9 es la versión más antigua que aún se encuentra).
+requires-python = ">=3.9"
+dependencies = ["sympy>=1.7.1", "ipython"]
 keywords = ["nacal"]
 classifiers = [
     "Programming Language :: Python :: 3",
