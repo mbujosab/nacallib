@@ -4653,6 +4653,162 @@ dprint(sympy.expand(-(yo|1)**2 + 3*(yo|2)**2 - xs*X*xs))
 #+RESULTS:
 =0=
 
+*Quiero la factorización LU de una matriz.* Si las submatrices principales superiores de la matriz
+son invertibles, la matriz es el producto de una triangular inferior por una triangular superior
+con unos en la diagonal (apéndice de la lección 19 del libro). Las dos salen de la eliminación de
+izquierda a derecha que usa solo transformaciones de tipo I, que es ~elim(1)~ (lección 4): la
+forma pre-escalonada es la triangular inferior,
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Ach = Matrix([[4, 2, 2], [2, 5, 3], [2, 3, 6]])
+Kch = Ach.elim(1)
+Kch
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(Kch)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}4&0&0\\2&4&0\\2&2&4\\ \end{array} \right]$$
+
+y la triangular superior es la inversa de la matriz de las transformaciones, es decir, la
+identidad con las transformaciones inversas (principio 6):
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Uch = I(3) & Kch.TrC**-1
+Uch
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(Uch)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}1&\frac{1}{2}&\frac{1}{2}\\[0.6ex]0&1&\frac{1}{2}\\[0.6ex]0&0&1\\ \end{array} \right]$$
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Kch*Uch == Ach
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(Kch*Uch == Ach)
+#+END_SRC
+
+#+RESULTS:
+=True=
+
+Hace falta ~elim(1)~ y no ~K()~, porque ~K()~ multiplica columnas para evitar las fracciones, y
+entonces la matriz de la derecha no tiene unos en la diagonal.
+
+Para la factorización LDU se separan los pivotes, que son la diagonal de la primera matriz. El
+método ~diag()~ de una matriz da su diagonal como un vector, y el de un vector da la matriz
+diagonal con sus componentes:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Dch = Kch.diag().diag()
+Lch = Kch * Dch**-1
+Lch
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(Lch)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}1&0&0\\[0.6ex]\frac{1}{2}&1&0\\[0.6ex]\frac{1}{2}&\frac{1}{2}&1\\ \end{array} \right]$$
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Lch*Dch*Uch == Ach
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(Lch*Dch*Uch == Ach)
+#+END_SRC
+
+#+RESULTS:
+=True=
+
+Como ~Ach~ es simétrica, la matriz de la izquierda es la transpuesta de la de la derecha:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Lch == ~Uch
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(Lch == ~Uch)
+#+END_SRC
+
+#+RESULTS:
+=True=
+
+*Quiero la factorización de Cholesky.* Una matriz simétrica y definida positiva es el producto de
+una matriz triangular inferior, con la diagonal positiva, por su transpuesta (apéndice de la
+lección 19 del libro). La matriz ~Ach~ de la entrada anterior es definida positiva, porque sus
+pivotes (la diagonal de ~Dch~) son positivos. La triangular inferior se obtiene multiplicando ~Lch~
+por la matriz diagonal con las raíces cuadradas de los pivotes:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Cch = Lch * Vector([sympy.sqrt(p) for p in Kch.diag()]).diag()
+Cch
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(Cch)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}2&0&0\\1&2&0\\1&1&2\\ \end{array} \right]$$
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Cch * ~Cch == Ach
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(Cch * ~Cch == Ach)
+#+END_SRC
+
+#+RESULTS:
+=True=
+
+*Quiero una base ortogonal respecto de otro producto escalar.* Con una matriz $\Mat{A}$ simétrica
+y definida positiva, $\Vect{x}\Mat{A}\Vect{y}$ es un producto escalar en $\mathbb{R}^n$
+({{{libro(target:ProductoEscalar,producto escalar)}}}; apéndice de la lección 19 del libro), y se escribe tal cual: ~x*A*y~. El método
+~GS()~ usa el producto punto, así que con otro producto escalar los pasos de Gram-Schmidt se dan
+a mano: a cada vector se le resta su proyección sobre cada uno de los anteriores, con los
+cocientes de la lección 13 calculados con el producto nuevo. Con la matriz ~Ach~ y dos vectores:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+wa1 = Vector([1, 0, 0])
+wa2 = Vector([0, 1, 0])
+ua2 = wa2 - fracc(wa2*Ach*wa1, wa1*Ach*wa1)*wa1
+ua2
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(ua2)
+#+END_SRC
+
+#+RESULTS:
+$$\begin{pmatrix}- \frac{1}{2}\\[0.6ex] 1\\[0.6ex] 0\end{pmatrix}$$
+
+El vector ~ua2~ es perpendicular a ~wa1~ respecto de ese producto escalar, y los dos generan el
+mismo subespacio que ~wa1~ y ~wa2~:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+wa1*Ach*ua2
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(wa1*Ach*ua2)
+#+END_SRC
+
+#+RESULTS:
+=0=
+
+Para un tercer vector se restan dos proyecciones, sobre ~wa1~ y sobre ~ua2~. La norma de un
+vector respecto de este producto es ~sympy.sqrt(v*Ach*v)~.
+
 * NAcAL con los métodos por filas
 :PROPERTIES:
 :CUSTOM_ID: metodos-por-filas
