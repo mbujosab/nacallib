@@ -23,6 +23,10 @@ def no_conmuta(x):
         return any(no_conmuta(e) for e in x)
     return getattr(x, 'is_commutative', True) is False
 
+def exponente_tex(n):
+    """Uso interno: un número escrito como superíndice de LaTeX (entre llaves si tiene más de una cifra)"""
+    return latex(n) if len(str(n)) == 1 else '{' + latex(n) + '}'
+
 def es_cero(x):
     """Indica si es cierto que el número (o la expresión simbólica) x es cero"""
     if not isinstance(x, sympy.Basic):
@@ -280,6 +284,7 @@ TEXTOS_DE_SALIDA = {
             'indices_de_variables': 'Los índices de las variables deben ser números enteros distintos entre 1 y {}',
             'solo_vectores':  'Solo se puede hacer con espacios afines de vectores de Rn',
             'GS_solo_reales': 'GS es para matrices de números reales: el producto punto de un vector complejo no nulo por sí mismo puede ser cero',
+            'opcion_de_normalizada': "La opción de normalizada debe ser 'Columnas' o 'Filas', y se ha indicado {!r}",
             'division_de_sistema': 'Un Sistema (un Vector, una Matrix) no se divide: multiplique por el inverso del número; por ejemplo, v*fracc(1, 2)',
             'polinomios_y_otros': 'No se pueden mezclar polinomios con vectores o matrices: son elementos de espacios distintos',
             'polinomios_de_distinta_variable': 'Los polinomios tienen que ser de la misma variable, y hay unos con la variable {} y otros con la variable {}',
@@ -368,6 +373,7 @@ TEXTOS_DE_SALIDA = {
             'indices_de_variables': 'The indices of the variables must be distinct integers between 1 and {}',
             'solo_vectores':  'This can only be done with affine spaces of vectors of Rn',
             'GS_solo_reales': 'GS is for matrices of real numbers: the dot product of a nonzero complex vector with itself can be zero',
+            'opcion_de_normalizada': "The option of normalizada must be 'Columnas' or 'Filas', and {!r} was given",
             'division_de_sistema': 'A Sistema (a Vector, a Matrix) is not divided: multiply by the inverse of the number; for example, v*fracc(1, 2)',
             'polinomios_y_otros': 'Polynomials cannot be mixed with vectors or matrices: they belong to different spaces',
             'polinomios_de_distinta_variable': 'The polynomials must have the same variable, and some have the variable {} and others the variable {}',
@@ -1898,6 +1904,7 @@ class Sistema:
         Parámetros:
             sust (list): reglas de sustitución de variables simbólicas
             Rn (int): número de componentes; solo hace falta si el Sistema es vacío
+                (con matrices es el par (filas, columnas))
     
         Ejemplos:
         >>> A = Matrix([[1,2],[2,4],[1,0]])
@@ -2570,7 +2577,7 @@ class Sistema:
 class BlockV(Sistema):
     """BlockV es un Sistema que se puede representar verticalmente.
     
-    Se puede instanciar con una lista, tupla o otro Sistema. Si al
+    Se puede instanciar con una lista, tupla u otro Sistema. Si al
     instanciar un BlockV la lista, tupla o sistema solo contiene números
     el objeto obtenido es un Vector (subclase de BlockV).
     
@@ -3293,7 +3300,7 @@ class BlockM(Sistema):
              '\\\\ \\end{array} \\right]'
             
 class Matrix(BlockM):
-    """Matrix un Sistema de Vectores con el mismo número de componentes.
+    """Matrix es un Sistema de Vectores con el mismo número de componentes.
     
     Una Matrix se puede instanciar con:
     
@@ -3434,8 +3441,13 @@ class Matrix(BlockM):
     
     
     def normalizada(self, opcion='Columnas'):
-        """Matriz con las columnas (o, con opcion='Filas', las filas) divididas por su norma"""
-        if opcion == 'Columnas':
+        """Matriz con las columnas (o, con opcion='Filas', las filas) divididas por su norma
+    
+        La opción se puede escribir con mayúsculas o con minúsculas.
+        """
+        if str(opcion).lower() not in ('columnas', 'filas'):
+            raise ValueError(texto_de_salida('opcion_de_normalizada').format(opcion))
+        if str(opcion).lower() == 'columnas':
             if any( vector.es_nulo() for vector in self):
                 raise ValueError('algún vector es nulo')
             return Matrix([ vector.normalizado() for vector in self])
@@ -3781,7 +3793,7 @@ class Matrix(BlockM):
             """
             
             d = (slice(i,None)|self|slice(i,None)).diag().sis()
-            return next((pos for pos, x in enumerate(d) if x), -i) + i
+            return next((pos for pos, x in enumerate(d) if not es_cero(x)), -i) + i
         
         if not variante in {0,1}:
             raise ValueError('La variante debe ser 0 o 1')
@@ -3797,9 +3809,9 @@ class Matrix(BlockM):
         
         for i in range(1, D.n):
             p = BuscaPrimerNoNuloEnLaDiagonal(D, i)
-            j = [k for k,col in enumerate(D|slice(i,None),i) if (i|col and not k|col)]
+            j = [k for k,col in enumerate(D|slice(i,None),i) if (not es_cero(i|col) and es_cero(k|col))]
             
-            if not (i|D|i):
+            if es_cero(i|D|i):
                 if p:
                     Tr = T( {i, p} )
                     p = i
@@ -4449,8 +4461,10 @@ class SubEspacio:
         data (Sistema o Matrix): sistema generador; o matriz de coeficientes
             de unas ecuaciones cartesianas
         sust (list): reglas de sustitución de variables simbólicas
-        Rn (int): número de componentes de los vectores; solo hace falta
-            si data es un Sistema vacío
+        Rn (int o par): número de componentes de los vectores; solo hace
+            falta si data es un Sistema vacío. Con matrices es el par
+            (filas, columnas); indicado junto con una Matrix de
+            coeficientes, las soluciones se leen como matrices de ese orden
 
     El Sistema puede ser también de matrices del mismo orden (subespacio
     de matrices) o de polinomios; los polinomios pueden ser de distinto
@@ -4459,7 +4473,9 @@ class SubEspacio:
 
     Atributos:
         dim (int): dimensión
-        Rn (int): número de componentes de sus vectores
+        Rn (int o par): número de componentes de sus vectores; en un
+            subespacio de matrices, el par (filas, columnas); en uno de
+            polinomios, el número de coeficientes
         base (Sistema): una base. Si se creó con un Sistema, son los
             vectores de ese sistema que ocupan las posiciones de las
             columnas no nulas de la forma pre-escalonada que da la
@@ -4848,6 +4864,22 @@ class EAfin:
             sustituye por el elemento del espacio afín que deja la
             eliminación (el que se ve en las ecuaciones paramétricas)
 
+    Atributos:
+        S (SubEspacio): el subespacio cuyos vectores se suman a v
+        v (Vector): un elemento del espacio afín
+        Rn (int o par): como en SubEspacio
+
+    Operaciones y métodos:
+        x in E, E == F, E != F, E.contenido_en(F)
+        E & F: la intersección (un EAfin, o set() si es vacía)
+        ~E: el SubEspacio de los vectores perpendiculares a todos los de E
+        EcParametricas(), EcCartesianas(), EcDespejadas(): código LaTeX
+            de las ecuaciones del espacio afín
+        en_funcion_de(lista, rep=0): el mismo EAfin, expresado en función
+            de las variables indicadas
+        repre(vector): el mismo EAfin, escrito con otra letra
+        latex(): código LaTeX de la representación
+
     Ejemplo:
     >>> EAfin( Sistema([Vector([1, 0])]), Vector([3, 2]), 1 )
     EAfin(Sistema([Vector([1, 0])]), Vector([3, 2]), 1)
@@ -5114,7 +5146,7 @@ class EAfin:
         # anteriores; se conservan para no cambiar el código LaTeX generado)
         if isinstance(self.S.Rn,int):
             elemento = igualado = letra_en_negrita(vector or getattr(self, '_vector', None), r'\boldsymbol{v}')
-            espacio  = r'\mathbb{R}^' + latex(self.S.Rn)
+            espacio  = r'\mathbb{R}^' + exponente_tex(self.S.Rn)
         else:
             elemento = letra_en_negrita(vector or getattr(self, '_vector', None), r'\pmb{\mathsf{M}}', True)
             igualado = letra_en_negrita(vector or getattr(self, '_vector', None), r'\mathsf{\pmb{M}}', True)
@@ -5125,7 +5157,11 @@ class EAfin:
         if parametros is None or parametros is False:
             generadores = Matrix(self.S.sgen) if isinstance(self.S.Rn,int) else self.S.sgen
             p = letra_en_negrita(vector_parametros, r'\boldsymbol{p}')
-            cuantificador = existe(p + r'\in\mathbb{R}^' + latex(max(self.S.dim,1)), False)
+            cuantificador = existe(p + r'\in\mathbb{R}^' + exponente_tex(max(self.S.dim,1)), False)
+            if punto and self.S._es_de_polinomios():
+                # los generadores se escriben con sus coordenadas: el punto, también
+                coordenadas = list(Vector(self.v))
+                punto = [latex(Vector(coordenadas + [0]*(self.S.Rn - len(coordenadas))))]
             sumandos = punto + [latex(generadores) + p]
         else:
             k = self.S.dim
@@ -5135,7 +5171,8 @@ class EAfin:
             if len(nombres) != k:
                 raise ValueError(texto_de_salida('numero_de_parametros').format(cuantos(k, 'nombres'), len(nombres)))
             cuantificador = existe(','.join(nombres) + r'\in\mathbb{R}', k > 1) if k else ''
-            sumandos = punto + [n + latex(v) for n, v in zip(nombres, self.S.sgen)]
+            factor   = lambda v: r'\left(' + latex(v) + r'\right)' if isinstance(v, Polinomio) else latex(v)
+            sumandos = punto + [n + factor(v) for n, v in zip(nombres, self.S.sgen)]
             if not sumandos:
                 sumandos = [latex(self.v)]
     
@@ -5172,7 +5209,7 @@ class EAfin:
             raise ValueError(texto_de_salida('desarrolladas_no_valido'))
         if isinstance(self.S.Rn,int):
             x       = letra_en_negrita(vector or getattr(self, '_vector', None), r'\boldsymbol{v}')
-            espacio = r'\mathbb{R}^' + latex(self.S.Rn)
+            espacio = r'\mathbb{R}^' + exponente_tex(self.S.Rn)
             izda    = latex(self.S.cart) + x
             lado    = self.S.cart*self.v
         else:
@@ -5423,8 +5460,17 @@ class Interseccion:
     columnas de AX generan la intersección. Si rep es no nulo, se
     muestran en Jupyter los pasos dados.
 
+    Parámetros:
+        A, B (Sistema): dos matrices con el mismo número de filas o dos
+            sistemas de vectores con el mismo número de componentes
+        rep (bool): si es cierto se muestran en Jupyter los pasos dados
+        sust (list): reglas de sustitución de variables simbólicas
+        repsust (bool): si es cierto los pasos se muestran tras la
+            sustitución; si no, con los símbolos
+
     Atributos: X, Y, sgen (las columnas de AX), base, dim,
-    subespacio, homogenea, pasos, tex.
+    determinado (si la intersección solo contiene el vector nulo),
+    subespacio, homogenea, pasos, TrF, TrC, tex.
 
     Ejemplo:
     >>> A = Matrix([ Vector([0,1,1]), Vector([0,-1,1]) ])
@@ -5490,7 +5536,9 @@ class SEL:
     Parámetros:
         sistema (Sistema): Matrix de coeficientes; o, en general, Sistema 
             de objetos del mismo tipo y tamaño (por ejemplo de matrices),
-            o Sistema de polinomios (clase Polinomio)
+            o Sistema de polinomios (clase Polinomio). Un Vector es el
+            Sistema de sus números (una sola ecuación), y entonces b es
+            un número
         b (Vector, Matrix,...): lado derecho de la ecuación. Del mismo tipo
             y tamaño que los elementos del sistema. Si es un Sistema (por
             ejemplo una Matrix) cuyos elementos son del mismo tipo y tamaño
@@ -5506,12 +5554,15 @@ class SEL:
     Atributos:
         solP  (Vector): una solución particular (set() si no hay solución)
         sgen (Sistema): sistema generador de las soluciones de A x = 0
+        base (Sistema): base de las soluciones de A x = 0 (vacío si solo
+            está la nula)
         eafin  (EAfin): conjunto de soluciones (set() si no hay solución)
         sistema, b    : el sistema y el lado derecho de la ecuación
         determinado (bool): indica si hay una única solución
         soluciones (tuple): conjunto de soluciones de cada lado derecho
         tex      (str): código LaTeX con los pasos dados
         pasos   (list): transformaciones elementales aplicadas
+        TrF, TrC   (T): las aplicadas a las filas y a las columnas
 
     Con varios lados derechos solP es la Matrix cuyas columnas son una
     solución particular de cada sistema (set() si alguno no tiene
@@ -5520,6 +5571,11 @@ class SEL:
     Métodos:
         en_funcion_de(lista): el conjunto de soluciones (un EAfin) expresado
                         en función de las variables indicadas en la lista
+        EcDespejadas(libres=...): código LaTeX de las soluciones, con las
+                        demás variables despejadas en función de las libres
+        EcCombinacion(): código LaTeX del conjunto de soluciones descrito
+                        con la ecuación que se resuelve
+        ecuaciones(): código LaTeX del sistema, escrito con las incógnitas
 
     Ejemplos:
     >>> # Combinaciones lineales de las columnas de A (vectores) iguales a b
@@ -5541,6 +5597,14 @@ class SEL:
     """
     def __init__(self, sistema, b, rep=0, sust=[], repsust=0):
         """Inicializa el conjunto de soluciones (véase el texto de ayuda de la clase)"""
+        if isinstance(sistema, BlockV):
+            # un Vector es el Sistema de sus componentes, como en Homogenea
+            sistema = Sistema(sistema.lista)
+        numeros = None
+        if es_numero(b) and len(sistema) and all(es_numero(e) for e in sistema):
+            # un sistema de números y un número: una sola ecuación
+            numeros    = (sistema, b)
+            sistema, b = Matrix([sistema.lista]), Vector([b])
         if SEL._son_varios_lados_derechos(sistema, b):
             n, k   = sistema.n, len(b)
             casos  = [SEL(sistema, c, 0, sust) for c in b.lista]
@@ -5637,6 +5701,10 @@ class SEL:
             self.solP  = (I(sistema.n).amplia(V0(sistema.n)) & T(pasos[1]))|0 
             self.eafin = EAfin(self.sgen, self.solP, 1)
         
+        if numeros:
+            self.sistema = numeros[0].subs(sust)
+            self.b       = Sistema([numeros[1]]).subs(sust)|1
+        
         self.soluciones  = (self.eafin,)
         
         if repsust:
@@ -5715,7 +5783,7 @@ class SEL:
         de v, como en EcParametricas de EAfin.
         """
         x = letra_en_negrita(vector, r'\boldsymbol{v}')
-        return r'\left\{ ' + x + r'\in\mathbb{R}^' + latex(self.sistema.n) \
+        return r'\left\{ ' + x + r'\in\mathbb{R}^' + exponente_tex(self.sistema.n) \
             + r'\ \left|\ ' + latex(self.sistema) + x + '=' + latex(self.b) \
             + r'\right.\right\}'
     

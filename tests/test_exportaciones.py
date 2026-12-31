@@ -10,7 +10,7 @@ INTERNOS = {
     'es_ristra_de_numeros', 'es_funcion_racional', 'elementoPivote',
     'elementoAntiPivote', 'fin_del_argumento', 'trozos_del_desarrollo',
     'flecha_resumen', 'TEXTOS_DE_SALIDA', 'idioma_en_uso', 'texto_de_salida', 'error_de_producto', 'error_de_indice', 'comprueba_indices_de_la_transformacion', 'transformaciones_hasta', 'error_de_dato_del_selector', 'error_no_cuadrada', 'error_singular', 'cuantos',
-    'TexDesarrollo', 'texYpasos', 'sin_pasos', 'estructura', 'SistemaSimbol', 'lista_de_reglas',
+    'TexDesarrollo', 'texYpasos', 'sin_pasos', 'estructura', 'SistemaSimbol', 'lista_de_reglas', 'exponente_tex',
     'fracciones_en_uso', 'salto_de_fila', 'en_un_notebook', 'muestra_tex',
     'no_conmuta', 'SimboloMatriz', 'SimboloMatrizInvertible', 'SimboloVector', 'bloques_invertibles',
     'tiene_inversa', 'TEX_DE_BLOQUES', 'es_bloque_vector', 'letra_en_negrita', 'nombres_indicados',

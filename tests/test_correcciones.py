@@ -2186,3 +2186,59 @@ def test_cinco_cuestiones_menores_de_la_auditoria():
         with pytest.raises(TypeError, match='fracc'):
             division()
     assert Vector([2, 4])*fracc(1, 2) == Vector([1, 2])
+
+
+# ---------------------------------------------------------------------------
+# Versión 0.5.66: correcciones menores de la auditoría general
+# ---------------------------------------------------------------------------
+
+def test_DiagonalizaC_reconoce_un_cero_sin_simplificar():
+    a = sympy.symbols('a')
+    cero = (a + 1)**2 - a**2 - 2*a - 1
+    for M in (Matrix([[cero, 1], [1, 0]]),
+              Matrix([[cero, 0, 1], [0, 2, 0], [1, 0, 0]])):
+        D = DiagonalizaC(M)
+        assert D.es_diagonal() if hasattr(D, 'es_diagonal') else all(
+            es_cero_(i | D | j) for i in range(1, D.m + 1) for j in range(1, D.n + 1) if i != j)
+        assert (~D.B * M * D.B).subs([]) == Matrix(D)
+
+
+def es_cero_(x):
+    return sympy.simplify(x) == 0
+
+
+def test_normalizada_no_distingue_mayusculas_y_rechaza_otra_opcion():
+    A = Matrix([[3, 0], [4, 5]])
+    assert A.normalizada('columnas') == A.normalizada() == A.normalizada('Columnas')
+    assert A.normalizada('filas') == A.normalizada('Filas')
+    assert A.normalizada('filas') != A.normalizada()
+    with pytest.raises(ValueError):
+        A.normalizada('cols')
+
+
+def test_el_exponente_de_R_va_entre_llaves_si_tiene_mas_de_una_cifra():
+    assert r'\mathbb{R}^{12}' in SubEspacio(I(12).sis()).EcParametricas()
+    assert r'\mathbb{R}^{12}' in SubEspacio(I(12).sis()).EcCartesianas()
+    assert r'\mathbb{R}^3\ ' in SubEspacio(I(3).sis()).EcParametricas()     # sin cambio con una cifra
+
+
+def test_parametricas_de_polinomios_con_parentesis_y_punto_en_coordenadas():
+    t = sympy.symbols('t')
+    gen = Sistema([Polinomio(1 + t), Polinomio(t + t**2)])
+    tex = SubEspacio(gen).EcParametricas(parametros=True)
+    assert r'p_{1}\left(1 + t\right)+p_{2}\left(t + t^{2}\right)' in tex
+    tex = EAfin(gen, Polinomio(5*t**2)).EcParametricas()
+    assert r'\begin{pmatrix}0\\ 0\\ 5\end{pmatrix}+' in tex and 't^{2}' not in tex
+    # con vectores no cambia
+    tex = EAfin(Sistema([Vector([-1, 2])]), Vector([0, 1])).EcParametricas(parametros=True)
+    assert r'+p\begin{pmatrix}-1\\ 2\end{pmatrix}' in tex
+
+
+def test_SEL_trata_un_Vector_como_el_sistema_de_sus_numeros():
+    esperado = SEL(Matrix([[1, 2, 3]]), Vector([6])).eafin
+    for sistema in (Sistema([1, 2, 3]), Vector([1, 2, 3])):
+        s = SEL(sistema, 6)
+        assert s.eafin == esperado
+        assert s.sistema == Sistema([1, 2, 3]) and s.b == 6
+    assert SEL(Sistema([0, 0]), 1).eafin == set()
+    assert Homogenea(Vector([1, 2, 3])).enulo == Homogenea(Sistema([1, 2, 3])).enulo

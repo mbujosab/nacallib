@@ -4626,11 +4626,12 @@ dprint(sympy.expand(suma - xs*X*xs))
 #+RESULTS:
 =0=
 
-También sirve la diagonalización ortogonal de la lección 18. Entonces las variables nuevas son
+También sirve la diagonalización ortogonal de la lección 18 (~DiagonalizaO~, con los autovalores). Entonces las variables nuevas son
 $\Vect{y}=\Mat{Q}^\intercal\Vect{x}$ y los coeficientes de los cuadrados son los autovalores, en el
 orden de ~Do.espectro~ (aquí, $-1$ y $3$):
 
 #+BEGIN_SRC jupyter-python :exports code :results none
+Do = DiagonalizaO(X, [3, -1])
 yo = ~Do.Q * xs
 yo
 #+END_SRC

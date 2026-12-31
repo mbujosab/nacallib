@@ -65,7 +65,7 @@
 Módulo nacal: Notación Asociativa para un curso de Álgebra Lineal (NAcAL).
 """
 
-__version__ = "0.5.65"
+__version__ = "0.5.66"
 __author__  = "Marcos Bujosa"
 __name__    = "nacal"
 
@@ -487,8 +487,8 @@ fuerzan a que un =Sistema= se comporte como una =list= de Python en ciertos aspe
 
 Los siguientes métodos replican en la clase =Sistema= algunos aspectos de la clase =list= de Python.
 
-Para que un =Sistema= sea iterable necesitamos los métodos ``mágicos'' =__getitem__= (para
-seleccionar componentes) y =__setitem__= (para modificar componentes).  Así, con ~A[0]~ obtendremos
+Para seleccionar y recorrer los elementos de un =Sistema= necesitamos el método ``mágico'' =__getitem__=,
+y para modificarlos, =__setitem__=.  Así, con ~A[0]~ obtendremos
 el primer elemento del sistema ~A~ y con ~A[2] = 0~ sustituiremos su tercer elemento por cero.[fn::
 ¡Recuerde que en Python los índices comienzan en =0=!  Aunque ~NAcAL~ incorpora este ``pythonesco''
 modo de indexar =Sistemas=, posteriormente (Sección [[Implementación del operador selector por la
@@ -1136,6 +1136,7 @@ def span(self, sust=[], Rn=[]):
     Parámetros:
         sust (list): reglas de sustitución de variables simbólicas
         Rn (int): número de componentes; solo hace falta si el Sistema es vacío
+            (con matrices es el par (filas, columnas))
 
     Ejemplos:
     >>> A = Matrix([[1,2],[2,4],[1,0]])
@@ -2804,7 +2805,8 @@ ello comprobamos si =data= fue obtenido mediante un proceso previo de
 eliminación. El modo de saberlo es comprobar si =data= posee el
 atributo =pasos=.  El atributo =tex= guarda el código \LaTeX{} que
 muestra el proceso completo, y se construye aplicando el método
-=rprElim=.  El atributo =pasos= guarda las listas de
+=rprElim= (o =rprElimFyC=, cuando los pasos de filas y columnas se
+escriben en una misma flecha).  El atributo =pasos= guarda las listas de
 transformaciones elementales empleadas (objetos =T=). Por
 comodidad añadimos dos atributos más: =TrF= es la
 transformación (de la clase =T=) aplicada a las filas y =TrC= es la
@@ -4234,7 +4236,7 @@ como un =Sistema= genérico.
 #+BEGIN_SRC python
 """BlockV es un Sistema que se puede representar verticalmente.
 
-Se puede instanciar con una lista, tupla o otro Sistema. Si al
+Se puede instanciar con una lista, tupla u otro Sistema. Si al
 instanciar un BlockV la lista, tupla o sistema solo contiene números
 el objeto obtenido es un Vector (subclase de BlockV).
 
@@ -4403,7 +4405,7 @@ def latex(self):
    :header-args: :results output replace
    :END:
 
-Veamos la representación de un =BlockM= cuya lista contiene una matriz
+Veamos la representación de un =BlockV= cuya lista contiene una matriz
 dos por tres y tres números.
 #+BEGIN_SRC jupyter-python :exports code :results silent
 BV = BlockV([Matrix([[1,2,3],[4,5,6]]), 1,0,0])
@@ -5549,7 +5551,7 @@ class BlockM(Sistema):
 
 #+name: Texto de ayuda de la clase Matrix
 #+BEGIN_SRC python
-"""Matrix un Sistema de Vectores con el mismo número de componentes.
+"""Matrix es un Sistema de Vectores con el mismo número de componentes.
 
 Una Matrix se puede instanciar con:
 
@@ -5784,8 +5786,13 @@ def traza(self):
 #+BEGIN_SRC python
 
 def normalizada(self, opcion='Columnas'):
-    """Matriz con las columnas (o, con opcion='Filas', las filas) divididas por su norma"""
-    if opcion == 'Columnas':
+    """Matriz con las columnas (o, con opcion='Filas', las filas) divididas por su norma
+
+    La opción se puede escribir con mayúsculas o con minúsculas.
+    """
+    if str(opcion).lower() not in ('columnas', 'filas'):
+        raise ValueError(texto_de_salida('opcion_de_normalizada').format(opcion))
+    if str(opcion).lower() == 'columnas':
         if any( vector.es_nulo() for vector in self):
             raise ValueError('algún vector es nulo')
         return Matrix([ vector.normalizado() for vector in self])
@@ -5919,7 +5926,7 @@ $a_j=\frac{\Vect[n]{y}\cdot\Vect[j]{z}}{\Vect[j]{z}\cdot\Vect[j]{z}}$ de las col
 nulas (de una columna anterior nula se escribe que es nula, y no tiene coeficiente) y, debajo, el
 paso que resta a $\Vect[n]{y}$ cada $a_j\Vect[j]{z}$, es decir, las transformaciones
 $\underset{[(-a_j)\mathbf{j}+\mathbf{n}]}{\pmb{\tau}}$. La matriz devuelta tiene los atributos ~tex~
-(el código \LaTeX{} del desarrollo), ~pasos~ (una transformación ~T~ por columna), ~TrC~ y ~TrF~,
+(el código \LaTeX{} del desarrollo), ~pasos~ (una transformación ~T~ por cada columna, desde la segunda), ~TrC~ y ~TrF~,
 como el resultado de una eliminación.
 
 #+BEGIN_SRC jupyter-python :exports code :results none
@@ -6143,7 +6150,7 @@ dprint(G8*Vector(coeficientes) == P8*y8)
 #+RESULTS:
 =True=
 
-**** Otros métodos específicos de las matrices cuadradas que usan eliminación
+**** Otros métodos de las matrices que usan eliminación
 ***** Rango de una Matrix
 :PROPERTIES:
 :CUSTOM_ID: rango-de-una-matrix
@@ -6628,9 +6635,9 @@ def diagonalizaC(self, rep=False, sust=[], variante=0, repsust=False, flechas='j
     
     for i in range(1, D.n):
         p = BuscaPrimerNoNuloEnLaDiagonal(D, i)
-        j = [k for k,col in enumerate(D|slice(i,None),i) if (i|col and not k|col)]
+        j = [k for k,col in enumerate(D|slice(i,None),i) if (not es_cero(i|col) and es_cero(k|col))]
         
-        if not (i|D|i):
+        if es_cero(i|D|i):
             if p:
                 Tr = T( {i, p} )
                 p = i
@@ -6673,7 +6680,7 @@ def BuscaPrimerNoNuloEnLaDiagonal(self, i=1):
     """
     
     d = (slice(i,None)|self|slice(i,None)).diag().sis()
-    return next((pos for pos, x in enumerate(d) if x), -i) + i
+    return next((pos for pos, x in enumerate(d) if not es_cero(x)), -i) + i
 
 #+END_SRC
 
@@ -7877,8 +7884,10 @@ la diagonal en orden inverso al de la lista indicada, y el atributo
 |------------+----------------------------------+----------------------------------------------------------|
 | =espectro= | =diagonalizaS=, =diagonalizaO=   | lista de autovalores (con sus repeticiones)              |
 | =rep=      | =diagonalizaS=, =diagonalizaC=   | si no es nulo, muestra el proceso en Jupyter             |
-| =sust=     | los tres                         | lista de sustituciones de símbolos                       |
+| =sust=     | =diagonalizaC=                   | lista de sustituciones de símbolos                       |
+| =repsust=  | =diagonalizaC=                   | si no es nulo, lo muestra tras la sustitución            |
 | =variante= | =diagonalizaC=                   | con 1, solo transformaciones Tipo I                      |
+| =flechas=  | =diagonalizaC=                   | cómo se escriben los pasos (véase más abajo)             |
 
 Como con la eliminación, =diagonalizaS= y =diagonalizaC= guardan el
 proceso en el atributo =tex= y las transformaciones en =pasos=, =TrF=
@@ -9426,7 +9435,7 @@ vectores. Lo habitual es que un paso que no modifica nada no se
 represente; por ello se filtran los pasos con el procedimiento [[*Cribado de secuencias de transformaciones][Cribado
 de secuencias de transformaciones]]; si, a resultas del filtrado, la
 lista de abreviaturas es vacía entonces la representación en \LaTeX{}
-es una cadena vacía (no se pinta ningún símbolo en Jupyter). Si el
+es un espacio (no se pinta ningún símbolo en Jupyter). Si el
 atributo =rpr= es distinto de ='v'= la representación en Jupyter se
 realiza en horizontal.
 
@@ -9523,7 +9532,7 @@ a la izquierda y las cartesianas a la derecha. Los métodos ~span~ y
 | Atributo | Contenido                                                                              |
 |----------+----------------------------------------------------------------------------------------|
 | =dim=    | dimensión del subespacio                                                               |
-| =Rn=     | número de componentes de sus vectores (es un subespacio de \R[n])                      |
+| =Rn=     | número de componentes de sus vectores (es un subespacio de \R[n]); con matrices, el par (filas, columnas); con polinomios, el número de coeficientes |
 | =base=   | una base (~Sistema~ de ~Vectores~); es un ~Sistema~ vacío si la dimensión es cero       |
 | =sgen=   | sistema generador de las ecuaciones paramétricas; si la dimensión es cero, el vector nulo |
 | =cart=   | ~Matrix~ de coeficientes de las ecuaciones cartesianas                                 |
@@ -10435,8 +10444,10 @@ class SubEspacio:
         data (Sistema o Matrix): sistema generador; o matriz de coeficientes
             de unas ecuaciones cartesianas
         sust (list): reglas de sustitución de variables simbólicas
-        Rn (int): número de componentes de los vectores; solo hace falta
-            si data es un Sistema vacío
+        Rn (int o par): número de componentes de los vectores; solo hace
+            falta si data es un Sistema vacío. Con matrices es el par
+            (filas, columnas); indicado junto con una Matrix de
+            coeficientes, las soluciones se leen como matrices de ese orden
 
     El Sistema puede ser también de matrices del mismo orden (subespacio
     de matrices) o de polinomios; los polinomios pueden ser de distinto
@@ -10445,7 +10456,9 @@ class SubEspacio:
 
     Atributos:
         dim (int): dimensión
-        Rn (int): número de componentes de sus vectores
+        Rn (int o par): número de componentes de sus vectores; en un
+            subespacio de matrices, el par (filas, columnas); en uno de
+            polinomios, el número de coeficientes
         base (Sistema): una base. Si se creó con un Sistema, son los
             vectores de ese sistema que ocupan las posiciones de las
             columnas no nulas de la forma pre-escalonada que da la
@@ -10522,7 +10535,7 @@ es el espacio afín de las soluciones del sistema de ecuaciones.
 |----------+----------------------------------------------------------------------------|
 | =S=      | el ~SubEspacio~ cuyos vectores se suman al vector fijo                     |
 | =v=      | un vector del espacio afín                                                 |
-| =Rn=     | número de componentes de sus vectores                                      |
+| =Rn=     | número de componentes de sus vectores (como en ~SubEspacio~)               |
 
 Hay muchos vectores que sirven como vector fijo. Para que dos
 descripciones del mismo espacio afín den el mismo objeto, el atributo
@@ -10699,9 +10712,13 @@ $(\EV{S},\Vect{v})$ cuyo primer elemento, \EV{S}, sea un ~SubEspacio~
 \Vect{v}, sea un vector del espacio afín (una solución particular de
 \SEL{A}{x}{b}). En el atributo ~S~ guardaremos el ~SubEspacio~ y en el
 atributo ~v~ un ~Vector~. Así pues, para instanciar un ~EAfin~
-usaremos dos argumentos: el primero será un ~Sistema~ formado por
-~Vectores~ (típicamente una ~Matrix~) con la que formar el
-~SubEspacio~, y el segundo será un ~Vector~.
+usaremos dos argumentos. El primero indica el ~SubEspacio~: puede ser
+un ~SubEspacio~, un ~Sistema~ de vectores (el subespacio que generan) o
+una ~Matrix~ (su espacio nulo, como en ~SubEspacio~). El segundo es un
+elemento del espacio afín (un ~Vector~; o una ~Matrix~ o un ~Polinomio~
+si el subespacio es de matrices o de polinomios). Con un tercer
+argumento no nulo ese elemento se guarda tal cual; si no, se sustituye
+por el que deja la eliminación.
 
 
 Cuando $\Vect{v}\in\EV{S}$, el espacio afín es un subespacio (que por
@@ -11139,7 +11156,7 @@ def EcParametricas(self, d=0, parametros=None, palabras=True, vector=None, vecto
     # anteriores; se conservan para no cambiar el código LaTeX generado)
     if isinstance(self.S.Rn,int):
         elemento = igualado = letra_en_negrita(vector or getattr(self, '_vector', None), r'\boldsymbol{v}')
-        espacio  = r'\mathbb{R}^' + latex(self.S.Rn)
+        espacio  = r'\mathbb{R}^' + exponente_tex(self.S.Rn)
     else:
         elemento = letra_en_negrita(vector or getattr(self, '_vector', None), r'\pmb{\mathsf{M}}', True)
         igualado = letra_en_negrita(vector or getattr(self, '_vector', None), r'\mathsf{\pmb{M}}', True)
@@ -11150,7 +11167,11 @@ def EcParametricas(self, d=0, parametros=None, palabras=True, vector=None, vecto
     if parametros is None or parametros is False:
         generadores = Matrix(self.S.sgen) if isinstance(self.S.Rn,int) else self.S.sgen
         p = letra_en_negrita(vector_parametros, r'\boldsymbol{p}')
-        cuantificador = existe(p + r'\in\mathbb{R}^' + latex(max(self.S.dim,1)), False)
+        cuantificador = existe(p + r'\in\mathbb{R}^' + exponente_tex(max(self.S.dim,1)), False)
+        if punto and self.S._es_de_polinomios():
+            # los generadores se escriben con sus coordenadas: el punto, también
+            coordenadas = list(Vector(self.v))
+            punto = [latex(Vector(coordenadas + [0]*(self.S.Rn - len(coordenadas))))]
         sumandos = punto + [latex(generadores) + p]
     else:
         k = self.S.dim
@@ -11160,7 +11181,8 @@ def EcParametricas(self, d=0, parametros=None, palabras=True, vector=None, vecto
         if len(nombres) != k:
             raise ValueError(texto_de_salida('numero_de_parametros').format(cuantos(k, 'nombres'), len(nombres)))
         cuantificador = existe(','.join(nombres) + r'\in\mathbb{R}', k > 1) if k else ''
-        sumandos = punto + [n + latex(v) for n, v in zip(nombres, self.S.sgen)]
+        factor   = lambda v: r'\left(' + latex(v) + r'\right)' if isinstance(v, Polinomio) else latex(v)
+        sumandos = punto + [n + factor(v) for n, v in zip(nombres, self.S.sgen)]
         if not sumandos:
             sumandos = [latex(self.v)]
 
@@ -11197,7 +11219,7 @@ def EcCartesianas(self, d=0, vector=None, desarrolladas=False, incognitas=None):
         raise ValueError(texto_de_salida('desarrolladas_no_valido'))
     if isinstance(self.S.Rn,int):
         x       = letra_en_negrita(vector or getattr(self, '_vector', None), r'\boldsymbol{v}')
-        espacio = r'\mathbb{R}^' + latex(self.S.Rn)
+        espacio = r'\mathbb{R}^' + exponente_tex(self.S.Rn)
         izda    = latex(self.S.cart) + x
         lado    = self.S.cart*self.v
     else:
@@ -11380,6 +11402,22 @@ class EAfin:
         vi (bool): si es cierto, v se guarda tal cual; si no, se
             sustituye por el elemento del espacio afín que deja la
             eliminación (el que se ve en las ecuaciones paramétricas)
+
+    Atributos:
+        S (SubEspacio): el subespacio cuyos vectores se suman a v
+        v (Vector): un elemento del espacio afín
+        Rn (int o par): como en SubEspacio
+
+    Operaciones y métodos:
+        x in E, E == F, E != F, E.contenido_en(F)
+        E & F: la intersección (un EAfin, o set() si es vacía)
+        ~E: el SubEspacio de los vectores perpendiculares a todos los de E
+        EcParametricas(), EcCartesianas(), EcDespejadas(): código LaTeX
+            de las ecuaciones del espacio afín
+        en_funcion_de(lista, rep=0): el mismo EAfin, expresado en función
+            de las variables indicadas
+        repre(vector): el mismo EAfin, escrito con otra letra
+        latex(): código LaTeX de la representación
 
     Ejemplo:
     >>> EAfin( Sistema([Vector([1, 0])]), Vector([3, 2]), 1 )
@@ -11767,7 +11805,8 @@ Es el procedimiento del ejemplo y de la proposición de la sección «Suma de su
 
 ~Interseccion(A, B)~ admite dos matrices con el mismo número de filas o dos sistemas de vectores con
 el mismo número de componentes. Como en ~Homogenea~, con un tercer argumento no nulo,
-~Interseccion(A, B, 1)~, se muestran en Jupyter los pasos de la eliminación.
+~Interseccion(A, B, 1)~, se muestran en Jupyter los pasos de la eliminación; y admite también los
+argumentos =sust= y =repsust=, con el mismo significado que en ~Homogenea~.
 
 | Atributo       | Contenido                                                                      |
 |----------------+--------------------------------------------------------------------------------|
@@ -11779,6 +11818,8 @@ el mismo número de componentes. Como en ~Homogenea~, con un tercer argumento no
 | =subespacio=   | la intersección como objeto de la clase ~SubEspacio~                           |
 | =homogenea=    | el objeto ~Homogenea~ del sistema concatenado                                  |
 | =pasos=, =tex= | los pasos de la eliminación y el código \LaTeX{} que los muestra               |
+| =TrF=, =TrC=   | las transformaciones aplicadas a las filas y a las columnas                    |
+| =determinado=  | si la intersección solo contiene el vector nulo                                |
 
 Si la intersección solo contiene el vector nulo, =X= e =Y= no tienen columnas, =base= es un sistema
 vacío y =sgen= contiene el vector nulo.
@@ -11801,8 +11842,17 @@ class Interseccion:
     columnas de AX generan la intersección. Si rep es no nulo, se
     muestran en Jupyter los pasos dados.
 
+    Parámetros:
+        A, B (Sistema): dos matrices con el mismo número de filas o dos
+            sistemas de vectores con el mismo número de componentes
+        rep (bool): si es cierto se muestran en Jupyter los pasos dados
+        sust (list): reglas de sustitución de variables simbólicas
+        repsust (bool): si es cierto los pasos se muestran tras la
+            sustitución; si no, con los símbolos
+
     Atributos: X, Y, sgen (las columnas de AX), base, dim,
-    subespacio, homogenea, pasos, tex.
+    determinado (si la intersección solo contiene el vector nulo),
+    subespacio, homogenea, pasos, TrF, TrC, tex.
 
     Ejemplo:
     >>> A = Matrix([ Vector([0,1,1]), Vector([0,-1,1]) ])
@@ -11979,7 +12029,9 @@ class SEL:
     Parámetros:
         sistema (Sistema): Matrix de coeficientes; o, en general, Sistema 
             de objetos del mismo tipo y tamaño (por ejemplo de matrices),
-            o Sistema de polinomios (clase Polinomio)
+            o Sistema de polinomios (clase Polinomio). Un Vector es el
+            Sistema de sus números (una sola ecuación), y entonces b es
+            un número
         b (Vector, Matrix,...): lado derecho de la ecuación. Del mismo tipo
             y tamaño que los elementos del sistema. Si es un Sistema (por
             ejemplo una Matrix) cuyos elementos son del mismo tipo y tamaño
@@ -11995,12 +12047,15 @@ class SEL:
     Atributos:
         solP  (Vector): una solución particular (set() si no hay solución)
         sgen (Sistema): sistema generador de las soluciones de A x = 0
+        base (Sistema): base de las soluciones de A x = 0 (vacío si solo
+            está la nula)
         eafin  (EAfin): conjunto de soluciones (set() si no hay solución)
         sistema, b    : el sistema y el lado derecho de la ecuación
         determinado (bool): indica si hay una única solución
         soluciones (tuple): conjunto de soluciones de cada lado derecho
         tex      (str): código LaTeX con los pasos dados
         pasos   (list): transformaciones elementales aplicadas
+        TrF, TrC   (T): las aplicadas a las filas y a las columnas
 
     Con varios lados derechos solP es la Matrix cuyas columnas son una
     solución particular de cada sistema (set() si alguno no tiene
@@ -12009,6 +12064,11 @@ class SEL:
     Métodos:
         en_funcion_de(lista): el conjunto de soluciones (un EAfin) expresado
                         en función de las variables indicadas en la lista
+        EcDespejadas(libres=...): código LaTeX de las soluciones, con las
+                        demás variables despejadas en función de las libres
+        EcCombinacion(): código LaTeX del conjunto de soluciones descrito
+                        con la ecuación que se resuelve
+        ecuaciones(): código LaTeX del sistema, escrito con las incógnitas
 
     Ejemplos:
     >>> # Combinaciones lineales de las columnas de A (vectores) iguales a b
@@ -12030,6 +12090,14 @@ class SEL:
     """
     def __init__(self, sistema, b, rep=0, sust=[], repsust=0):
         <<Texto de ayuda de la clase ~SEL~>>
+        if isinstance(sistema, BlockV):
+            # un Vector es el Sistema de sus componentes, como en Homogenea
+            sistema = Sistema(sistema.lista)
+        numeros = None
+        if es_numero(b) and len(sistema) and all(es_numero(e) for e in sistema):
+            # un sistema de números y un número: una sola ecuación
+            numeros    = (sistema, b)
+            sistema, b = Matrix([sistema.lista]), Vector([b])
         if SEL._son_varios_lados_derechos(sistema, b):
             <<Resolución simultánea de varios sistemas con la misma matriz de coeficientes>>
             return
@@ -12088,6 +12156,10 @@ if (K|0).no_es_nulo():
 else:
     self.solP  = (I(sistema.n).amplia(V0(sistema.n)) & T(pasos[1]))|0 
     self.eafin = EAfin(self.sgen, self.solP, 1)
+
+if numeros:
+    self.sistema = numeros[0].subs(sust)
+    self.b       = Sistema([numeros[1]]).subs(sust)|1
 
 self.soluciones  = (self.eafin,)
 
@@ -12284,7 +12356,7 @@ def EcCombinacion(self, vector=None):
     de v, como en EcParametricas de EAfin.
     """
     x = letra_en_negrita(vector, r'\boldsymbol{v}')
-    return r'\left\{ ' + x + r'\in\mathbb{R}^' + latex(self.sistema.n) \
+    return r'\left\{ ' + x + r'\in\mathbb{R}^' + exponente_tex(self.sistema.n) \
         + r'\ \left|\ ' + latex(self.sistema) + x + '=' + latex(self.b) \
         + r'\right.\right\}'
 
@@ -14515,9 +14587,10 @@ Así podremos usar números racionales e irracionales (incluso el cuerpo
 de polinomios). 
 
 Como queremos que la librería emplee números racionales siempre que
-sea posible, definimos tres métodos generales: ~fracc(a,b)~ es la
-fracción $\frac{a}{b}$; ~numer(a,b)~; y ~denom(a,b)~ (véase la página
-siguiente). Para usar el número racional $\frac{1}{3}$ escribiremos
+sea posible, definimos cuatro funciones generales: ~racional(x)~ convierte
+un número en coma flotante en una fracción exacta; ~fracc(a,b)~ es la
+fracción $\frac{a}{b}$; y ~numer(a,b)~ y ~denom(a,b)~ son su numerador
+y su denominador (véase la página siguiente). Para usar el número racional $\frac{1}{3}$ escribiremos
 ~fracc(1,3)~, y para usar un número irracional como $\sqrt{2}$
 escribimos ~sympy.sqrt(2)~. 
 
@@ -14620,7 +14693,7 @@ los módulos =io= y =warnings= ni los siguientes nombres de uso interno: =Number
 =CreaLista=, =es_ristra=, =es_ristra_de_numeros=, =es_funcion_racional=, =elementoPivote=,
 =elementoAntiPivote=, =fin_del_argumento=, =trozos_del_desarrollo=, =flecha_resumen=, =componentes_del_tex=, =posiciones_resaltadas=, =bloques_sin_ceros=, =ceros_por_sistema=, =resalta_por_sistema=, =retoca_tex=, =TexDesarrollo=, =texYpasos=,
 =no_conmuta=, =SimboloMatriz=, =SimboloMatrizInvertible=, =SimboloVector=, =bloques_invertibles=, =tiene_inversa=, =TEX_DE_BLOQUES=, =es_bloque_vector=, =escritura_de_los_bloques=,
-=sin_pasos=, =TEXTOS_DE_SALIDA=, =idioma_en_uso=, =texto_de_salida=, =error_de_producto=, =error_de_indice=, =comprueba_indices_de_la_transformacion=, =transformaciones_hasta=, =error_de_dato_del_selector=, =error_no_cuadrada=, =error_singular=, =cuantos=, =fracciones_en_uso=, =salto_de_fila=, =en_un_notebook=, =muestra_tex=, =letra_en_negrita=, =nombres_indicados=, =nombres_de_incognitas=, =ecuaciones_alineadas=, =celdas_de_sumandos=, =CodigoLatex=, =estructura=, =lista_de_reglas= y =SistemaSimbol=.
+=sin_pasos=, =TEXTOS_DE_SALIDA=, =idioma_en_uso=, =texto_de_salida=, =error_de_producto=, =error_de_indice=, =comprueba_indices_de_la_transformacion=, =transformaciones_hasta=, =error_de_dato_del_selector=, =error_no_cuadrada=, =error_singular=, =cuantos=, =fracciones_en_uso=, =salto_de_fila=, =en_un_notebook=, =muestra_tex=, =letra_en_negrita=, =nombres_indicados=, =nombres_de_incognitas=, =ecuaciones_alineadas=, =celdas_de_sumandos=, =CodigoLatex=, =estructura=, =lista_de_reglas=, =exponente_tex= y =SistemaSimbol=.
 
 Una prueba (=tests/test_exportaciones.py=) comprueba que todo nombre nuevo del módulo está en una
 de las dos listas, de modo que al añadir una función hay que decidir si se exporta; otra comprueba
@@ -14997,6 +15070,7 @@ TEXTOS_DE_SALIDA = {
             'indices_de_variables': 'Los índices de las variables deben ser números enteros distintos entre 1 y {}',
             'solo_vectores':  'Solo se puede hacer con espacios afines de vectores de Rn',
             'GS_solo_reales': 'GS es para matrices de números reales: el producto punto de un vector complejo no nulo por sí mismo puede ser cero',
+            'opcion_de_normalizada': "La opción de normalizada debe ser 'Columnas' o 'Filas', y se ha indicado {!r}",
             'division_de_sistema': 'Un Sistema (un Vector, una Matrix) no se divide: multiplique por el inverso del número; por ejemplo, v*fracc(1, 2)',
             'polinomios_y_otros': 'No se pueden mezclar polinomios con vectores o matrices: son elementos de espacios distintos',
             'polinomios_de_distinta_variable': 'Los polinomios tienen que ser de la misma variable, y hay unos con la variable {} y otros con la variable {}',
@@ -15085,6 +15159,7 @@ TEXTOS_DE_SALIDA = {
             'indices_de_variables': 'The indices of the variables must be distinct integers between 1 and {}',
             'solo_vectores':  'This can only be done with affine spaces of vectors of Rn',
             'GS_solo_reales': 'GS is for matrices of real numbers: the dot product of a nonzero complex vector with itself can be zero',
+            'opcion_de_normalizada': "The option of normalizada must be 'Columnas' or 'Filas', and {!r} was given",
             'division_de_sistema': 'A Sistema (a Vector, a Matrix) is not divided: multiply by the inverse of the number; for example, v*fracc(1, 2)',
             'polinomios_y_otros': 'Polynomials cannot be mixed with vectors or matrices: they belong to different spaces',
             'polinomios_de_distinta_variable': 'The polynomials must have the same variable, and some have the variable {} and others the variable {}',
@@ -15482,6 +15557,10 @@ def no_conmuta(x):
     if isinstance(x, Sistema):
         return any(no_conmuta(e) for e in x)
     return getattr(x, 'is_commutative', True) is False
+
+def exponente_tex(n):
+    """Uso interno: un número escrito como superíndice de LaTeX (entre llaves si tiene más de una cifra)"""
+    return latex(n) if len(str(n)) == 1 else '{' + latex(n) + '}'
 
 def es_cero(x):
     """Indica si es cierto que el número (o la expresión simbólica) x es cero"""

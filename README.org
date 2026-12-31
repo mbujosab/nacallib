@@ -16,10 +16,11 @@ eliminación. NAcAL no solo resuelve sistemas de ecuaciones, invierte matrices, 
 matrices tanto por semejanza como por congruencia, etc. sino que muestra los pasos empleados para llegar al resultado
 como si se hiciera con lápiz y papel (ofreciendo el código \LaTeX{} para expresar todo el proceso). También permite
 trabajar con subespacios vectoriales y espacios afines (bases, sistemas generadores, ecuaciones cartesianas y
-paramétricas, complementos ortogonales, interseción, pertenecia, etc.). También puede trabajar de manera simbólica, pues
+paramétricas, complementos ortogonales, intersección, pertenencia, etc.). También puede trabajar de manera simbólica, pues
 emplea los objetos básicos del módulo [[https://www.sympy.org/en/index.html][Sympy]].
 
-La documentación explica la programación del código y sirve como material adicional al [[https://mbujosab.github.io/CursoDeAlgebraLineal/][libro del curso]] (este módulo es
+Para quien quiere usar el módulo está la [[https://mbujosab.github.io/nacallib/guia_de_uso.pdf][guía de uso]]: cómo plantear un ejercicio con NAcAL y qué orden hace
+cada tarea, lección a lección. La documentación completa explica la programación del código y sirve como material adicional al [[https://mbujosab.github.io/CursoDeAlgebraLineal/][libro del curso]] (este módulo es
 una implementación literal de lo mostrado en dicho libro).
 
 Puede ver el uso del módulo sin necesidad de instalar nada, tan solo accediendo a los Notebooks de Jupyter alojados en
