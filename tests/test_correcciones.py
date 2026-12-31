@@ -2283,3 +2283,67 @@ def test_InvMatF_no_cuenta_los_pasos_heredados():
     G, H = InvMatF(K), InvMatF(Matrix(K))
     assert G == H and G.pasos == H.pasos and G.tex == H.tex
     assert (T(G.TrF) & I(2)) == G
+
+
+def test_SubEspacio_de_un_Vector_pide_que_se_diga_cual():
+    v = Vector([1, 2, 3])
+    for intento in (lambda: SubEspacio(v), lambda: SubEspacio(Sistema([1, 2, 3])), lambda: EAfin(v, Vector([0, 0, 0]))):
+        with pytest.raises(ValueError, match='espacio_nulo'):
+            intento()
+    assert SubEspacio(Sistema([v])).dim == 1 and v.espacio_nulo().dim == 2
+    assert v.espacio_nulo() == Homogenea(v).enulo == ~SubEspacio(Sistema([v]))
+
+def test_sust_como_tupla_de_pares_vale_como_la_lista():
+    a, b = sympy.symbols('a b')
+    A = Matrix([[a, b], [2, 4]])
+    assert A.rango(sust=((a, 1), (b, 2))) == A.rango(sust=[(a, 1), (b, 2)]) == 1
+    assert A.subs(((a, 1), (b, 2))) == A.subs([(a, 1), (b, 2)]) == A.subs({a: 1, b: 2})
+    assert A.subs((a, 1)) == Matrix([[1, b], [2, 4]])            # un par suelto sigue valiendo
+
+
+# ---------------------------------------------------------------------------
+# Versión 0.5.68: entradas mal escritas que no avisaban (segunda auditoría)
+# ---------------------------------------------------------------------------
+
+def test_Matrix_con_una_lista_de_numeros_da_un_error_que_dice_como_se_escribe():
+    with pytest.raises(ValueError, match=r'Matrix\(\[\[0, 1\]\]\)'):
+        Matrix([0, 1])
+    assert Matrix([[0, 1]]).m == 1 and Matrix([[]]) == Matrix([Vector([])])
+
+
+def test_T_rechaza_las_abreviaturas_que_no_son_transformaciones():
+    for abreviatura in ((1, 2, 3, 4), (5,), ()):
+        with pytest.raises(ValueError):
+            T(abreviatura)
+    assert T({1}).abreviaturas == [{1}]            # el intercambio de un elemento consigo mismo
+
+
+def test_T_con_algo_que_no_es_un_Sistema_ni_una_T():
+    with pytest.raises(TypeError, match='escriba T'):
+        T({1, 2}) & {1, 3}
+    with pytest.raises(TypeError):
+        T({1, 2}) & 5
+
+
+def test_T_subs_deja_los_indices_como_estan():
+    a = sympy.symbols('a')
+    t = T([{1, 3}, (2, 1), (a, 1, 2)])
+    assert (I(3) & t.subs()) == (I(3) & T([{1, 3}, (2, 1)]) & T((a, 1, 2)))
+    assert (I(3) & t.subs([(a, 7)])) == (I(3) & T([{1, 3}, (2, 1), (7, 1, 2)]))
+    assert (I(3) & t.subs({a: 7})) == (I(3) & t.subs([(a, 7)]))
+
+
+def test_el_corte_llega_hasta_el_indice_indicado_tambien_si_es_0_o_negativo():
+    v = Vector([10, 20, 30])
+    assert v | slice(1, 0) == v                       # el 0 es el último
+    assert v | slice(1, -1) == Vector([10, 20])       # el -1, el penúltimo
+    assert v | slice(2, 3) == Vector([20, 30]) and v | slice(0, 0) == Vector([30])
+
+
+def test_los_enteros_de_SymPy_valen_como_indices_y_exponentes():
+    A, n = Matrix([[1, 2], [3, 4]]), sympy.Integer(2)
+    assert A**n == A*A and A**sympy.Integer(-1) == A**-1
+    assert A | n == A | 2 and n | A == 2 | A and A | (n, sympy.Integer(1)) == A | (2, 1)
+    assert T((2, 1))**n == T((2, 1))**2
+    r = sympy.Integer(A.rango())
+    assert A | r == A | 2

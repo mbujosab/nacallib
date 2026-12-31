@@ -23,6 +23,18 @@ def no_conmuta(x):
         return any(no_conmuta(e) for e in x)
     return getattr(x, 'is_commutative', True) is False
 
+def enteros_de_python(x):
+    """Uso interno: x con los enteros de SymPy convertidos en enteros de Python
+    (también dentro de una lista o una tupla); lo demás, sin cambios
+
+    Así un índice o un exponente que sale de una cuenta (un rango, una
+    dimensión) vale lo mismo que el número escrito a mano."""
+    if isinstance(x, sympy.Integer):
+        return int(x)
+    if isinstance(x, (list, tuple)):
+        return type(x)(enteros_de_python(e) for e in x)
+    return x
+
 def exponente_tex(n):
     """Uso interno: un número escrito como superíndice de LaTeX (entre llaves si tiene más de una cifra)"""
     return latex(n) if len(str(n)) == 1 else '{' + latex(n) + '}'
@@ -155,9 +167,14 @@ def CreaLista(t):
 def lista_de_reglas(sust):
     """Uso interno: las reglas de sustitución como lista de pares (símbolo, valor)
 
-    Admite una lista de pares, un solo par o un diccionario {símbolo: valor}.
+    Admite una lista (o una tupla) de pares, un solo par o un diccionario
+    {símbolo: valor}.
     """
-    return list(sust.items()) if isinstance(sust, dict) else CreaLista(sust)
+    if isinstance(sust, dict):
+        return list(sust.items())
+    if isinstance(sust, tuple) and sust and all(isinstance(par, (tuple, list)) and len(par) == 2 for par in sust):
+        return list(sust)        # una tupla de pares, y no un par suelto
+    return CreaLista(sust)
 
 
 def CreaSistema(t):
@@ -282,9 +299,10 @@ TEXTOS_DE_SALIDA = {
             'existe':         ('existe', 'existen'),
             'tal_que':        ('tal que', 'tales que'),
             'indices_de_variables': 'Los índices de las variables deben ser números enteros distintos entre 1 y {}',
-            'solo_vectores':  'Solo se puede hacer con espacios afines de vectores de Rn',
             'GS_solo_reales': 'GS es para matrices de números reales: el producto punto de un vector complejo no nulo por sí mismo puede ser cero',
             'opcion_de_normalizada': "La opción de normalizada debe ser 'Columnas' o 'Filas', y se ha indicado {!r}",
+            'subespacio_de_numeros': 'Con un Vector v hay que decir qué subespacio se quiere: SubEspacio(Sistema([v])) es el que genera v, y v.espacio_nulo() el de los vectores perpendiculares a v',
+            'matriz_de_numeros': 'Una matriz se escribe con una lista por cada fila: para una matriz de una fila escriba Matrix([{0}])',
             'division_de_sistema': 'Un Sistema (un Vector, una Matrix) no se divide: multiplique por el inverso del número; por ejemplo, v*fracc(1, 2)',
             'polinomios_y_otros': 'No se pueden mezclar polinomios con vectores o matrices: son elementos de espacios distintos',
             'polinomios_de_distinta_variable': 'Los polinomios tienen que ser de la misma variable, y hay unos con la variable {} y otros con la variable {}',
@@ -315,6 +333,7 @@ TEXTOS_DE_SALIDA = {
                                      '(o una lista de tuplas: T([(a, i), (b, j, k)]))'),
             'abreviatura_no_valida': ('{0} no es una abreviatura de una transformación elemental: use una tupla '
                                       '(a, i) o (a, i, j), un conjunto {{i, j}}, una lista de ellas o una T'),
+            'T_con_otro_objeto': 'Una T solo se compone con otra T o se aplica a un Sistema, y se ha recibido un objeto de tipo {}',
             'falta_la_T': ('Las transformaciones elementales se escriben con T: escriba T({0}) en lugar de {0}'),
             'aviso_de_precedencia': ('Si quería operar con componentes, use paréntesis; '
                                      'por ejemplo, (a|1) + (b|1), pues Python calcula a|1 + b|1 como a|(1 + b)|1'),
@@ -371,9 +390,10 @@ TEXTOS_DE_SALIDA = {
             'existe':         ('there exists', 'there exist'),
             'tal_que':        ('such that', 'such that'),
             'indices_de_variables': 'The indices of the variables must be distinct integers between 1 and {}',
-            'solo_vectores':  'This can only be done with affine spaces of vectors of Rn',
             'GS_solo_reales': 'GS is for matrices of real numbers: the dot product of a nonzero complex vector with itself can be zero',
             'opcion_de_normalizada': "The option of normalizada must be 'Columnas' or 'Filas', and {!r} was given",
+            'subespacio_de_numeros': 'With a Vector v you must say which subspace you want: SubEspacio(Sistema([v])) is the one spanned by v, and v.espacio_nulo() the one of the vectors perpendicular to v',
+            'matriz_de_numeros': 'A matrix is written with one list per row: for a one-row matrix write Matrix([{0}])',
             'division_de_sistema': 'A Sistema (a Vector, a Matrix) is not divided: multiply by the inverse of the number; for example, v*fracc(1, 2)',
             'polinomios_y_otros': 'Polynomials cannot be mixed with vectors or matrices: they belong to different spaces',
             'polinomios_de_distinta_variable': 'The polynomials must have the same variable, and some have the variable {} and others the variable {}',
@@ -402,6 +422,7 @@ TEXTOS_DE_SALIDA = {
                                      '(or a list of tuples: T([(a, i), (b, j, k)]))'),
             'abreviatura_no_valida': ('{0} is not an abbreviation of an elementary transformation: use a tuple '
                                       '(a, i) or (a, i, j), a set {{i, j}}, a list of them or a T'),
+            'T_con_otro_objeto': 'A T is only composed with another T or applied to a Sistema, and an object of type {} was received',
             'falta_la_T': ('Elementary transformations are written with T: write T({0}) instead of {0}'),
             'aviso_de_precedencia': ('If you meant to operate with components, use parentheses; '
                                      'for example, (a|1) + (b|1), since Python computes a|1 + b|1 as a|(1 + b)|1'),
@@ -1919,7 +1940,9 @@ class Sistema:
     def espacio_nulo(self, sust=[], Rn=[]):
         """SubEspacio de las soluciones de A x = 0 (el espacio nulo de una Matrix)
     
-        A.espacio_nulo() es lo mismo que SubEspacio(A) y que Homogenea(A).enulo.
+        A.espacio_nulo() es lo mismo que Homogenea(A).enulo y, si A es una
+        Matrix, que SubEspacio(A) (con otro Sistema, SubEspacio es el
+        subespacio que generan sus elementos).
     
         Parámetros:
             sust (list): reglas de sustitución de variables simbólicas
@@ -2011,6 +2034,7 @@ class Sistema:
         Vector([3, 6])
         
         """
+        j = enteros_de_python(j)
         if isinstance(j, int):
             if not -len(self) < j <= len(self):
                 raise IndexError(error_de_indice(self, j))
@@ -2021,7 +2045,8 @@ class Sistema:
         
         elif isinstance(j, slice):
             start = None if j.start is None else j.start-1 
-            stop  = None if j.stop  is None else (j.stop if j.stop>0 else j.stop-1)
+            # como en los índices, 0 es el último elemento y -1 el penúltimo: el corte llega hasta él
+            stop  = None if (j.stop is None or j.stop == 0) else j.stop
             step  = j.step  or 1
             return type(self) (self[slice(start,stop,step)])
     
@@ -2030,6 +2055,7 @@ class Sistema:
     
     def __ror__(self,i):
         """Hace exactamente lo mismo que el método __or__ por la derecha."""
+        i = enteros_de_python(i)
         for indice in (i if isinstance(i, (list,tuple)) else [i]):
             if not isinstance(indice, (int,list,tuple,slice)):
                 raise TypeError(error_de_dato_del_selector(indice, izquierda=True))
@@ -2909,6 +2935,7 @@ class Polinomio(Vector):
         >>> Polinomio(1 + 2*t + 3*t**2) | (1,3)
         Polinomio(1 + 3*t)
         """
+        j = enteros_de_python(j)
         if isinstance(j, int) and j > len(self):
             return sympy.S.Zero
         seleccion = Sistema.__or__(self, j)
@@ -3069,7 +3096,10 @@ class BlockM(Sistema):
         elif all([(isinstance(elemento, BlockV) and len(elemento)==len(listaInicial[0])) for elemento in listaInicial]):
             lista = listaInicial.copy()
     
-        elif listaInicial and not listaInicial[0]:
+        elif listaInicial and all(es_numero(elemento) for elemento in listaInicial):
+            raise ValueError(texto_de_salida('matriz_de_numeros').format(list(listaInicial)))
+    
+        elif listaInicial and not es_numero(listaInicial[0]) and not listaInicial[0]:
             lista = [BlockV([])]
     
         elif all([(es_ristra(elemento) and len(elemento)==len(listaInicial[0])) for elemento in listaInicial]):
@@ -3194,6 +3224,7 @@ class BlockM(Sistema):
         Vector([3, 4])
         
         """
+        i = enteros_de_python(i)
         if not isinstance(i, slice):
             for indice in (i if isinstance(i, (list,tuple)) else [i]):
                 if isinstance(indice, int):
@@ -3460,6 +3491,7 @@ class Matrix(BlockM):
     
     def __pow__(self,n):
         """Calcula la n-ésima potencia de una Matrix"""
+        n = enteros_de_python(n)
         if not isinstance(n,int): raise ValueError('La potencia no es un entero')
         if not self.es_cuadrada():  raise ValueError(error_no_cuadrada(self))
     
@@ -4191,6 +4223,8 @@ class T:
                 raise ValueError(texto_de_salida('no_es_transformacion').format('(a, i, i)'))
             if isinstance(abrv,set) and len(abrv)>2:
                 raise ValueError(texto_de_salida('no_es_intercambio'))
+            if isinstance(abrv,tuple) and len(abrv) not in (2, 3):
+                raise ValueError(texto_de_salida('abreviatura_no_valida').format(abrv))
             
         
         def simplificacionSimbolica(arg):
@@ -4255,6 +4289,10 @@ class T:
         if isinstance(other, Sistema):
             return other.__rand__(self)
     
+        if isinstance(other, (set, tuple, list)):
+            raise TypeError(texto_de_salida('falta_la_T').format(other))
+        raise TypeError(texto_de_salida('T_con_otro_objeto').format(type(other).__name__))
+    
     
     def __invert__(self):
         """Transpone la lista de abreviaturas (invierte su orden)"""
@@ -4305,6 +4343,7 @@ class T:
         
             return ~T( operaciones, rpr=self.rpr)
             
+        n = enteros_de_python(n)
         if not isinstance(n,int):
             raise ValueError('La potencia no es un entero')
     
@@ -4334,9 +4373,10 @@ class T:
         
         def sustitucion(operacion, regla_de_sustitucion):
             if isinstance(operacion, tuple):
-                return tuple(sympy.S(operacion).subs(lista_de_reglas(regla_de_sustitucion)) )
+                # solo se sustituye en el coeficiente: los índices son números enteros
+                return (sympy.S(operacion[0]).subs(lista_de_reglas(regla_de_sustitucion)),) + tuple(operacion[1:])
             elif isinstance(operacion, set):
-                return set(sympy.S(operacion).subs(lista_de_reglas(regla_de_sustitucion)) )
+                return set(operacion)
             elif isinstance(operacion, list):
                 return [sustitucion(item, regla_de_sustitucion) for item in operacion] 
             elif isinstance(operacion, T):
@@ -4537,6 +4577,9 @@ class SubEspacio:
         
         if not isinstance(data, Sistema):
             raise ValueError(' Argumento debe ser un Sistema o Matrix ')
+        if data and all(es_numero(e) for e in data):
+            # un Vector (o un Sistema de números) no dice qué subespacio se quiere
+            raise ValueError(texto_de_salida('subespacio_de_numeros'))
         
         if not data:
             if not Rn:
@@ -5027,6 +5070,14 @@ class EAfin:
         return ~SubEspacio(self.S.sgen.concatena(Sistema([self.v])))
     
     
+    def _coordenadas(self, elemento):
+        """Uso interno: Vector de las coordenadas de un elemento (los coeficientes de un polinomio, vec de una matriz)"""
+        return Vector(elemento.vec().lista) if isinstance(self.Rn, tuple) else Vector(elemento.lista)
+    
+    def _numero_de_coordenadas(self):
+        """Uso interno: número de coordenadas de los elementos"""
+        return self.Rn[0]*self.Rn[1] if isinstance(self.Rn, tuple) else self.Rn
+    
     def en_funcion_de(self, lista, rep=0):
         """Devuelve este EAfin expresado en función de las variables indicadas
     
@@ -5052,21 +5103,26 @@ class EAfin:
         ValueError que lleva los atributos tex y pasos de la eliminación
         hasta donde se pudo llegar (con ella se ve por qué no es posible).
     
+        En un espacio afín de polinomios las variables son los
+        coeficientes (la variable i es el coeficiente de grado i-1), y en
+        uno de matrices, las componentes en el orden de vec (por columnas).
+    
         Ejemplo:
         >>> E = EAfin( Sistema([Vector([-4, 3, -1, 1])]), Vector([320, 0, 80, 0]), 1 )
         >>> E.en_funcion_de( (1,) )
         EAfin(Sistema([Vector([1, -3/4, 1/4, -1/4])]), Vector([0, 240, 0, 80]), 1)
         """
-        if not isinstance(self.Rn, int):
-            raise ValueError(texto_de_salida('solo_vectores'))
         lista = list(lista) if isinstance(lista, (tuple, list)) else [lista]
         k     = self.S.dim
-        if not all(isinstance(i, int) and 0 < i <= self.Rn for i in lista) or len(set(lista)) < len(lista):
-            raise ValueError(texto_de_salida('indices_de_variables').format(self.Rn))
+        n     = self._numero_de_coordenadas()
+        if not all(isinstance(i, int) and 0 < i <= n for i in lista) or len(set(lista)) < len(lista):
+            raise ValueError(texto_de_salida('indices_de_variables').format(n))
         if len(lista) != k:
             raise ValueError(texto_de_salida('numero_de_variables').format(cuantos(k, 'variables'), len(lista)))
     
-        M  = Matrix(self.S.base).amplia(self.v).csis({k}) if k else Matrix([self.v])
+        # se trabaja con las coordenadas (los coeficientes de un polinomio, vec de una matriz)
+        base = [self._coordenadas(b) for b in self.S.base]
+        M  = Matrix(base).amplia(self._coordenadas(self.v)).csis({k}) if k else Matrix([self._coordenadas(self.v)])
         M  = M.apila(Matrix([[0]*k + [1]]), 1)
         W  = M.fullcopy()
         pasos, imposible = [], False
@@ -5092,9 +5148,9 @@ class EAfin:
             error.tex, error.pasos = tex, pasos   # la eliminación hasta donde se pudo llegar
             raise error
     
-        n = self.Rn
-        E = EAfin( Sistema([ tuple(range(1, n+1))|W|c for c in range(1, k+1) ]) if k else self.S,
-                   tuple(range(1, n+1))|W|(k+1), 1 )
+        elemento = self.S._elemento_de_coordenadas     # el vector, el polinomio o la matriz de esas coordenadas
+        E = EAfin( Sistema([ elemento(tuple(range(1, n+1))|W|c) for c in range(1, k+1) ]) if k else self.S,
+                   elemento(tuple(range(1, n+1))|W|(k+1)), 1 )
         E.tex, E.pasos, E.libres = tex, pasos, tuple(lista)
         if hasattr(self, '_vector'):
             E._vector = self._vector      # la letra indicada con repre
@@ -5283,11 +5339,18 @@ class EAfin:
             E = self
         else:
             raise ValueError(texto_de_salida('faltan_variables_libres'))
-        n, lista = E.Rn, list(E.libres)
+        n, lista = E._numero_de_coordenadas(), list(E.libres)
         vector   = getattr(self, '_vector', None)                # la letra indicada con repre
         letra    = vector if isinstance(vector, str) and '\\' not in vector else \
                    (latex(vector) if vector is not None and not isinstance(vector, str) else None)
-        nombres  = nombres_de_incognitas(incognitas if incognitas is not None else (letra or 'v'), n)
+        if isinstance(E.Rn, tuple):
+            # componentes de una matriz, en el orden de vec: m_{11}, m_{21},...
+            coma    = ',' if max(E.Rn) > 9 else ''
+            indices = [str(i) + coma + str(j) for j in range(1, E.Rn[1]+1) for i in range(1, E.Rn[0]+1)]
+            nombres = nombres_de_incognitas(incognitas if incognitas is not None else (letra or 'm'), n, indices)
+        else:
+            nombres = nombres_de_incognitas(incognitas if incognitas is not None else (letra or 'v'), n)
+        punto, generadores = E._coordenadas(E.v), [E._coordenadas(g) for g in E.S.sgen]
         # columnas de la base en el orden de los índices de sus variables libres
         orden    = sorted(range(len(lista)), key=lambda j: lista[j])
         libres_  = [lista[j] for j in orden]
@@ -5296,7 +5359,7 @@ class EAfin:
             raise ValueError(texto_de_salida('sin_variables_dependientes'))
         lineas = []
         for i in filas:
-            coeficientes = [i|E.v] + [ i|(E.S.sgen|(j+1)) for j in orden ]
+            coeficientes = [i|punto] + [ i|generadores[j] for j in orden ]
             lineas.append( (nombres[i-1], coeficientes) )
         if len(lineas) == 1:
             nombre, coeficientes = lineas[0]

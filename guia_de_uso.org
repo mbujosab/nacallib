@@ -117,9 +117,11 @@ larga, lo habitual es que se esté rehaciendo a mano algo que una orden ya hace.
    calculan por eliminación y muestran el desarrollo (el valor puede ser también otra letra o una
    expresión). El desarrollo se escribe con la letra, o con el valor ya puesto si se añade
    ~repsust=1~; este último argumento lo admiten las formas escalonadas (~K~, ~L~, ~R~, ~U~,
-   ~UR~), los métodos ~inversa()~ y ~determinante()~, ~InvMat~, ~Homogenea~, ~SEL~, ~Cartesianas~, ~Interseccion~, ~Determinante~,
-   ~DiagonalizaC~ y ~aplicaPasos~. En lo demás (~EAfin~, etc.) se sustituye antes, con
-   ~A.subs((c, 3))~. La diagonalización por semejanza (~DiagonalizaS~, ~DiagonalizaO~) no admite
+   ~UR~, ~elim~ y las formas con otro nombre, como ~Elim~), los métodos ~inversa()~ y ~determinante()~, ~InvMat~, ~InvMatF~, ~InvMatFC~, ~Homogenea~, ~SEL~, ~Cartesianas~, ~Interseccion~, ~Determinante~,
+   ~DiagonalizaC~ y ~aplicaPasos~. Admiten ~sust~, sin desarrollo que mostrar, ~rango()~,
+   ~es_invertible()~, ~es_singular()~, ~det()~, ~span()~, ~espacio_nulo()~, ~sel()~ y ~SubEspacio~. En lo demás (~EAfin~, etc.) se
+   sustituye antes, con ~A.subs((c, 3))~. Las reglas se escriben como una lista de pares; también vale un
+   solo par o un diccionario, ~sust={c: 3}~. La diagonalización por semejanza (~DiagonalizaS~, ~DiagonalizaO~) no admite
    ~sust~: el método parte de los autovalores, así que o se sustituye antes, o se dan los
    autovalores escritos con la letra.
 8. *El orden de los pasos es el de NAcAL*, que es el del libro. Solo cuando, mirando la matriz,
@@ -3009,8 +3011,8 @@ que se verían los demás. Hay que ir a la eliminación de la que sale:
   se hace con la matriz que tiene los generadores de los dos.
 - Si es el espacio nulo de una matriz, para saber si un vector está en él basta multiplicar la
   matriz por el vector.
-- Cada valor encontrado se comprueba aparte. Un ~SubEspacio~ no tiene ~subs~: el valor se da a los
-  vectores o a la matriz (que sí lo tienen) antes de crear el subespacio.
+- Cada valor encontrado se comprueba aparte. Un ~SubEspacio~ no tiene ~subs~: el valor se da al
+  crearlo, con ~SubEspacio(Z, sust=[(k, 1)])~, o antes a los vectores o a la matriz, que sí lo tienen.
 
 Por ejemplo, estos dos vectores generan, para casi todos los valores de $k$, un subespacio de
 dimensión 2:

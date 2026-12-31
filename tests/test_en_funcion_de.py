@@ -1,5 +1,6 @@
 """El conjunto de soluciones en función de unas variables (Sección 12.3 del libro)."""
 import itertools
+import sympy
 import pytest
 from nacal import *
 from nacal.nacal import TEXTOS_DE_SALIDA   # no se exporta
@@ -91,9 +92,26 @@ def test_numero_de_indices():
 
 
 def test_espacio_afin_de_matrices():
-    E = EAfin(Sistema([Matrix([[1, 0], [0, 0]])]), Matrix([[0, 1], [0, 0]]))
-    with pytest.raises(ValueError, match='vectores de Rn'):
-        E.en_funcion_de((1,))
+    # desde la 0.5.68 funciona: las variables son las componentes, en el orden de vec
+    E = EAfin(Sistema([Matrix([[1, 0], [0, 1]]), Matrix([[0, 1], [1, 0]])]), Matrix([[0, 1], [0, 0]]))
+    F = E.en_funcion_de((1, 2))
+    assert F == E and F.libres == (1, 2) and all(isinstance(g, Matrix) for g in F.S.sgen)
+    assert F.S.sgen.lista == [Matrix([[1, 0], [0, 1]]), Matrix([[0, 1], [1, 0]])] and F.v == Matrix([[0, 1], [0, 0]])
+    tex = E.EcDespejadas(libres=(1, 2))
+    assert 'm_{12}&={}&1' in tex and 'm_{21}' in tex and 'm_{22}&={}&&&m_{11}' in tex
+    assert 'A_{12}' in E.repre('A').EcDespejadas(libres=(1, 2))
+    with pytest.raises(ValueError):
+        E.en_funcion_de((1, 4))            # m_11 y m_22 no se pueden elegir libremente
+
+
+def test_espacio_afin_de_polinomios():
+    t = sympy.symbols('t')
+    E = EAfin(Sistema([Polinomio(1 + t), Polinomio(t**2)]), Polinomio(t))
+    F = E.en_funcion_de((1, 3))
+    assert F == E and all(isinstance(g, Polinomio) for g in F.S.sgen) and isinstance(F.v, Polinomio)
+    assert E.EcDespejadas(libres=(1, 3)) == 'v_{2}=1 + v_{1}'
+    with pytest.raises(ValueError):
+        E.en_funcion_de((1, 2))
 
 
 def test_muestra_los_pasos_tambien_si_no_se_puede(monkeypatch):
