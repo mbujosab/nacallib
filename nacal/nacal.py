@@ -148,6 +148,13 @@ def CreaLista(t):
     """Devuelve t si t es una lista; si no devuelve la lista [t]"""
     return t if isinstance(t, list) else [t]
 
+def lista_de_reglas(sust):
+    """Uso interno: las reglas de sustitución como lista de pares (símbolo, valor)
+
+    Admite una lista de pares, un solo par o un diccionario {símbolo: valor}.
+    """
+    return list(sust.items()) if isinstance(sust, dict) else CreaLista(sust)
+
 
 def CreaSistema(t):
     """Devuelve t si t es un Sistema; si no devuelve un Sistema que contiene t"""
@@ -272,6 +279,8 @@ TEXTOS_DE_SALIDA = {
             'tal_que':        ('tal que', 'tales que'),
             'indices_de_variables': 'Los índices de las variables deben ser números enteros distintos entre 1 y {}',
             'solo_vectores':  'Solo se puede hacer con espacios afines de vectores de Rn',
+            'GS_solo_reales': 'GS es para matrices de números reales: el producto punto de un vector complejo no nulo por sí mismo puede ser cero',
+            'division_de_sistema': 'Un Sistema (un Vector, una Matrix) no se divide: multiplique por el inverso del número; por ejemplo, v*fracc(1, 2)',
             'polinomios_y_otros': 'No se pueden mezclar polinomios con vectores o matrices: son elementos de espacios distintos',
             'polinomios_de_distinta_variable': 'Los polinomios tienen que ser de la misma variable, y hay unos con la variable {} y otros con la variable {}',
             'ortogonal_de_polinomios': 'El complemento ortogonal no está definido para subespacios de polinomios (entre polinomios no hay un producto escalar fijado)',
@@ -358,6 +367,8 @@ TEXTOS_DE_SALIDA = {
             'tal_que':        ('such that', 'such that'),
             'indices_de_variables': 'The indices of the variables must be distinct integers between 1 and {}',
             'solo_vectores':  'This can only be done with affine spaces of vectors of Rn',
+            'GS_solo_reales': 'GS is for matrices of real numbers: the dot product of a nonzero complex vector with itself can be zero',
+            'division_de_sistema': 'A Sistema (a Vector, a Matrix) is not divided: multiply by the inverse of the number; for example, v*fracc(1, 2)',
             'polinomios_y_otros': 'Polynomials cannot be mixed with vectors or matrices: they belong to different spaces',
             'polinomios_de_distinta_variable': 'The polynomials must have the same variable, and some have the variable {} and others the variable {}',
             'ortogonal_de_polinomios': 'The orthogonal complement is not defined for subspaces of polynomials (there is no fixed inner product between polynomials)',
@@ -1627,11 +1638,10 @@ class Sistema:
         
         def sustitucion(elemento, regla_de_sustitucion):
             if es_numero(elemento):
-                return racional(sympy.S(elemento).subs(CreaLista(regla_de_sustitucion)))
+                return racional(sympy.S(elemento).subs(lista_de_reglas(regla_de_sustitucion)))
             else:
-                return elemento.subs(CreaLista(regla_de_sustitucion))
+                return elemento.subs(lista_de_reglas(regla_de_sustitucion))
             
-        reglas = CreaLista(sust)
         NuevoSistema = self.fullcopy()
         NuevoSistema.lista = [sustitucion(elemento, sust) for elemento in NuevoSistema]
         return NuevoSistema
@@ -2091,6 +2101,10 @@ class Sistema:
         """Devuelve el opuesto de un Sistema"""
         return -1*self
     
+    
+    def __truediv__(self, x):
+        """La división no está definida: da un error que dice cómo se escribe (v*fracc(1, 2))"""
+        raise TypeError(texto_de_salida('division_de_sistema'))
     
     def __mul__(self,x):
         """Multiplica un Sistema por un número, Vector o una Matrix a su derecha
@@ -3467,6 +3481,8 @@ class Matrix(BlockM):
             return (-1)**(f+c)*(excl(f)|self|excl(c)).det()
                                                                    
         A = Matrix(self.subs(sust))
+        if A.m == 0:
+            return sympy.Integer(1)      # la matriz vacía: un producto sin factores
         if A.m == 1:
             return 1|A|1
     
@@ -3511,6 +3527,8 @@ class Matrix(BlockM):
         True
         """
         A = Matrix(self)
+        if any(es_numero(e) and sympy.S(e).is_real is False for columna in A for e in columna):
+            raise ValueError(texto_de_salida('GS_solo_reales'))
         letra   = lambda l, i: '\\boldsymbol{%s}_{%d}' % (l, i)
         sistema = lambda k: '\\big[' + ''.join(letra('z' if i <= k else 'y', i) + ';\\,'
                                                for i in range(1, A.n+1)) + '\\big]'
@@ -4301,13 +4319,13 @@ class T:
         
         def sustitucion(operacion, regla_de_sustitucion):
             if isinstance(operacion, tuple):
-                return tuple(sympy.S(operacion).subs(CreaLista(regla_de_sustitucion)) )
+                return tuple(sympy.S(operacion).subs(lista_de_reglas(regla_de_sustitucion)) )
             elif isinstance(operacion, set):
-                return set(sympy.S(operacion).subs(CreaLista(regla_de_sustitucion)) )
+                return set(sympy.S(operacion).subs(lista_de_reglas(regla_de_sustitucion)) )
             elif isinstance(operacion, list):
                 return [sustitucion(item, regla_de_sustitucion) for item in operacion] 
             elif isinstance(operacion, T):
-                return operacion.subs(CreaLista(regla_de_sustitucion)) 
+                return operacion.subs(lista_de_reglas(regla_de_sustitucion)) 
             
         return T([sustitucion(operacion, sust) for operacion in self.abreviaturas], rpr=self.rpr)
     
@@ -6586,8 +6604,9 @@ class DiagonalizaS(Matrix):
             característico), cada uno repetido tantas veces como indica
             su multiplicidad algebraica
         rep (bool): si es cierto se muestran en Jupyter los pasos dados
-        repType (int): con rep, elige entre varias maneras de escribir el
-            desarrollo (0, la habitual)
+        repType (int): elige entre varias maneras de escribir el desarrollo
+            (0, la habitual). Solo cambia lo que se muestra con rep (y el
+            atributo tex): sin rep no se muestra nada, tampoco con repType
 
     El método parte de los autovalores, así que no hay argumento sust:
     si la matriz tiene un parámetro, o se sustituye antes (A.subs) o

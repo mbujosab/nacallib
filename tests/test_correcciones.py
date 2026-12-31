@@ -2164,3 +2164,25 @@ def test_sust_en_Cartesianas_rprElim_rango_y_subs():
     # rango, es_singular y es_invertible admiten sust
     assert A.rango() == 2 and A.rango(sust=[(a, 1)]) == 1 and A.rango([(a, 5)]) == 2
     assert A.es_singular(sust=[(a, 1)]) and not A.es_singular() and A.es_invertible() and not A.es_invertible([(a, 1)])
+
+
+def test_cinco_cuestiones_menores_de_la_auditoria():
+    k = sympy.Symbol('k')
+    A = Matrix([[k, 1], [1, 1]])
+    # sust como diccionario o como un solo par
+    assert A.subs({k: 1}) == A.subs([(k, 1)]) == A.subs((k, 1)) == Matrix([[1, 1], [1, 1]])
+    assert A.K(sust={k: 1}) == A.K(sust=[(k, 1)]) and A.rango(sust={k: 1}) == 1
+    assert A.determinante(sust={k: 3}) == 2 and A.det(sust={k: 3}) == 2
+    assert T((k, 1)).subs({k: 2}) == T((2, 1))
+    # determinante de la matriz vacía
+    assert Matrix([]).det() == 1 == Determinante(Matrix([])).valor
+    # GS solo para números reales
+    with pytest.raises(ValueError):
+        Matrix([[1, sympy.I], [sympy.I, 1]]).GS()
+    assert Matrix([[1, 1], [0, 1]]).GS() == Matrix([[1, 0], [0, 1]])
+    assert Matrix([[1, k], [0, 1]]).GS() == Matrix([[1, 0], [0, 1]])          # con letras sigue funcionando
+    # la división de un Sistema da un mensaje que dice cómo se escribe
+    for division in (lambda: Vector([2, 4])/2, lambda: A/2, lambda: Sistema([Vector([1, 2])])/3):
+        with pytest.raises(TypeError, match='fracc'):
+            division()
+    assert Vector([2, 4])*fracc(1, 2) == Vector([1, 2])
