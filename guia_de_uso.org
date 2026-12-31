@@ -117,10 +117,11 @@ larga, lo habitual es que se esté rehaciendo a mano algo que una orden ya hace.
    calculan por eliminación y muestran el desarrollo (el valor puede ser también otra letra o una
    expresión). El desarrollo se escribe con la letra, o con el valor ya puesto si se añade
    ~repsust=1~; este último argumento lo admiten las formas escalonadas (~K~, ~L~, ~R~, ~U~,
-   ~UR~), los métodos ~inversa()~ y ~determinante()~, ~InvMat~, ~Homogenea~, ~SEL~, ~Cartesianas~, ~Interseccion~, ~Determinante~, ~DiagonalizaS~,
-   ~DiagonalizaC~ y ~aplicaPasos~. En lo demás
-   (~rango()~, ~es_invertible()~, ~EAfin~, ~DiagonalizaO~, etc.) se sustituye antes, con
-   ~A.subs((c, 3))~.
+   ~UR~), los métodos ~inversa()~ y ~determinante()~, ~InvMat~, ~Homogenea~, ~SEL~, ~Cartesianas~, ~Interseccion~, ~Determinante~,
+   ~DiagonalizaC~ y ~aplicaPasos~. En lo demás (~EAfin~, etc.) se sustituye antes, con
+   ~A.subs((c, 3))~. La diagonalización por semejanza (~DiagonalizaS~, ~DiagonalizaO~) no admite
+   ~sust~: el método parte de los autovalores, así que o se sustituye antes, o se dan los
+   autovalores escritos con la letra.
 8. *El orden de los pasos es el de NAcAL*, que es el del libro. Solo cuando, mirando la matriz,
    otro orden es inmediato y acorta de verdad el desarrollo, se indican los pasos a mano con
    ~aplicaPasos~. También se indican a mano cuando se quiere un desarrollo sin fracciones para

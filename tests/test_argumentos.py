@@ -1,4 +1,5 @@
 """Argumentos uniformes entre funciones equivalentes (etapa 2 de la revisión de coherencia)."""
+import pytest
 import sympy
 
 from nacal import *
@@ -24,12 +25,21 @@ def test_Determinante_admite_rep_ademas_de_disp():
     assert Determinante(N, rep=0).tex == Determinante(N).tex
     assert Determinante(A, 0, [(a, 3)]).valor == Determinante(A, sust=[(a, 3)], rep=0).valor == 2
 
-def test_DiagonalizaS_admite_sust():
+def test_la_diagonalizacion_por_semejanza_no_admite_sust():
+    # el método parte de los autovalores: con un parámetro se sustituye antes,
+    # o se dan los autovalores en función de él (decisión del 2026-12-31)
     B = Matrix([[2, 1], [1, a]])
-    D = DiagonalizaS(B, [1, 3], sust=[(a, 2)])
     E = DiagonalizaS(Matrix([[2, 1], [1, 2]]), [1, 3])
-    assert D == E and D.S == E.S
-    assert D == B.diagonalizaS([1, 3], sust=[(a, 2)])
+    D = DiagonalizaS(B.subs([(a, 2)]), [1, 3])
+    assert D == E and D.S == E.S and D == B.subs([(a, 2)]).diagonalizaS([1, 3])
+    for llamada in (lambda: DiagonalizaS(B, [1, 3], sust=[(a, 2)]), lambda: B.diagonalizaS([1, 3], sust=[(a, 2)]),
+                    lambda: B.diagonalizaO([1, 3], sust=[(a, 2)]), lambda: DiagonalizaS(B, [1, 3], repsust=1)):
+        with pytest.raises(TypeError):
+            llamada()
+    C = Matrix([[a, 1], [1, a]])
+    assert C.diagonalizaS([a + 1, a - 1]) == Matrix([[a - 1, 0], [0, a + 1]]) == C.diagonalizaO([a + 1, a - 1])
+    Q = DiagonalizaO(C, [a + 1, a - 1])
+    assert (~Q.Q * C * Q.Q - Q).es_nulo()
 
 
 def test_argumentos_por_defecto_mutables_vigilados():

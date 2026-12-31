@@ -1583,13 +1583,13 @@ def test_repsust_hace_lo_mismo_en_todas_las_ordenes_con_sust():
 def test_repsust_en_determinante_y_diagonalizaciones():
     """Con sust se calcula con el valor; el desarrollo se dibuja con el
     símbolo salvo que se pida repsust (como en la eliminación)."""
+    # la diagonalización por semejanza no admite sust desde la 0.5.63 (véase test_argumentos.py)
     z = sympy.symbols('zeta')
     A = Matrix([[1, z], [z, 4]])
     S = Matrix([[z, 0], [1, 3]])
     ordenes = [
         (lambda **k: Determinante(A, **k),         lambda: Determinante(A.subs([(z, 2)]))),
         (lambda **k: DiagonalizaC(A, **k),         lambda: DiagonalizaC(A.subs([(z, 2)]))),
-        (lambda **k: DiagonalizaS(S, [z, 3], **k), lambda: DiagonalizaS(S.subs([(z, 2)]), [2, 3])),
     ]
     for orden, con_el_valor in ordenes:
         simbolo = orden(sust=[(z, 2)])

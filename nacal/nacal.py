@@ -3650,12 +3650,14 @@ class Matrix(BlockM):
         
         return Determinante(self, rep, sust, repsust=repsust).valor
                            
-    def diagonalizaS(self, espectro, rep=False, sust=[], repsust=False):
+    def diagonalizaS(self, espectro, rep=False):
         """Diagonaliza por semejanza (véase el texto de ayuda de la clase DiagonalizaS)"""
+        # El método parte de los autovalores, así que no admite reglas de sustitución (hasta la
+        # versión 0.5.62 tenía los argumentos sust y repsust): si la matriz tiene un parámetro,
+        # o se sustituye antes (A.subs) o se indican los autovalores en función de él.
+        sust = sustd = []
         D            = Matrix(self).copy().subs(sust)
-        # Dd es la matriz que se muestra en el desarrollo: con los símbolos, salvo que se pida
-        # repsust (como en la eliminación). El cálculo se hace con D.
-        sustd        = sust if (repsust or not sust) else []
+        # Dd es la matriz que se muestra en el desarrollo. El cálculo se hace con D.
         Dd           = Matrix(self).copy().subs(sustd)
         if isinstance(espectro, list):   # si no lo es, lo dicen las comprobaciones
             espectrod = [sympy.S(l).subs(sustd) for l in espectro]
@@ -3825,8 +3827,9 @@ class Matrix(BlockM):
         return D   
         
     
-    def diagonalizaO(self, espectro, sust=[]):
+    def diagonalizaO(self, espectro):
         """Diagonaliza ortogonalmente (véase el texto de ayuda de la clase DiagonalizaO)"""
+        sust = []      # como diagonalizaS, parte de los autovalores y no admite reglas de sustitución
         D            = Matrix(self).copy().subs(sust)
         
         if not D.es_simetrica():
@@ -6589,9 +6592,10 @@ class DiagonalizaS(Matrix):
         rep (bool): si es cierto se muestran en Jupyter los pasos dados
         repType (int): con rep, elige entre varias maneras de escribir el
             desarrollo (0, la habitual)
-        sust (list): reglas de sustitución de variables simbólicas
-        repsust (bool): si es cierto, el desarrollo se escribe con los valores
-            de sust ya puestos; si no, con los símbolos
+
+    El método parte de los autovalores, así que no hay argumento sust:
+    si la matriz tiene un parámetro, o se sustituye antes (A.subs) o
+    se indican los autovalores en función de él.
 
     Atributos:
         S (Matrix): matriz invertible tal que S**-1 * A * S == D. Son
@@ -6612,12 +6616,10 @@ class DiagonalizaS(Matrix):
     >>> D.S**-1 * A * D.S == D
     True
     """
-    def __init__(self, sistema, espectro, rep=0, repType=0, sust=[], repsust=0):
+    def __init__(self, sistema, espectro, rep=0, repType=0):
         """Inicializa la diagonalización (véase el texto de ayuda de la clase)"""
         A = Matrix(sistema)
-        D = A.diagonalizaS(espectro, sust=sust, repsust=repsust)
-        if sust and repsust:
-            A = A.fullcopy().subs(sust)
+        D = A.diagonalizaS(espectro)
         
         if rep:
             nan   = sympy.symbols(r'\ ')
