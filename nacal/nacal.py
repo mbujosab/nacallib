@@ -4562,19 +4562,23 @@ class SubEspacio:
             #    return all ([ (other.cart*v.vec()).es_nulo() for v in self.sgen ])
             
         elif isinstance(other, EAfin):
-            return other.v.es_nulo() and self.contenido_en(other.S)
+            return self.vector_nulo() in other and self.contenido_en(other.S)   # el vector nulo tiene que estar en other
     
     
     def __eq__(self, other):
-        """Indica si un subespacio de Rn es igual a otro"""
+        """Indica si un subespacio de Rn es igual a otro
+    
+        Con un objeto que no es un SubEspacio ni un EAfin es False; con un
+        subconjunto de otro espacio da un error.
+        """
+        if not isinstance(other, (SubEspacio, EAfin)):
+            return False
         self, other = self.en_el_mismo_espacio(other)
         self.verificacion(other)
         return self.contenido_en(other) and other.contenido_en(self)
     
     def __ne__(self, other):
         """Indica si un subespacio de Rn es distinto de otro"""
-        self, other = self.en_el_mismo_espacio(other)
-        self.verificacion(other)
         return not (self == other)
     
     
@@ -4861,13 +4865,13 @@ class EAfin:
             if not isinstance(other, Vector) or other.n != self.Rn:
                 raise ValueError\
                     ('El Vector no tiene el número adecuado de componentes')
-            return self.S.cart*other == (self.S.cart)*self.v
+            return (self.S.cart*(other - self.v)).es_nulo()
         
         elif isinstance(self.S.sgen|1, Matrix):
             if not isinstance(other, Matrix) or (other.m,other.n) != self.Rn:
                 raise ValueError\
                     ('La matriz no tiene el orden adecuado')        
-            return self.S.cart*other.vec() == self.S.cart*self.v.vec()
+            return (self.S.cart*(other - self.v).vec()).es_nulo()
     
     
     def contenido_en(self, other):
@@ -4883,7 +4887,14 @@ class EAfin:
     
     
     def __eq__(self, other):
-        """Indica si un EAfin de Rn es igual a other"""
+        """Indica si un EAfin de Rn es igual a other
+    
+        Con un objeto que no es un SubEspacio ni un EAfin es False (también
+        con set(), el conjunto vacío que da un sistema sin solución); con
+        un subconjunto de otro espacio da un error.
+        """
+        if not isinstance(other, (SubEspacio, EAfin)):
+            return False
         self, other = self.en_el_mismo_espacio(other)
         self.verificacion(other)
         return self.contenido_en(other) and other.contenido_en(self)
@@ -5627,7 +5638,7 @@ class SEL:
     def __eq__(self, other):
         """Indica si dos sistemas de ecuaciones tienen las mismas soluciones"""
         if not isinstance(other, SEL):
-            raise ValueError('El argumento debe ser SEL (Sist de Ecuaciones Lineales).')
+            return False
         
         return self.soluciones == other.soluciones
     def en_funcion_de(self, lista, rep=0):

@@ -2107,3 +2107,33 @@ def test_escalonar_un_Sistema_que_no_es_Matrix():
         assert len(set(map(tuple, no_nulas))) == len(no_nulas)
         assert SubEspacio(Sistema(list(L))) == SubEspacio(SM)                   # generan lo mismo
         assert L == (SM.copy() & T(L.pasos[1]))                                 # los pasos reproducen el resultado
+
+
+def test_comparaciones_de_SubEspacio_y_EAfin():
+    S = SubEspacio(Sistema([Vector([1, 0, 0]), Vector([0, 1, 0])]))
+    # el mismo conjunto, escrito como espacio afín con un punto no nulo
+    E = EAfin(Sistema([Vector([1, 0, 0]), Vector([0, 1, 0])]), Vector([2, 3, 0]), 1)
+    C = Cartesianas(Sistema([Vector([1, 0, 0]), Vector([0, 1, 0])]), Vector([2, 3, 0])).eafin
+    assert E == S and S == E and S.contenido_en(E) and E.contenido_en(S) and C == S and not (S != E)
+    F = EAfin(S, Vector([0, 0, 1]))
+    assert S != F and F != S and not S.contenido_en(F)
+    assert SubEspacio(Sistema([Vector([1, 0, 0])])).contenido_en(E)
+    # con raíces: el mismo punto escrito de dos maneras
+    r2 = sympy.sqrt(2)
+    G = EAfin(Sistema([Vector([0, 1])]), Vector([1/(1 + r2), 0]), 1)
+    assert Vector([r2 - 1, 0]) in G and Vector([r2 - 1, 5]) in G and Vector([r2, 0]) not in G
+    assert G == EAfin(Sistema([Vector([0, 1])]), Vector([r2 - 1, 0]), 1)
+    M = EAfin(Sistema([Matrix([[1, 0], [0, 0]])]), Matrix([[0, 1/(1 + r2)], [0, 0]]), 1)
+    assert Matrix([[3, r2 - 1], [0, 0]]) in M and Matrix([[3, r2], [0, 0]]) not in M
+    # con objetos de otro tipo: False, sin error
+    for X in (S, E):
+        assert not (X == 3) and X != 3 and X != None and X != set() and not (set() == X) and X != [1]
+        assert X in [1, X] and X not in [1, 'a', set()]
+    B = Matrix([[1, 2], [2, 4]])
+    assert SEL(B, Vector([1, 3])) != SEL(B, Vector([1, 2])) and SEL(B, Vector([1, 2])) == SEL(2*B, Vector([2, 4]))
+    assert SEL(B, Vector([1, 3])) == SEL(B, Vector([0, 1])) and SEL(B, Vector([1, 2])) != 3
+    # con subconjuntos de otro espacio sigue dando un error
+    with pytest.raises(ValueError):
+        S == SubEspacio(Sistema([Vector([1, 0])]))
+    with pytest.raises(ValueError):
+        E != EAfin(Sistema([Vector([1, 0])]), Vector([0, 1]))
