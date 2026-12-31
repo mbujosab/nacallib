@@ -4774,10 +4774,12 @@ dprint(Cch * ~Cch == Ach)
 
 *Quiero una base ortogonal respecto de otro producto escalar.* Con una matriz $\Mat{A}$ simétrica
 y definida positiva, $\Vect{x}\Mat{A}\Vect{y}$ es un producto escalar en $\mathbb{R}^n$
-({{{libro(target:ProductoEscalar,producto escalar)}}}; apéndice de la lección 19 del libro), y se escribe tal cual: ~x*A*y~. El método
-~GS()~ usa el producto punto, así que con otro producto escalar los pasos de Gram-Schmidt se dan
-a mano: a cada vector se le resta su proyección sobre cada uno de los anteriores, con los
-cocientes de la lección 13 calculados con el producto nuevo. Con la matriz ~Ach~ y dos vectores:
+({{{libro(target:ProductoEscalar,producto escalar)}}}; apéndice de la lección 19 del libro), y se escribe tal cual: ~x*A*y~. El libro
+expone el método de Gram-Schmidt con el producto punto, y eso es lo que hace ~GS()~. Con otro
+producto escalar el libro no lo desarrolla, pero sí da lo que hace falta: la proyección sobre unos
+vectores ortogonales se calcula con los mismos cocientes de la lección 13, escritos con el producto
+escalar que se use (al final de la lección 13 del libro). Así, los pasos se dan a mano: a cada vector se le resta su proyección sobre
+cada uno de los anteriores. Con la matriz ~Ach~ y dos vectores:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 wa1 = Vector([1, 0, 0])

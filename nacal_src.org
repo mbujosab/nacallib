@@ -65,7 +65,7 @@
 Módulo nacal: Notación Asociativa para un curso de Álgebra Lineal (NAcAL).
 """
 
-__version__ = "0.5.66"
+__version__ = "0.5.67"
 __author__  = "Marcos Bujosa"
 __name__    = "nacal"
 
@@ -1187,7 +1187,9 @@ def sel(self, v, rep=False, sust=[]):
     """Devuelve el conjunto de las soluciones x de sistema*x=v
 
     Es SEL(sistema, v, rep, sust).eafin: un EAfin, o el conjunto vacío,
-    set(), si no hay solución.
+    set(), si no hay solución. Con varios lados derechos (v es una
+    Matrix) es el Sistema de los conjuntos de soluciones de cada uno
+    (el atributo soluciones de SEL).
 
     Parámetros:
         v (Vector): lado derecho
@@ -1201,7 +1203,8 @@ def sel(self, v, rep=False, sust=[]):
     >>> A.sel(Vector([1,3]))
     set()
     """
-    return SEL(self, v, rep, sust).eafin
+    soluciones = SEL(self, v, rep, sust)
+    return soluciones.eafin if hasattr(soluciones, 'eafin') else soluciones.soluciones
 
 #+END_SRC
 
@@ -7747,7 +7750,7 @@ class InvMatF(Sistema):
     
         pasos = S.elim(26).elim(26).elim(14).pasos
         A = T(pasos[0]) & I(sistema.n)
-        A.tex, A.pasos = texYpasos(sistema.concatena(I(sistema.n),1), pasos, rep, sust, repsust)
+        A.tex, A.pasos = texYpasos(sin_pasos(sistema).concatena(I(sistema.n),1), pasos, rep, sust, repsust)
         if sistema.subs(sust).es_singular():
             raise ValueError(error_singular(sistema.subs(sust)))
         A.TrF = T(A.pasos[0])
@@ -7894,8 +7897,7 @@ proceso en el atributo =tex= y las transformaciones en =pasos=, =TrF=
 (filas) y =TrC= (columnas). Las clases =DiagonalizaS=, =DiagonalizaO=
 y =DiagonalizaC= (descritas más abajo) son otra manera de llamar a
 estos métodos: ~DiagonalizaS(A, espectro)~ es lo mismo que
-~A.diagonalizaS(espectro)~ (salvo que la clase =DiagonalizaO= no
-admite =sust=: con ella se sustituye antes).
+~A.diagonalizaS(espectro)~.
 
 Si la lista no contiene los autovalores de la matriz con sus
 multiplicidades, se produce un error que indica el motivo.
@@ -10101,7 +10103,8 @@ nos dirá si es cierto que ~A~ es un ~SubEspacio~ de ~B~.
 Para comprobar si un ~SubEspacio~ ~A~ está contenido en un
 ~SubEspacio~ ~B~, basta verificar si todos los vectores del sistema
 generador de ~A~ son solución de las ecuaciones cartesianas de ~B~. Si
-~B~ es un ~EAfin~, entonces ~B.v~ debe ser nulo y ~A~ debe estar
+~B~ es un ~EAfin~, entonces el vector nulo debe pertenecer a ~B~ (es
+decir, ~B~ es un subespacio, aunque ~B.v~ no sea nulo) y ~A~ debe estar
 contenido en ~B.S~.
 
 #+BEGIN_SRC python
@@ -10196,12 +10199,15 @@ variable vale con cualquiera.
 #+BEGIN_SRC python
 
 @staticmethod
-def _polinomios_completados(polinomios, n=0):
+def _polinomios_completados(polinomios, n=0, variable=None):
     """Uso interno: lista de esos polinomios con los coeficientes completados con
-    ceros hasta tener todos n coeficientes (o los del más largo, si son más)"""
+    ceros hasta tener todos n coeficientes (o los del más largo, si son más)
+
+    Si todos son constantes (no dicen su variable) se escriben con la
+    variable indicada."""
     polinomios = list(polinomios)
     n          = max([p.n for p in polinomios] + [n])
-    variable   = next((p.variable for p in polinomios if not p.variable_implicita), None)
+    variable   = next((p.variable for p in polinomios if not p.variable_implicita), variable)
     return [Polinomio(p.lista + [0]*(n - p.n), variable=variable or p.variable) for p in polinomios]
 
 def _es_de_polinomios(self):
@@ -10213,9 +10219,10 @@ def _comprueba_variable(self, variable, implicita=False):
     if variable != self._variable and not (implicita or getattr(self, '_variable_implicita', False)):
         raise ValueError(texto_de_salida('polinomios_de_distinta_variable').format(self._variable, variable))
 
-def _con_polinomios_de_longitud(self, n):
-    """Uso interno: el mismo subespacio de polinomios, escritos con n coeficientes"""
-    return SubEspacio(Sistema(SubEspacio._polinomios_completados(self.sgen, n)))
+def _con_polinomios_de_longitud(self, n, variable=None):
+    """Uso interno: el mismo subespacio de polinomios, escritos con n coeficientes
+    (y con esa variable, si eran constantes y no decían la suya)"""
+    return SubEspacio(Sistema(SubEspacio._polinomios_completados(self.sgen, n, variable)))
 
 def _elemento_adaptado(self, elemento):
     """Uso interno: el elemento, comprobado que es de la clase de los del subespacio
@@ -10259,7 +10266,9 @@ def _en_el_mismo_espacio(self, other):
         S._comprueba_variable(O._variable, getattr(O, '_variable_implicita', False))
         if S.Rn != O.Rn:
             n = max(S.Rn, O.Rn)
-            return self._con_polinomios_de_longitud(n), other._con_polinomios_de_longitud(n)
+            # si los de uno son constantes, se escriben con la variable del otro
+            variable = O._variable if getattr(S, '_variable_implicita', False) else S._variable
+            return self._con_polinomios_de_longitud(n, variable), other._con_polinomios_de_longitud(n, variable)
     return self, other
 
 #+END_SRC
@@ -10549,7 +10558,7 @@ un tercer argumento no nulo: =EAfin(S, v, 1)=.
 | =E == F=, =E != F=    | indica si son (o no son) el mismo espacio afín                     |
 | =E.contenido_en(F)=   | indica si =E= es un subconjunto de =F=                             |
 | =E & F=               | intersección (con otro espacio afín o con un subespacio)           |
-| =~E=                  | complemento ortogonal del subespacio =E.S=                         |
+| =~E=                  | subespacio de los vectores perpendiculares a los de =E=            |
 | =E.EcParametricas()=  | código \LaTeX{} de las ecuaciones paramétricas ([[Ecuaciones paramétricas con un parámetro por vector][argumentos]]) |
 | =E.EcCartesianas()=   | código \LaTeX{} de las ecuaciones cartesianas ([[Argumentos de las ecuaciones cartesianas][argumentos]]) |
 | =E.EcDespejadas()=   | código \LaTeX{} de las demás en función de las libres ([[Variables despejadas en función de las libres][argumentos]]) |
@@ -10746,7 +10755,7 @@ def __init__(self, data, v, vi=0):
         # un polinomio constante sin variable indicada toma la del subespacio
         n = max(v.n, self.S.Rn)
         if self.S.Rn < n:
-            self.S = self.S._con_polinomios_de_longitud(n)
+            self.S = self.S._con_polinomios_de_longitud(n, None if v.variable_implicita else v.variable)
         if v.n < n or v.variable_implicita:
             v = Polinomio(v.lista + [0]*(n - v.n), variable=self.S._variable if v.variable_implicita else v.variable)
     self.Rn = self.S.Rn
@@ -10839,9 +10848,10 @@ def _en_el_mismo_espacio(self, other):
     """Uso interno: como en SubEspacio (comprueba la clase de los elementos y completa los polinomios)"""
     return SubEspacio._en_el_mismo_espacio(self, other)
 
-def _con_polinomios_de_longitud(self, n):
+def _con_polinomios_de_longitud(self, n, variable=None):
     """Uso interno: el mismo espacio afín de polinomios, escritos con n coeficientes"""
-    return EAfin(self.S._con_polinomios_de_longitud(n), Polinomio(self.v.lista + [0]*(n - self.v.n), variable=self.v.variable), 1)
+    S = self.S._con_polinomios_de_longitud(n, variable)
+    return EAfin(S, Polinomio(self.v.lista + [0]*(n - self.v.n), variable=S._variable), 1)
 
 def _verificacion(self,other):
     """Uso interno: da un error si other no es un SubEspacio o un EAfin del mismo espacio"""
@@ -11470,7 +11480,9 @@ Atributos del resultado:
 | ~tex~                  | código \LaTeX{} con los pasos dados                                                |
 
 Al igual que ~elim~, la clase admite como argumento cualquier ~Sistema~ cuyos elementos sean del
-mismo tipo y tamaño (no solo una ~Matrix~), o un ~Sistema~ de polinomios (clase ~Polinomio~).
+mismo tipo y tamaño (no solo una ~Matrix~), o un ~Sistema~ de polinomios (clase ~Polinomio~). Un
+~Vector~ es el ~Sistema~ de sus números, y un sistema de números es una sola ecuación:
+~Homogenea(Vector([1, 2, 3]))~ resuelve $x_1+2x_2+3x_3=0$.
 
 *** Implementación de la clase ~Homogenea~
 
@@ -11488,7 +11500,8 @@ class Homogenea:
     Parámetros:
         sistema (Matrix): matriz de coeficientes A (se resuelve Ax=0);
             o, en general, Sistema de objetos del mismo tipo y tamaño
-            (por ejemplo de matrices)
+            (por ejemplo de matrices). Un Vector es el Sistema de sus
+            números: una sola ecuación
         rep (bool): si es cierto se muestran en Jupyter los pasos dados.
             Homogenea(A, 1) muestra los pasos; Homogenea(A) no
         sust (list): reglas de sustitución de variables simbólicas
@@ -12052,7 +12065,7 @@ class SEL:
         eafin  (EAfin): conjunto de soluciones (set() si no hay solución)
         sistema, b    : el sistema y el lado derecho de la ecuación
         determinado (bool): indica si hay una única solución
-        soluciones (tuple): conjunto de soluciones de cada lado derecho
+        soluciones (Sistema): conjunto de soluciones de cada lado derecho
         tex      (str): código LaTeX con los pasos dados
         pasos   (list): transformaciones elementales aplicadas
         TrF, TrC   (T): las aplicadas a las filas y a las columnas
@@ -12161,7 +12174,7 @@ if numeros:
     self.sistema = numeros[0].subs(sust)
     self.b       = Sistema([numeros[1]]).subs(sust)|1
 
-self.soluciones  = (self.eafin,)
+self.soluciones  = Sistema([self.eafin])
 
 if repsust:
     self.tex     = rprElim( MA, self.pasos, [], sust )
@@ -12266,7 +12279,7 @@ self.determinado = all(caso.determinado for caso in casos)
 self.pasos       = pasos
 self.TrF         = T(self.pasos[0])
 self.TrC         = T(self.pasos[1])
-self.soluciones  = tuple(caso.eafin for caso in casos)
+self.soluciones  = Sistema([caso.eafin for caso in casos])
 self._casos      = casos
 
 if any(isinstance(caso.solP, set) for caso in casos):
@@ -12370,6 +12383,9 @@ def ecuaciones(self, incognitas=None):
     """
     if hasattr(self, '_casos'):
         return tuple(caso.ecuaciones(incognitas) for caso in self._casos)
+    if len(self.sistema) and all(es_numero(e) for e in self.sistema) and es_numero(self.b):
+        # un sistema de números y un número: una sola ecuación
+        return ecuaciones(Matrix([self.sistema.lista]), Vector([self.b]), incognitas)
     if not all(isinstance(e, Vector) and not isinstance(e, Polinomio) for e in self.sistema):
         raise ValueError(texto_de_salida('coeficientes_del_sistema'))
     return ecuaciones(Matrix(self.sistema), self.b, incognitas)
@@ -12700,18 +12716,21 @@ $$\begin{aligned}{}&\left[ \begin{array}{ccc|c|c}1&1&2&-5&-5\\2&2&4&-10&1\\3&1&4
 #+LATEX: }
 
 El primer sistema tiene solución (la cuarta columna es nula sobre la identidad) y el segundo no. El
-atributo ~soluciones~ guarda el conjunto de soluciones de cada uno:
+atributo ~soluciones~ es el ~Sistema~ de los conjuntos de soluciones de cada uno:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 S.soluciones
 #+END_SRC
 
+#+LATEX: {\scriptsize
 #+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
-dprint(S.soluciones)
+dmath(S.soluciones)
 #+END_SRC
 
 #+RESULTS:
-=(EAfin(Sistema([Vector([-1, -1, 1])]), Vector([-2, 7, 0]), 1), set())=
+$$\left[ \begin{array}{cc}\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \text{existe}\ \boldsymbol{p}\in\mathbb{R}^1\ \text{tal que}\ \boldsymbol{v}= \begin{pmatrix}-2\\ 7\\ 0\end{pmatrix}+\left[ \begin{array}{c}-1\\-1\\1\\ \end{array} \right]\boldsymbol{p}\right. \right\}\; = \;\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \left[ \begin{array}{ccc}-1&1&0\\1&0&1\\ \end{array} \right]\boldsymbol{v}=\begin{pmatrix}9\\ -2\end{pmatrix}\right.\right\};& \left\{\right\};\end{array} \right]$$
+
+#+LATEX: }
 
 Cuando todos los sistemas tienen solución, ~solP~ es una matriz $\Mat{X}$ tal que
 $\Mat{A}\Mat{X}=\Mat{B}$. En particular, si la matriz de coeficientes es invertible y los lados

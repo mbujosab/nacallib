@@ -660,7 +660,7 @@ def test_SEL_con_varios_lados_derechos():
     A = Matrix([[1, 1, 2], [2, 2, 4], [3, 1, 4], [4, 1, 5]])
     b, c = Vector([5, 10, 1, -1]), Vector([5, -1, 1, -1])
     S = SEL(A, Matrix([b, c]))
-    assert S.soluciones == (SEL(A, b).eafin, set()) and S.solP == set()
+    assert S.soluciones.lista == [SEL(A, b).eafin, set()] and S.solP == set()
     assert S.sgen == SEL(A, b).sgen and not S.determinado
     assert repr(S) == '(' + repr(SEL(A, b)) + ', set())'
     # las columnas de los lados derechos solo reciben: ninguna hace de pivote
@@ -685,14 +685,14 @@ def test_SEL_con_varios_lados_derechos_coincide_con_cada_sistema():
     B = Matrix([[1, 2], [2, 4]])
     lados = [Vector([1, 3]), Vector([1, 4]), Vector([1, 2])]
     S = SEL(B, Matrix(lados))
-    assert S.soluciones == tuple(SEL(B, v).eafin for v in lados)
-    assert S.soluciones[:2] == (set(), set()) and S.solP == set()
+    assert S.soluciones.lista == [SEL(B, v).eafin for v in lados]
+    assert S.soluciones.lista[:2] == [set(), set()] and S.solP == set()
     X = SEL(Matrix([[7, -2, 0], [6, 4, 2]]), Matrix([Vector([4, 12]), Vector([7, 6]), Vector([8, 24])]))
     assert X.solP == Matrix([Vector([1, fracc(3, 2), 0]), Vector([1, 0, 0]), Vector([2, 3, 0])])
     assert X.pasos[1][-1] == T([(fracc(1, 14), 4), (fracc(1, 7), 6)])
     # un solo lado derecho: como siempre, y con el atributo soluciones
     U = SEL(B, Vector([1, 2]))
-    assert U.soluciones == (U.eafin,) and U == SEL(B, Matrix([Vector([1, 2])]))
+    assert isinstance(U.soluciones, Sistema) and U.soluciones.lista == [U.eafin] and U == SEL(B, Matrix([Vector([1, 2])]))
 
 def test_SEL_con_un_sistema_de_matrices_y_varios_lados_derechos():
     S = Sistema([Matrix([[1, 0], [0, 0]]), Matrix([[0, 1], [1, 0]]),
@@ -2242,3 +2242,44 @@ def test_SEL_trata_un_Vector_como_el_sistema_de_sus_numeros():
         assert s.sistema == Sistema([1, 2, 3]) and s.b == 6
     assert SEL(Sistema([0, 0]), 1).eafin == set()
     assert Homogenea(Vector([1, 2, 3])).enulo == Homogenea(Sistema([1, 2, 3])).enulo
+
+
+# ---------------------------------------------------------------------------
+# Versión 0.5.67: arreglos a medias que encontró la segunda auditoría
+# ---------------------------------------------------------------------------
+
+def test_SEL_de_numeros_escribe_su_ecuacion():
+    for sistema in (Vector([1, 2, 3]), Sistema([1, 2, 3])):
+        assert SEL(sistema, 6).ecuaciones() == ecuaciones(Matrix([[1, 2, 3]]), Vector([6]))
+
+
+def test_sel_con_varios_lados_derechos_da_las_soluciones_de_cada_uno():
+    A, B = Matrix([[1, 2], [3, 4]]), Matrix([[5, 1], [6, 0]])
+    S = A.sel(B)
+    assert isinstance(S, Sistema) and S == SEL(A, B).soluciones
+    assert r'\frac{9}{2}' in S.latex()            # se ve cada conjunto, no su escritura de Python
+    # un sistema sin solución entre los lados derechos
+    S = Matrix([[1, 2], [2, 4]]).sel(Matrix([[1, 1], [2, 3]]))
+    assert S.lista[1] == set() and S.latex()
+    assert A.sel(B | 1) == SEL(A, B | 1).eafin
+
+
+def test_polinomios_constantes_con_polinomios_de_otra_longitud():
+    t, y = sympy.symbols('t y')
+    S1 = SubEspacio(Sistema([Polinomio(1)]))
+    S2 = SubEspacio(Sistema([Polinomio(t)]))
+    St = SubEspacio(Sistema([Polinomio(t), Polinomio(1 + t)]))
+    assert S1 != St and S1.contenido_en(St) and S1 + S2 == St
+    assert (S1 & St) == S1
+    E = EAfin(S1, Polinomio(t))
+    assert E == E and E == EAfin(S1, Polinomio(1 + t)) and Polinomio(3 + t) in E
+    with pytest.raises(ValueError):
+        S2 == SubEspacio(Sistema([Polinomio(y)]))      # distinta variable: sigue el error
+
+
+def test_InvMatF_no_cuenta_los_pasos_heredados():
+    A = Matrix([[1, 2], [3, 4]])
+    K = A.U()
+    G, H = InvMatF(K), InvMatF(Matrix(K))
+    assert G == H and G.pasos == H.pasos and G.tex == H.tex
+    assert (T(G.TrF) & I(2)) == G
