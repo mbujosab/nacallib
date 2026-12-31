@@ -20,8 +20,10 @@ def test_inversa_sin_sust_no_cambia():
     assert N.inversa() == InvMat(N)
     assert N.inversa().tex == InvMat(N).tex
 
-def test_Determinante_admite_rep_ademas_de_disp():
-    assert Determinante(N, rep=0).valor == Determinante(N, disp=0).valor == Determinante(N).valor
+def test_Determinante_usa_rep_como_las_demas_clases():
+    assert Determinante(N, rep=0).valor == Determinante(N, 0).valor == Determinante(N).valor
+    with pytest.raises(TypeError):
+        Determinante(N, disp=0)          # desde la 0.5.64 solo se llama rep
     assert Determinante(N, rep=0).tex == Determinante(N).tex
     assert Determinante(A, 0, [(a, 3)]).valor == Determinante(A, sust=[(a, 3)], rep=0).valor == 2
 

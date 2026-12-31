@@ -10,7 +10,7 @@ INTERNOS = {
     'es_ristra_de_numeros', 'es_funcion_racional', 'elementoPivote',
     'elementoAntiPivote', 'fin_del_argumento', 'trozos_del_desarrollo',
     'flecha_resumen', 'TEXTOS_DE_SALIDA', 'idioma_en_uso', 'texto_de_salida', 'error_de_producto', 'error_de_indice', 'comprueba_indices_de_la_transformacion', 'transformaciones_hasta', 'error_de_dato_del_selector', 'error_no_cuadrada', 'error_singular', 'cuantos',
-    'TexDesarrollo', 'texYpasos', 'sin_pasos',
+    'TexDesarrollo', 'texYpasos', 'sin_pasos', 'estructura', 'SistemaSimbol',
     'fracciones_en_uso', 'salto_de_fila', 'en_un_notebook', 'muestra_tex',
     'no_conmuta', 'SimboloMatriz', 'SimboloMatrizInvertible', 'SimboloVector', 'bloques_invertibles',
     'tiene_inversa', 'TEX_DE_BLOQUES', 'es_bloque_vector', 'letra_en_negrita', 'nombres_indicados',
@@ -48,3 +48,18 @@ def test_la_lista_de_la_documentacion_coincide_con_INTERNOS():
     en_la_documentacion = set(re.findall(r'=([A-Za-z_][A-Za-z_0-9]*)=', parrafo))
     assert en_la_documentacion == INTERNOS, (sorted(INTERNOS - en_la_documentacion),
                                              sorted(en_la_documentacion - INTERNOS))
+
+
+def test_lo_de_uso_interno_no_esta_a_la_vista():
+    """Ningún nombre exportado, ni método sin guion bajo de una clase exportada, dice «uso interno» en su ayuda"""
+    import inspect
+    a_la_vista = []
+    for nombre in modulo.__all__:
+        objeto = getattr(modulo, nombre)
+        if 'so interno' in (inspect.getdoc(objeto) or '')[:60]:
+            a_la_vista.append(nombre)
+        if inspect.isclass(objeto):
+            for metodo, funcion in vars(objeto).items():
+                if not metodo.startswith('_') and 'so interno' in (inspect.getdoc(funcion) or '')[:60]:
+                    a_la_vista.append(nombre + '.' + metodo)
+    assert not a_la_vista, a_la_vista
