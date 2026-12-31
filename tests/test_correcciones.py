@@ -2137,3 +2137,30 @@ def test_comparaciones_de_SubEspacio_y_EAfin():
         S == SubEspacio(Sistema([Vector([1, 0])]))
     with pytest.raises(ValueError):
         E != EAfin(Sistema([Vector([1, 0])]), Vector([0, 1]))
+
+
+def test_sust_en_Cartesianas_rprElim_rango_y_subs():
+    a, b = sympy.symbols('a b')
+    # Cartesianas sustituye también en el punto
+    C = Cartesianas(Sistema([Vector([1, a])]), Vector([b, 1]), sust=[(a, 2), (b, 3)])
+    assert C.cart == Matrix([[-2, 1]]) and C.b == Vector([-5]) and C.eafin.v == Vector([3, 1])
+    assert C.eafin == EAfin(Sistema([Vector([1, 2])]), Vector([3, 1]))
+    assert C.ecuaciones == Cartesianas(Sistema([Vector([1, a])]), Vector([b, 1]), sust=[(a, 2), (b, 3)], repsust=1).ecuaciones \
+        == Cartesianas(Sistema([Vector([1, 2])]), Vector([3, 1])).ecuaciones
+    assert 'b' in C.tex                                   # sin repsust, el desarrollo se muestra con las letras
+    assert Cartesianas(Sistema([Vector([1, a])]), Vector([b, 1])).b == Vector([1 - a*b])      # sin sust, como estaba
+    # rprElimCF y rprElimFyC escriben la matriz inicial con las sustituciones hechas, como rprElim
+    A = Matrix([[a, 1], [1, 1]])
+    pasos = A.K().pasos
+    inicial = latex(Matrix([[10, 1], [1, 1]]))
+    assert rprElim(A, pasos, sust=[(a, 10)]).startswith(inicial)
+    assert rprElimCF(A, [pasos[1], pasos[1]], sust=[(a, 10)]).startswith(inicial)
+    assert rprElimFyC(A, [pasos[1], pasos[1]], sust=[(a, 10)]).startswith(inicial)
+    assert rprElimCF(A, [pasos[1], pasos[1]]).startswith(latex(A))
+    # el argumento se llama sust en todas partes
+    assert A.subs(sust=[(a, 1)]) == Matrix([[1, 1], [1, 1]]) == A.subs([(a, 1)])
+    assert T((a, 1)).subs(sust=[(a, 2)]) == T((2, 1))
+    assert Vector([a, 3]).primer_no_nulo(sust=[(a, 0)]) == [2] and Vector([3, a]).ultimo_no_nulo(sust=[(a, 0)]) == [1]
+    # rango, es_singular y es_invertible admiten sust
+    assert A.rango() == 2 and A.rango(sust=[(a, 1)]) == 1 and A.rango([(a, 5)]) == 2
+    assert A.es_singular(sust=[(a, 1)]) and not A.es_singular() and A.es_invertible() and not A.es_invertible([(a, 1)])

@@ -703,7 +703,7 @@ def rprElimFyC(data, pasos, TexPasosPrev=[], sust=[], metodo=factor):
         raise ValueError('Esta representación requiere el mismo número de pasos por la izquierda y la derecha')
     
     A = data.fullcopy().subs(sust)
-    previo, nuevos = (latex(data) if not TexPasosPrev else TexPasosPrev), []
+    previo, nuevos = (latex(A) if not TexPasosPrev else TexPasosPrev), []
 
     simplifica = lambda metodo,expresion: metodo(expresion) 
     
@@ -729,7 +729,7 @@ def rprElimCF(data, pasos, TexPasosPrev=[], sust=[], metodo=factor):
         raise ValueError('Esta representación requiere el mismo número de pasos por la izquierda y la derecha')
     
     A = data.fullcopy().subs(sust)                                                               
-    previo, nuevos = (latex(data) if not TexPasosPrev else TexPasosPrev), []
+    previo, nuevos = (latex(A) if not TexPasosPrev else TexPasosPrev), []
 
     simplifica = lambda metodo,expresion: metodo(expresion)
     
@@ -1622,8 +1622,8 @@ class Sistema:
         
         return BlockV(vectoriza(self))
     
-    def subs(self, reglasDeSustitucion=[]):
-        """ Sustitución de variables simbólicas """
+    def subs(self, sust=[]):
+        """Sustitución de variables simbólicas: sust es una lista de pares (símbolo, valor)"""
         
         def sustitucion(elemento, regla_de_sustitucion):
             if es_numero(elemento):
@@ -1631,9 +1631,9 @@ class Sistema:
             else:
                 return elemento.subs(CreaLista(regla_de_sustitucion))
             
-        reglas = CreaLista(reglasDeSustitucion)
+        reglas = CreaLista(sust)
         NuevoSistema = self.fullcopy()
-        NuevoSistema.lista = [sustitucion(elemento, reglasDeSustitucion) for elemento in NuevoSistema]
+        NuevoSistema.lista = [sustitucion(elemento, sust) for elemento in NuevoSistema]
         return NuevoSistema
         
     
@@ -1813,7 +1813,7 @@ class Sistema:
           return False
        
     
-    def primer_no_nulo(self, reglasDeSustitucion=[]):
+    def primer_no_nulo(self, sust=[]):
         """Lista con la posición del primer elemento no nulo; lista vacía si todos son nulos
     
         En una columna de una forma pre-escalonada, es la fila de su pivote.
@@ -1822,15 +1822,15 @@ class Sistema:
         >>> Vector([0,3,5]).primer_no_nulo(), V0(3).primer_no_nulo()
         ([2], [])
         """
-        sistema = self.subs(reglasDeSustitucion)
+        sistema = self.subs(sust)
         return next( ([indice] for indice, elemento in enumerate(sistema, 1) if CreaSistema(elemento).no_es_nulo()), [])
     
-    def ultimo_no_nulo(self, reglasDeSustitucion=[]):
+    def ultimo_no_nulo(self, sust=[]):
         """Devuelve una lista con la posición del último no nulo o vacía si
         todos los elementos son nulos
     
         """
-        sistema = reversed(self.copy()).subs(reglasDeSustitucion)
+        sistema = reversed(self.copy()).subs(sust)
         return next( ([len(self)-indice] for indice,elemento in enumerate(sistema) if CreaSistema(elemento).no_es_nulo()), [])
     
     def elementoPivote(self):
@@ -3547,14 +3547,15 @@ class Matrix(BlockM):
         return A
     
     
-    def rango(self):
+    def rango(self, sust=[]):
         """Rango de la Matrix: número de columnas no nulas de su forma pre-escalonada
     
         Es el número de pivotes, y es la dimensión del espacio columna y la
         del espacio fila. Si la matriz contiene símbolos, las expresiones con
         símbolos que no son idénticamente nulas se tratan como no nulas:
         para los valores de los símbolos que anulan alguna de ellas, el
-        rango puede ser otro.
+        rango puede ser otro. Con sust (lista de reglas de sustitución) se
+        calcula el rango para esos valores de los símbolos.
     
         Ejemplos:
         >>> A = Matrix([[1,2,0],[2,4,1],[3,6,1]])
@@ -3563,13 +3564,14 @@ class Matrix(BlockM):
         >>> I(3).rango(), M0(2,3).rango()
         (3, 0)
         """
-        return [v.no_es_nulo() for v in self.K()].count(True)
+        return [v.no_es_nulo() for v in sin_pasos(self).K(0, sust)].count(True)
     
     
-    def es_singular(self):
+    def es_singular(self, sust=[]):
         """Indica si la Matrix cuadrada es singular (su rango es menor que su orden)
     
-        Da un error si la matriz no es cuadrada.
+        Da un error si la matriz no es cuadrada. Con sust (lista de reglas
+        de sustitución) se decide para esos valores de los símbolos.
     
         Ejemplos:
         >>> Matrix([[1,2],[2,4]]).es_singular(), I(2).es_singular()
@@ -3577,12 +3579,13 @@ class Matrix(BlockM):
         """
         if not self.es_cuadrada():
             raise ValueError(error_no_cuadrada(self))
-        return self.rango()<self.n
+        return self.rango(sust)<self.n
       
-    def es_invertible(self):
+    def es_invertible(self, sust=[]):
         """Indica si la Matrix cuadrada es invertible (su rango es igual a su orden)
     
-        Da un error si la matriz no es cuadrada.
+        Da un error si la matriz no es cuadrada. Con sust (lista de reglas
+        de sustitución) se decide para esos valores de los símbolos.
     
         Ejemplos:
         >>> Matrix([[1,2],[2,4]]).es_invertible(), I(2).es_invertible()
@@ -3590,7 +3593,7 @@ class Matrix(BlockM):
         """
         if not self.es_cuadrada():
             raise ValueError(error_no_cuadrada(self))
-        return self.rango()==self.n
+        return self.rango(sust)==self.n
       
     
     def inversa(self, rep=0, sust=[], repsust=0):
@@ -4290,7 +4293,7 @@ class T:
         return T([ (abrv[0], abrv[2], abrv[1]) if len(abrv)==3 else abrv for abrv in CreaLista(self.abreviaturas)], rpr=self.rpr)
         
     
-    def subs(self, regla_de_sustitucion=[]):
+    def subs(self, sust=[]):
         '''Sustitución simbólica en transformaciones elementales'''
         
         def sustitucion(operacion, regla_de_sustitucion):
@@ -4303,7 +4306,7 @@ class T:
             elif isinstance(operacion, T):
                 return operacion.subs(CreaLista(regla_de_sustitucion)) 
             
-        return T([sustitucion(operacion, regla_de_sustitucion) for operacion in self.abreviaturas], rpr=self.rpr)
+        return T([sustitucion(operacion, sust) for operacion in self.abreviaturas], rpr=self.rpr)
     
     def con_coeficientes(self, funcion):
         """Aplica la función al coeficiente de cada transformación elemental
@@ -5917,13 +5920,14 @@ class Cartesianas:
         self.TrF            = K.TrF
         self.TrC            = K.TrC
         self.cart           = ~Matrix([ E|j for j in self.columnas_nulas ]) if self.columnas_nulas else M0(1, n)
-        self.b              = self.cart*Vector(coordenadas(v)) if v is not None else V0(self.cart.m)
+        punto               = v.subs(sust) if v is not None else None     # el punto, con las sustituciones hechas
+        self.b              = self.cart*Vector(coordenadas(punto)) if v is not None else V0(self.cart.m)
 
         # el conjunto, con las ecuaciones encontradas
         en_Rn           = lambda e: Vector(coordenadas(e)) if tipo == 'polinomios' else e
         self.subespacio = SubEspacio(Sistema([ en_Rn(e) for e in elementos ]), sust)
         self.subespacio.cart = self.cart
-        self.eafin      = EAfin(self.subespacio, self.subespacio.vector_nulo() if v is None else en_Rn(v), 1)
+        self.eafin      = EAfin(self.subespacio, self.subespacio.vector_nulo() if v is None else en_Rn(punto), 1)
 
         filas    = k + 1 + (v is not None)
         de_color = [ (resalta[0], range(1, k+1)), (resalta[1], range(k+1, filas+1)) ]
@@ -5955,6 +5959,9 @@ class Cartesianas:
             sistema, pares = sistema_tex(W, E)
             eslabones += ['\\xrightarrow{' + latex( paso.subs(sust_rep) ) + '}', sistema]
         self.tex = TexDesarrollo(inicial, eslabones)
+        if sust and not repsust:
+            # el desarrollo se muestra con las letras, pero las ecuaciones son las de los valores de sust
+            _, pares = sistema_tex(factor(W.subs(sust)), factor(E.subs(sust)))
 
         # las ecuaciones, leídas bajo las columnas nulas del último sistema
         if len(pares) > 1:
