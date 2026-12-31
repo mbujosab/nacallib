@@ -1430,6 +1430,89 @@ dmath(H.elim(4))
 #+RESULTS:
 $$\left[ \begin{array}{cccc}1&2&1&4\\0&0&0&-3\\0&0&0&0\\ \end{array} \right]$$
 
+*Quiero reordenar las columnas de una matriz, o una matriz de permutación.* Una permutación es una
+secuencia de intercambios, y una matriz de permutación es la identidad con sus columnas
+reordenadas ({{{libro(target:MatrizIntercambio,matrices de intercambio y de permutación)}}}). Se obtiene aplicando los intercambios a la identidad:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Pm = I(4) & T([{1,3}, {4,2}, {3,2}])
+Pm
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(I(4) & T([{1,3}, {4,2}, {3,2}]))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cccc}0&1&0&0\\0&0&0&1\\1&0&0&0\\0&0&1&0\\ \end{array} \right]$$
+
+Multiplicar una matriz por ~Pm~ por la derecha reordena sus columnas del mismo modo; es lo mismo
+que aplicarle los intercambios:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Ap = Matrix([[1, 2, 3, 4], [5, 6, 7, 8]])
+Ap*Pm
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+Ap = Matrix([[1, 2, 3, 4], [5, 6, 7, 8]])
+Pm = I(4) & T([{1,3}, {4,2}, {3,2}])
+dmath(Ap*Pm)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cccc}3&1&4&2\\7&5&8&6\\ \end{array} \right]$$
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Ap*Pm == Matrix(Ap) & T([{1,3}, {4,2}, {3,2}])
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(Ap*Pm == Matrix(Ap) & T([{1,3}, {4,2}, {3,2}]))
+#+END_SRC
+
+#+RESULTS:
+=True=
+
+Si lo que se sabe es el orden final de las columnas, se indica con el selector: ~Ap|(3,1,4,2)~ es la
+matriz con las columnas tercera, primera, cuarta y segunda de ~Ap~, en ese orden; e ~I(4)|(3,1,4,2)~ es
+la matriz de permutación correspondiente:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Ap|(3,1,4,2)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(Ap|(3,1,4,2))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cccc}3&1&4&2\\7&5&8&6\\ \end{array} \right]$$
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+I(4)|(3,1,4,2) == Pm
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(I(4)|(3,1,4,2) == Pm)
+#+END_SRC
+
+#+RESULTS:
+=True=
+
+La inversa de una matriz de permutación es su transpuesta:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+~Pm * Pm
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(~Pm * Pm)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cccc}1&0&0&0\\0&1&0&0\\0&0&1&0\\0&0&0&1\\ \end{array} \right]$$
+
 ** Lección 5. Inversa y rango
 
 En esta lección se usan dos matrices: ~M~, que es invertible, y la matriz ~G~ de la lección 4, que
@@ -3605,6 +3688,86 @@ dmath(Pr*y)
 #+RESULTS:
 $$\begin{pmatrix}5\\ 2\\ -1\end{pmatrix}$$
 
+*Quiero la proyección sobre un subespacio del que tengo una base ortogonal.* No hace falta resolver
+las ecuaciones normales: los coeficientes de la proyección se calculan uno a uno, cada uno con un
+cociente de productos punto. Son los {{{libro(target:CoeficientesDeFourier,coeficientes de Fourier)}}}. Con dos vectores ortogonales:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+wf1 = Vector([1, 1, 0])
+wf2 = Vector([1, -1, 2])
+wf1*wf2
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+wf1 = Vector([1, 1, 0])
+wf2 = Vector([1, -1, 2])
+dprint(wf1*wf2)
+#+END_SRC
+
+#+RESULTS:
+=0=
+
+los coeficientes de la proyección de un vector ~bf~ son:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+bf = Vector([3, 1, 4])
+cf1 = fracc(bf*wf1, wf1*wf1)
+cf1
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+bf = Vector([3, 1, 4])
+cf1 = fracc(bf*wf1, wf1*wf1)
+dprint(cf1)
+#+END_SRC
+
+#+RESULTS:
+=2=
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+cf2 = fracc(bf*wf2, wf2*wf2)
+cf2
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+cf2 = fracc(bf*wf2, wf2*wf2)
+dprint(cf2)
+#+END_SRC
+
+#+RESULTS:
+=5/3=
+
+y la proyección es la combinación lineal con esos coeficientes:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+cf1*wf1 + cf2*wf2
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(cf1*wf1 + cf2*wf2)
+#+END_SRC
+
+#+RESULTS:
+$$\begin{pmatrix}\frac{11}{3}\\[0.6ex] \frac{1}{3}\\[0.6ex] \frac{10}{3}\end{pmatrix}$$
+
+La diferencia es perpendicular a los dos vectores:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+dif = bf - (cf1*wf1 + cf2*wf2)
+dif*wf1, dif*wf2
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dif = bf - (cf1*wf1 + cf2*wf2)
+dprint((dif*wf1, dif*wf2))
+#+END_SRC
+
+#+RESULTS:
+=(0, 0)=
+
+Si la base no es ortogonal, ~GS()~ da una que lo es (lección 18), o se resuelven las ecuaciones
+normales, como en la primera entrada de esta lección.
+
 ** Lecciones 14 y 15. Determinantes
 
 *Quiero el determinante de una matriz.* ~D.determinante()~ lo calcula por eliminación, como el
@@ -3697,6 +3860,144 @@ dprint(sympy.solve(Dk.determinante(), k))
 
 #+RESULTS:
 =[-1/3]=
+
+*Quiero un menor o un cofactor.* El {{{libro(target:ExpansionDeLaplace,menor)}}} de un elemento es el determinante de la submatriz que
+queda al quitar su fila y su columna. La submatriz se elige con el selector, indicando las filas y
+las columnas que se conservan. Para el elemento de la fila 2 y la columna 1 de ~D~ se conservan las
+filas 1 y 3 y las columnas 2 y 3:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+(1,3)|D|(2,3)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath((1,3)|D|(2,3))
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{cc}-1&0\\0&3\\ \end{array} \right]$$
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+((1,3)|D|(2,3)).determinante()
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(((1,3)|D|(2,3)).determinante())
+#+END_SRC
+
+#+RESULTS:
+=-3=
+
+El cofactor es el menor con el signo $(-1)^{i+j}$; aquí, $(-1)^{2+1}\cdot(-3)=3$. Para calcular varios
+conviene una función que haga esas tres cosas (elegir la submatriz, su determinante y el signo):
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+def cofactor(A, i, j):
+    filas    = tuple(f for f in range(1, A.m+1) if f != i)
+    columnas = tuple(c for c in range(1, A.n+1) if c != j)
+    return (-1)**(i+j) * (filas|A|columnas).determinante()
+
+cofactor(D, 2, 1)
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+def cofactor(A, i, j):
+    filas    = tuple(f for f in range(1, A.m+1) if f != i)
+    columnas = tuple(c for c in range(1, A.n+1) if c != j)
+    return (-1)**(i+j) * (filas|A|columnas).determinante()
+
+dprint(cofactor(D, 2, 1))
+#+END_SRC
+
+#+RESULTS:
+=3=
+
+*Quiero la matriz adjunta, o la inversa con la adjunta.* La adjunta es la transpuesta de la matriz de
+los cofactores (sección «Cálculo de la inversa de una matriz» de la lección 15 del libro). Con la
+función ~cofactor~ de la entrada anterior:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Adj = ~Matrix([[cofactor(D, i, j) for j in (1, 2, 3)] for i in (1, 2, 3)])
+Adj
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+Adj = ~Matrix([[cofactor(D, i, j) for j in (1, 2, 3)] for i in (1, 2, 3)])
+dmath(Adj)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}3&3&-1\\-1&3&-1\\-2&-2&2\\ \end{array} \right]$$
+
+El producto de la matriz por su adjunta es la identidad multiplicada por el determinante (que es 4):
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+D*Adj
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(D*Adj)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}4&0&0\\0&4&0\\0&0&4\\ \end{array} \right]$$
+
+así que la inversa es la adjunta dividida por el determinante:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+Adj*fracc(1, D.determinante()) == D**-1
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(Adj*fracc(1, D.determinante()) == D**-1)
+#+END_SRC
+
+#+RESULTS:
+=True=
+
+*Quiero resolver un sistema con la regla de Cramer.* Cada componente de la solución es un cociente de
+determinantes: el de la matriz con el vector del lado derecho en lugar de la columna
+correspondiente, entre el de la matriz (sección «Regla de Cramer» de la lección 15 del libro). La
+matriz con ~bc~ en lugar de la segunda columna se escribe dando sus columnas:
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+bc = Vector([1, 3, 5])
+D2 = Matrix([D|1, bc, D|3])
+D2
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+bc = Vector([1, 3, 5])
+D2 = Matrix([D|1, bc, D|3])
+dmath(D2)
+#+END_SRC
+
+#+RESULTS:
+$$\left[ \begin{array}{ccc}1&1&0\\1&3&1\\2&5&3\\ \end{array} \right]$$
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+fracc(D2.determinante(), D.determinante())
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(fracc(D2.determinante(), D.determinante()))
+#+END_SRC
+
+#+RESULTS:
+=3/4=
+
+Es la segunda componente de la solución, que es la que da ~SEL~ por eliminación (lección 8):
+
+#+BEGIN_SRC jupyter-python :exports code :results none
+SEL(D, bc).solP
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dmath(SEL(D, bc).solP)
+#+END_SRC
+
+#+RESULTS:
+$$\begin{pmatrix}\frac{7}{4}\\[0.6ex] \frac{3}{4}\\[0.6ex] \frac{1}{2}\end{pmatrix}$$
 
 ** Lección 16. Autovalores y autovectores
 
