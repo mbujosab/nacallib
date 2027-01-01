@@ -22,12 +22,21 @@ if [ -L ".#$doc.org" ]; then
     echo "AVISO: $doc.org tiene cambios sin guardar en Emacs; se exporta lo que hay en disco"
 fi
 
+# Emacs abre un núcleo de Jupyter para los bloques jupyter-python y acaba sin cerrarlo:
+# se anotan los que hay antes y se cierran después los nuevos que trabajan en esta carpeta.
+nucleos_antes=$(pgrep -u "$(id -u)" -f ipykernel_launcher | sort)
+
 emacs --batch --init-directory ~/.emacs.d \
       -l ~/.emacs.d/early-init.el -l ~/.emacs.d/init.el \
       --eval '(setq enable-local-variables :all enable-local-eval t org-latex-remove-logfiles nil)' \
       "$doc.org" \
       --eval '(let ((org-confirm-babel-evaluate nil)) (when (org-babel-find-named-block "NombreEnChunksDeCodigo") (org-babel-goto-named-src-block "NombreEnChunksDeCodigo") (org-babel-execute-src-block)))' \
       -f org-latex-export-to-pdf 2>&1 | tail -2
+
+for pid in $(pgrep -u "$(id -u)" -f ipykernel_launcher | sort); do
+    echo "$nucleos_antes" | grep -qx "$pid" && continue
+    [ "$(readlink /proc/"$pid"/cwd 2>/dev/null)" = "$(pwd -P)" ] && kill "$pid" 2>/dev/null
+done
 
 # Desde la 0.5.41 (capítulo «NAcAL por tareas» al principio, con muchas referencias hacia
 # delante) las pasadas de la exportación no bastan: se repite LuaLaTeX mientras lo pida.

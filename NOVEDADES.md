@@ -61,6 +61,11 @@ ve con `import nacal; nacal.__version__`.
 - `GS` con números complejos.
 - `SEL(A, b)` con un lado derecho de otro tamaño: el error dice ahora
   cuántas componentes tiene `b` y cuántas filas `A`.
+- Aplicar a una matriz una transformación que nombra una columna (o una
+  fila) que la matriz no tiene: `A & T((1, 1, 5))` con `A` de cuatro
+  columnas. Antes esa operación se ignoraba sin avisar. Pasa, por
+  ejemplo, al aplicar a `A` las transformaciones de `SEL(A, b).TrC`, que
+  son las de la matriz ampliada y llegan hasta la columna siguiente.
 
 ### Nombres que han cambiado o desaparecido
 
