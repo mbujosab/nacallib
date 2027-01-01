@@ -2347,3 +2347,30 @@ def test_los_enteros_de_SymPy_valen_como_indices_y_exponentes():
     assert T((2, 1))**n == T((2, 1))**2
     r = sympy.Integer(A.rango())
     assert A | r == A | 2
+
+
+# ---------------------------------------------------------------------------
+# Versión 0.5.70
+# ---------------------------------------------------------------------------
+
+def test_la_diagonalizacion_admite_una_matriz_con_la_letra_x():
+    x, k = sympy.symbols('x k')
+    for s in (x, k):
+        A = Matrix([[s, 0], [0, 1]])
+        Ds = DiagonalizaS(A, [s, 1])
+        assert Ds.S**-1 * A * Ds.S == Matrix(Ds) and Matrix(Ds).es_diagonal()
+    B = Matrix([[x, 1], [1, x]])
+    assert Matrix(DiagonalizaO(B, [x + 1, x - 1])).es_diagonal()
+    with pytest.raises(ValueError):
+        DiagonalizaS(Matrix([[x, 0], [0, 1]]), [x, 2])           # 2 no es autovalor
+
+
+def test_SEL_con_un_lado_derecho_de_otro_orden_lo_dice():
+    A = Matrix([[1, 2], [3, 4]])
+    with pytest.raises(ValueError, match='3 componentes .* 2 filas'):
+        SEL(A, Vector([1, 2, 3]))
+    with pytest.raises(ValueError, match='3 componentes .* 2 filas'):
+        A.sel(Vector([1, 2, 3]))
+    with pytest.raises(ValueError, match='2 filas'):
+        SEL(A, Matrix([[1, 2], [3, 4], [5, 6]]))
+    assert SEL(A, Matrix([[5, 1], [6, 0]])).solP == Matrix([Vector([-4, fracc(9, 2)]), Vector([-2, fracc(3, 2)])])
