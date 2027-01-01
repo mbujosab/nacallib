@@ -4040,7 +4040,18 @@ class SistemaSimbol(BlockV):
         return self.sistema.elim(variante, rep, sust, repsust)
     
 class MatrixSimbol(SistemaSimbol):
-    """Matrix que se escribe con un símbolo, como una letra en negrita"""
+    """Matrix que se escribe con una letra: lleva la matriz y su nombre
+
+    Al sumar, restar o multiplicar por un número se opera a la vez con la
+    matriz y con el nombre (no está definido el producto de dos
+    MatrixSimbol). Sirve para escribir con letras una matriz por bloques.
+
+    >>> A = MatrixSimbol(Matrix([[1,1],[1,1]]), 'A');  D = MatrixSimbol(I(2), 'D')
+    >>> A + 2*D
+    MatrixSimbol(Matrix([Vector([3, 1]), Vector([1, 3])]), "A + 2*D")
+    >>> A - A
+    MatrixSimbol(Matrix([Vector([0, 0]), Vector([0, 0])]), "0")
+    """
     def __init__(self, arg, char=' ', rpr='columna'):
         self.sistema = arg if isinstance(arg, Matrix) else BlockM(CreaLista(arg))
         letra, simbolo = self._simbolos(char)        
@@ -4065,7 +4076,22 @@ class MatrixSimbol(SistemaSimbol):
         return latex(self.lista[1])
     
 class VectorSimbol(SistemaSimbol):
-    """Vector que se escribe con un símbolo, como una letra en negrita"""
+    """Vector que se escribe con una letra: lleva sus coordenadas y su nombre
+
+    VectorSimbol(coordenadas, 'u') es un vector u del que se conocen las
+    coordenadas respecto de una base; los de la propia base son
+    VectorSimbol(I(3)|1, 'u'), VectorSimbol(I(3)|2, 'v'), etc. Al sumar,
+    restar o multiplicar por un número se opera a la vez con las
+    coordenadas y con el nombre, de modo que un Sistema de estos vectores
+    se escalona como uno de números y el desarrollo se escribe con letras.
+
+    >>> u = VectorSimbol(I(3)|1, 'u');  v = VectorSimbol(I(3)|2, 'v')
+    >>> u + 2*v
+    VectorSimbol(Vector([1, 2, 0]), "u + 2*v")
+    >>> # ¿Son u+v, u-v y 2u linealmente independientes? Uno se anula
+    >>> Sistema([u + v, u - v, 2*u]).K()
+    Sistema([VectorSimbol(Vector([1, 1, 0]), "u + v"); VectorSimbol(Vector([0, -2, 0]), "-2*v"); VectorSimbol(Vector([0, 0, 0]), "0");])
+    """
     def __init__(self, arg, char=' ', rpr='columna'):
         self.sistema = arg if isinstance(arg, Vector) else BlockV(CreaLista(arg))
         letra, simbolo = self._simbolos(char)
