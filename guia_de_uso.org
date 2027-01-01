@@ -79,7 +79,13 @@ de Jupyter, y quien escribe ejercicios, apuntes o exámenes y quiere que las cue
 escritura en LaTeX, salgan de NAcAL. No hace falta leer el código. Cómo está programado el módulo
 se explica en otro documento, la [[https://mbujosab.github.io/nacallib/nacal_src.pdf][documentación del código]].
 
-El módulo se instala con =pip install nacal=. Si ya estaba instalado, se pone al día con
+NAcAL está pensado para usarlo en un [[https://jupyter.org/][Notebook de Jupyter]], que muestra las matrices y los
+desarrollos escritos como en el libro, y desde un documento \LaTeX{} (última parte de esta guía).
+Se puede probar sin instalar nada en los [[https://mbujosab.github.io/nacal-Jupyter-Notebooks/][Notebooks del curso]], que se abren en MyBinder con el
+navegador.
+
+El módulo necesita Python 3.9 o posterior y se instala con =pip install nacal= (Jupyter se instala
+aparte). Si ya estaba instalado, se pone al día con
 =pip install --upgrade nacal=, y la versión que se tiene se ve con ~nacal.__version__~ (tras
 ~import nacal~). Esta guía corresponde a la versión 0.6.0; lo que cambia de una versión a otra
 está en el fichero [[https://github.com/mbujosab/nacallib/blob/master/NOVEDADES.md][=NOVEDADES.md=]] del repositorio.
@@ -93,6 +99,10 @@ NAcAL implementa el libro [[https://mbujosab.github.io/CursoDeAlgebraLineal/libr
 procedimiento del libro. Por eso un ejercicio del curso se resuelve casi siempre con una o dos
 órdenes, y por eso la mejor guía para usar el módulo es el propio libro. Cuando una solución sale
 larga, lo habitual es que se esté rehaciendo a mano algo que una orden ya hace.
+
+Esta parte es para quien ya ha usado el módulo alguna vez: sus ejemplos emplean órdenes que se
+presentan más adelante. Quien empieza puede ir primero a las lecciones 1 y 4 de [[#nacal-por-tareas][NAcAL por tareas]]
+y volver aquí después.
 
 1. *Primero, el libro.* Ante una tarea, se mira cómo la resuelve el libro, y después qué orden de
    NAcAL hace eso mismo. La parte [[#nacal-por-tareas][NAcAL por tareas]] dice cuál es en cada caso.
@@ -122,7 +132,9 @@ larga, lo habitual es que se esté rehaciendo a mano algo que una orden ya hace.
    ~repsust=1~; este último argumento lo admiten las formas escalonadas (~K~, ~L~, ~R~, ~U~,
    ~UR~, ~elim~ y las formas con otro nombre, como ~Elim~), los métodos ~inversa()~ y ~determinante()~, ~InvMat~, ~InvMatF~, ~InvMatFC~, ~Homogenea~, ~SEL~, ~Cartesianas~, ~Interseccion~, ~Determinante~,
    ~DiagonalizaC~ y ~aplicaPasos~. Admiten ~sust~, sin desarrollo que mostrar, ~rango()~,
-   ~es_invertible()~, ~es_singular()~, ~det()~, ~span()~, ~espacio_nulo()~, ~sel()~ y ~SubEspacio~. En lo demás (~EAfin~, etc.) se
+   ~es_invertible()~, ~es_singular()~, ~det()~, ~span()~, ~espacio_nulo()~, ~SubEspacio~,
+   ~es_nulo()~, ~indices_no_nulos()~ y ~posiciones_pivotes()~. También lo admiten ~sel()~, ~rprElim~
+   y ~dispElim~, que sí tienen desarrollo, pero no admiten ~repsust~. En ~EAfin~ y en ~GS()~ se
    sustituye antes, con ~A.subs((c, 3))~. Las reglas se escriben como una lista de pares; también vale un
    solo par o un diccionario, ~sust={c: 3}~. La diagonalización por semejanza (~DiagonalizaS~, ~DiagonalizaO~) no admite
    ~sust~: el método parte de los autovalores, así que o se sustituye antes, o se dan los
@@ -131,7 +143,7 @@ larga, lo habitual es que se esté rehaciendo a mano algo que una orden ya hace.
    otro orden es inmediato y acorta de verdad el desarrollo, se indican los pasos a mano con
    ~aplicaPasos~. También se indican a mano cuando se quiere un desarrollo sin fracciones para
    quien va a seguirlo con lápiz y papel. Ese es un motivo de comodidad, no de brevedad:
-   operando con fracciones se necesitan muchas veces menos operaciones.
+   operando con fracciones a menudo se necesitan menos operaciones.
 9. *Lo que NAcAL no tiene se escribe como dice el libro*, con las órdenes que sí tiene: la
    proyección, con las ecuaciones normales; los autovalores, con las raíces del polinomio
    característico.
@@ -153,7 +165,7 @@ columnas no nulas de $\Mat{L}$», «$\Mat{B}$ es la identidad tras aplicarle las
 las columnas»), el código calcula por ese mismo camino, aunque otra orden dé el mismo resultado
 con menos código. Quien mantiene el ejercicio lee el código junto al texto y, si cambia los datos,
 los dos tienen que seguir diciendo lo mismo. Cuando esto choca con «crear el objeto y preguntarle»
-(principio 2) o con «pedir vectores y no posiciones» (principio 4), va antes. Lo que no cambia es
+(principio 2) o con «pedir vectores y no posiciones» (principio 4), la salvedad va antes. Lo que no cambia es
 que cada paso de ese camino se escribe con lo que NAcAL ya ha calculado (los pasos, con ~pasos~ o
 ~TrC~; las columnas no nulas, con ~indices_no_nulos()~), sin rehacer a mano ninguna eliminación.
 
@@ -469,6 +481,10 @@ dmath(v)
 #+RESULTS:
 $$\begin{pmatrix}1\\ 2\\ 3\end{pmatrix}$$
 
+Cuando un vector se escribe en una línea lleva una coma detrás de cada componente, también de la
+última: $(1,2,3,)$. Es la notación del libro, y es el mismo vector (en el libro no hay «vectores
+fila» y «vectores columna»). Así escribe NAcAL, por ejemplo, las filas de una matriz.
+
 *Quiero escribir una matriz.* Una ~Matrix~ se crea con la lista de sus filas; cada fila es, a su
 vez, una lista ({{{doc(subclase-matrix,La subclase ~Matrix~)}}}).
 
@@ -483,6 +499,9 @@ dmath(A)
 
 #+RESULTS:
 $$\left[ \begin{array}{ccc}1&2&3\\4&5&6\\ \end{array} \right]$$
+
+El número de filas de una matriz es su atributo ~m~ y el de columnas, su atributo ~n~: aquí ~A.m~
+es 2 y ~A.n~ es 3. El número de componentes de un vector es también su atributo ~n~ (~v.n~ es 3).
 
 Si en lugar de listas de números se le da una lista de vectores, esos vectores son sus
 /columnas/. Así se obtiene la misma matriz:
@@ -890,7 +909,7 @@ dmath(Mp**2 - 3*Mp + 2*I(2))
 $$\left[ \begin{array}{cc}0&2\\0&2\\ \end{array} \right]$$
 
 (Para escribir la expresión $\Mat{A}^2-3\Mat{A}+2\Mat{I}$ en un documento, véase ~combinacion_tex~
-en el [[#nacal-en-un-documento-latex][apartado de PythonTeX]].)
+en el [[#nacal-en-un-documento-latex][parte de PythonTeX]].)
 
 *Quiero saber si una matriz es simétrica, triangular o diagonal, o su traza.* Con los métodos
 ~es_simetrica()~, ~es_triangularSup()~, ~es_triangularInf()~, ~es_triangular()~, ~es_diagonal()~
@@ -946,7 +965,7 @@ $$\left[ \begin{array}{cc}1&2\\4&5\\ \end{array} \right]$$
 
 *Quiero añadir una columna a una matriz, o juntar dos matrices en una.* ~A.amplia(v)~ añade el
 vector ~v~ como última columna; ~A.concatena(B)~ pone la matriz ~B~ a la derecha de ~A~, y
-~A.apila(B)~ la pone debajo. Con un ~1~ como segundo argumento se pone una raya de separación.
+~A.apila(B)~ la pone debajo. Con un ~1~ como segundo argumento se pone una línea de separación.
 Ninguna de las tres modifica ~A~. Si los tamaños no casan, ~apila~ se detiene con un error que lo
 dice, y ~amplia~ y ~concatena~ dan un aviso: su resultado no es entonces la matriz que se buscaba.
 
@@ -1040,7 +1059,8 @@ dmath(T({1,2}) & Matrix(G))
 #+RESULTS:
 $$\left[ \begin{array}{ccc}2&-2&2\\0&1&1\\2&-8&-4\\ \end{array} \right]$$
 
-*Quiero la matriz elemental de una transformación.* Se aplica la transformación a la identidad.
+*Quiero la matriz elemental de una transformación.* Se aplica la transformación a la identidad
+({{{libro(target:TransformacionesElementales,transformaciones y matrices elementales)}}}).
 Multiplicar una matriz por ella, por la derecha, es lo mismo que aplicar la transformación a sus
 columnas:
 
@@ -1098,8 +1118,12 @@ dprint(tf & I(3) == I(3) & tf.espejo())
 Así, aplicar ~tf~ a las filas de una matriz es multiplicarla por la izquierda por esa matriz
 elemental, y aplicar ~tf.espejo()~ a sus columnas es multiplicarla por la derecha por la misma.
 
-*Quiero una forma pre-escalonada, escalonada o escalonada reducida.* ~G.K()~, ~G.L()~ y ~G.R()~
-(por columnas, como en el libro); ~G.U()~ y ~G.UR()~ son las formas escalonada y escalonada
+*Quiero una forma pre-escalonada, escalonada o escalonada reducida.* El libro elimina con las
+columnas. El pivote de una columna no nula es su primera componente no nula. Una matriz es
+/pre-escalonada/ si a la derecha de cada pivote solo hay ceros; es /escalonada/ si, además, las
+columnas nulas están al final y los pivotes bajan en escalera de izquierda a derecha; y es
+/escalonada reducida/ si, además, cada pivote es un 1 y es lo único no nulo de su fila
+({{{libro(target:EliminacionPorColumnas,pivote y matriz pre-escalonada)}}}). Las tres formas son ~G.K()~, ~G.L()~ y ~G.R()~; ~G.U()~ y ~G.UR()~ son las formas escalonada y escalonada
 reducida por filas ({{{libro(target:ElimIzdaDcha,eliminación)}}}, {{{libro(target:EliminacionGaussiana,eliminación gaussiana)}}}, {{{libro(targ:EliminacionGaussJordan,Gauss-Jordan)}}}, {{{libro(target:TransfElementalesFilas,por filas)}}}; {{{doc(formas-escalonadas,Formas pre-escalonada\, escalonada y escalonada reducida)}}}).
 
 #+BEGIN_SRC jupyter-python :exports code :results none
@@ -1157,8 +1181,8 @@ documento (véase [[#ver-y-copiar-los-resultados][Cómo ver y copiar los resulta
 punto, sin paréntesis.
 
 *Quiero saber en qué columnas de una forma pre-escalonada hay pivote.* En sus columnas no nulas
-({{{libro(targ:posicionPivote,posición de pivote)}}}); el pivote de cada una es su primera componente no nula. En la matriz ~K~ de
-arriba hay pivote en la primera columna (en la segunda fila) y en la segunda columna (en la
+({{{libro(targ:posicionPivote,posición de pivote)}}}); el pivote de cada una es su primera componente no nula. En la forma pre-escalonada de ~G~ (~G.K()~, más
+arriba) hay pivote en la primera columna (en la segunda fila) y en la segunda columna (en la
 primera fila). Como ~K()~ no cambia las columnas de sitio, esas son también las posiciones de las
 columnas de ~G~ que forman una base de su espacio columna. Casi nunca hace falta buscar esas
 posiciones: lo que se suele querer (una base, el rango, las soluciones de un sistema) se pide
@@ -1303,9 +1327,11 @@ dprint(X == K)
 Una lista de transformaciones, como ~mis_pasos~, se aplica a las columnas. Para dar también pasos
 sobre las filas se escribe una lista con dos listas, la de los pasos sobre las filas y la de los
 pasos sobre las columnas (como el atributo ~pasos~ de cualquier eliminación):
-~aplicaPasos(G, [pasos_filas, pasos_columnas])~.
+~aplicaPasos(G, [pasos_filas, pasos_columnas])~. Atención: la lista de las columnas se aplica en
+el orden en que se escribe, pero la de las filas se aplica del último paso al primero, también
+como en el atributo ~pasos~.
 
-*He visto* ~rprElim~ *y* ~dispElim~: *¿cuándo se usan?* Casi nunca hace falta: son las funciones
+*He visto* ~rprElim~ *y* ~dispElim~: *¿cuándo se usan?* Casi nunca hacen falta: son las funciones
 con las que NAcAL escribe los desarrollos, y ~aplicaPasos~ las usa por dentro. Lo recomendado es
 ~aplicaPasos~, que es más cómoda: admite la lista de pasos sin más, devuelve la matriz final y
 guarda en ella el desarrollo y las transformaciones. ~rprElim(G, pasos)~ solo devuelve el código
@@ -1332,7 +1358,7 @@ desarrolladas. Con ~aplicaPasos~:
 #+BEGIN_SRC jupyter-python :exports code :results none
 c = sympy.symbols('c')
 Gc = Matrix([[1, c], [c, 1]])
-aplicaPasos(Gc, [ T((-c,1,2)) ], 1)
+Xc = aplicaPasos(Gc, [ T((-c,1,2)) ], 1)
 #+END_SRC
 
 #+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
@@ -1381,9 +1407,9 @@ recibe un número; ese número es la suma de los que indican lo que se quiere ha
 |    +20 | reordena las columnas para que los pivotes formen una escalera                     |
 |   +100 | elimina de atrás hacia delante                                                     |
 
-Así, ~G.elim()~ es ~G.K()~; ~G.elim(20)~ es ~G.L()~; y ~G.elim(32)~ ($20+10+2$) es ~G.R()~. Sin el
-20 las columnas no cambian de sitio. La opción +100, que el libro no usa, recorre las columnas de
-derecha a izquierda y, con la última componente no nula de cada una, elimina a su izquierda. Por ejemplo, la variante 12 ($10+2$) reduce como ~R()~, pero
+Así, ~G.elim()~ es ~G.K()~; ~G.elim(20)~ es ~G.L()~; y ~G.elim(32)~ ($20+10+2$) es ~G.R()~. La opción +100, que el libro no usa, recorre las columnas de
+derecha a izquierda y, con la última componente no nula de cada una, elimina a su izquierda. Sin el
+20 las columnas no cambian de sitio. Por ejemplo, la variante 12 ($10+2$) reduce como ~R()~, pero
 deja cada columna nula en el lugar de la columna de la matriz que depende de las anteriores:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
@@ -2094,7 +2120,7 @@ misma eliminación sobre la matriz ampliada sola, aplicándole los pasos de ~SEL
 (el lado derecho se pone cambiado de signo, como hace ~SEL~):
 
 #+BEGIN_SRC jupyter-python :exports code :results none
-aplicaPasos(Q.amplia(-bk, 1), Rk.pasos, 1)
+Ek = aplicaPasos(Q.amplia(-bk, 1), Rk.pasos, 1)
 #+END_SRC
 
 #+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
@@ -2107,11 +2133,10 @@ $$\left[ \begin{array}{cc|c}1&2&-1\\2&4&- k\\1&0&-3\\ \end{array} \right]\xright
 Hay solución cuando la última columna se anula entera: de nuevo, solo si $k=2$.
 
 Si el texto de una solución dice que la condición se lee en esa última matriz, el código la toma
-de ahí: se guarda el resultado, se elige su última columna y, de ella, las componentes no nulas,
-con ~indices_no_nulos()~:
+de ahí: del resultado, que se ha guardado en ~Ek~, se elige la última columna y, de ella, las
+componentes no nulas, con ~indices_no_nulos()~:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
-Ek = aplicaPasos(Q.amplia(-bk, 1), Rk.pasos)
 ultima = Ek|Ek.n
 ultima|ultima.indices_no_nulos()
 #+END_SRC
@@ -2972,7 +2997,7 @@ dprint(Matrix([[1, 2, 3], [0, 4, 5], [0, 0, 6]]) in Ssim)
 =False=
 
 *Quiero un subespacio de polinomios.* Igual, con un ~Sistema~ de polinomios (~Polinomio~). Pueden
-ser de distinto grado (desde la versión 0.5.57): se trabaja en el espacio de los polinomios de
+ser de distinto grado: se trabaja en el espacio de los polinomios de
 grado menor o igual que el mayor de ellos. Aquí el subespacio se da con los polinomios que lo
 generan: con polinomios no hay complemento ortogonal (=~= da un error), porque entre polinomios no
 hay un producto escalar fijado. Tampoco se pueden mezclar polinomios con vectores, ni polinomios de
@@ -3205,7 +3230,8 @@ $$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \text{existe}\ \boldsymbol{p}\i
 
 La segunda descripción dice que los vectores de ~S~ son los que, multiplicados por la matriz de
 las ecuaciones cartesianas (~S.cart~), dan cero; es decir, los perpendiculares a las filas de esa
-matriz. Por eso las filas de ~S.cart~ generan el complemento ortogonal:
+matriz. Por eso las filas de ~S.cart~ generan el complemento ortogonal
+({{{libro(target:AlgoritmoComplementoOrtogonal,cómo se obtiene por eliminación)}}}):
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 (~S).base
@@ -3588,7 +3614,9 @@ $$\left\{ \boldsymbol{x}\in\mathbb{R}^3\ \left|\ \left[ \begin{array}{ccc}7&-2&0
 NAcAL no tiene una orden para proyectar: se escribe lo que dice la {{{libro(target:EcuacionesNormales,lección 13 del libro)}}}.
 
 *Quiero la proyección ortogonal de un vector sobre el espacio columna de una matriz.* Se resuelven
-las ecuaciones normales $\Mat{W}^\intercal\Mat{W}\Vect{x}=\Mat{W}^\intercal\Vect{y}$, y la proyección es $\Mat{W}\Vect{x}$:
+las ecuaciones normales $\Mat{W}^\intercal\Mat{W}\Vect{x}=\Mat{W}^\intercal\Vect{y}$, y la proyección es $\Mat{W}\Vect{x}$.
+Es lo que se llama ajuste por /mínimos cuadrados/: cuando $\Mat{W}\Vect{x}=\Vect{y}$ no tiene
+solución, la de las ecuaciones normales da el vector de $\mathcal{C}(\Mat{W})$ más cercano a $\Vect{y}$.
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 W = Matrix([[1, 0], [1, 1], [1, 2]])
@@ -3761,18 +3789,30 @@ La diferencia es perpendicular a los dos vectores:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 dif = bf - (cf1*wf1 + cf2*wf2)
-dif*wf1, dif*wf2
+dif*wf1
 #+END_SRC
 
 #+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
 dif = bf - (cf1*wf1 + cf2*wf2)
-dprint((dif*wf1, dif*wf2))
+dprint(dif*wf1)
 #+END_SRC
 
 #+RESULTS:
-=(0, 0)=
+=0=
 
-Si la base no es ortogonal, ~GS()~ da una que lo es (lección 18), o se resuelven las ecuaciones
+#+BEGIN_SRC jupyter-python :exports code :results none
+dif*wf2
+#+END_SRC
+
+#+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
+dprint(dif*wf2)
+#+END_SRC
+
+#+RESULTS:
+=0=
+
+Si la base no es ortogonal, el método ~GS()~ de la matriz que tiene esos vectores por columnas da
+una que lo es (lección 18), o se resuelven las ecuaciones
 normales, como en la primera entrada de esta lección.
 
 ** Lecciones 14 y 15. Determinantes
@@ -3895,7 +3935,8 @@ dprint(((1,3)|D|(2,3)).determinante())
 #+RESULTS:
 =-3=
 
-El cofactor es el menor con el signo $(-1)^{i+j}$; aquí, $(-1)^{2+1}\cdot(-3)=3$. Para calcular varios
+El cofactor es el menor con el signo $(-1)^{i+j}$; aquí, $(-1)^{2+1}\cdot(-3)=3$ (con los
+cofactores se calcula el determinante: {{{libro(target:ExpansionDeLaplace,expansión de Laplace)}}}). Para calcular varios
 conviene una función que haga esas tres cosas (elegir la submatriz, su determinante y el signo):
 
 #+BEGIN_SRC jupyter-python :exports code :results none
@@ -4033,14 +4074,16 @@ $$\left(\lambda - 6\right) \left(\lambda - 1\right)$$
 ~sympy.real_roots~ da la lista de las raíces reales, cada una repetida tantas veces como indica su
 multiplicidad; es la lista que se usa después para diagonalizar. (Si el polinomio tiene además
 un parámetro, ~real_roots~ da un error; entonces se usa ~sympy.solve(p, lam)~, que da todas las
-raíces, también las que no son números reales, y cada una una sola vez.)
+raíces, también las que no son números reales, y cada raíz solo una vez.) Las raíces para las que
+SymPy no da una fórmula las escribe como ~CRootOf(...)~; con ellas ~DiagonalizaS~ y
+~DiagonalizaO~ se detienen con un error.
 
 #+BEGIN_SRC jupyter-python :exports code :results none
-sympy.real_roots(p.as_poly(lam))
+sympy.real_roots(p)
 #+END_SRC
 
 #+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
-dprint(sympy.real_roots(p.as_poly(lam)))
+dprint(sympy.real_roots(p))
 #+END_SRC
 
 #+RESULTS:
@@ -4092,7 +4135,9 @@ la lista de los autovalores, cada uno repetido tantas veces como indica su multi
 algebraica (en el libro el espectro es el conjunto de los autovalores, sin repeticiones;
 {{{libro(target:DiagonalizacionPorSemejanza,diagonalización por semejanza)}}}; {{{doc(diagonalizacion-resumen,Diagonalización de matrices: resumen de los tres métodos)}}}). El resultado es la
 matriz diagonal. La lista ha de tener tantos números como el orden de la matriz, y todos han de
-ser autovalores; si no, la orden se detiene con un error que lo dice.
+ser autovalores reales; si no, la orden se detiene con un error. Si el polinomio característico
+tiene menos raíces reales que el orden de la matriz, no hay una matriz real $\Mat{S}$ que la
+diagonalice, y ~DiagonalizaS~ no admite las raíces que no son reales.
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 Ds = DiagonalizaS(F, [6, 1], 1)
@@ -4112,7 +4157,7 @@ $$\begin{aligned}{}&\left[ \begin{array}{cc}2&4\\1&5\\ \hline 1&0\\0&1\\ \end{ar
 quepa en la página.)
 
 Para cada autovalor $\lambda$ se hace lo mismo: se resta $\lambda\Mat{I}$ (la flecha con el signo
-$-$), se aplica una transformación a las columnas y después la espejo de su inversa a las filas (las flechas
+$-$), se aplica una transformación a las columnas y después la transformación espejo de su inversa a las filas (las flechas
 que llevan la transformación debajo), y se vuelve a sumar $\lambda\Mat{I}$ (la flecha con el signo
 $+$). La matriz que queda después de cada suma es semejante a ~F~. Los autovalores quedan en la
 diagonal en el orden contrario al de la lista. Debajo, bajo la línea, se van acumulando
@@ -4518,7 +4563,7 @@ $$\left[ \begin{array}{cc}1&-2\\0&1\\ \end{array} \right]$$
 matriz identidad, que al final del desarrollo es ~B~:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
-DiagonalizaC(X, 1, flechas='con_identidad')
+Xi = DiagonalizaC(X, 1, flechas='con_identidad')
 #+END_SRC
 
 #+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
@@ -4532,7 +4577,7 @@ Con ~flechas='separadas'~ cada paso se escribe con dos flechas, primero la de la
 la de las filas (las matrices que quedan entre una y otra no son simétricas):
 
 #+BEGIN_SRC jupyter-python :exports code :results none
-DiagonalizaC(X, 1, flechas='separadas')
+Xs = DiagonalizaC(X, 1, flechas='separadas')
 #+END_SRC
 
 #+LATEX: {\footnotesize
@@ -4554,7 +4599,7 @@ segunda, en las columnas y en las filas:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 paso = T((-2, 1, 2))
-aplicaPasos(X, [[paso], [paso]], 1, flechas='juntas')
+Xj = aplicaPasos(X, [[paso], [paso]], 1, flechas='juntas')
 #+END_SRC
 
 #+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
@@ -4600,8 +4645,8 @@ dmath(Dc.diag())
 #+RESULTS:
 $$\begin{pmatrix}1\\ -3\end{pmatrix}$$
 
-*Quiero escribir una forma cuadrática como suma de cuadrados (completar el cuadrado).* ({{{libro(target:CompletarElCuadrado,Completar el cuadrado)}}}.) La diagonalización por congruencia
-da una matriz $\Mat{B}$ (el atributo ~B~) tal que $\Mat{B}^\intercal\Mat{X}\Mat{B}$ es diagonal. Con
+*Quiero escribir una forma cuadrática como suma de cuadrados (completar el cuadrado).* La diagonalización por congruencia
+({{{libro(target:CompletarElCuadrado,completar el cuadrado)}}}) da una matriz $\Mat{B}$ (el atributo ~B~) tal que $\Mat{B}^\intercal\Mat{X}\Mat{B}$ es diagonal. Con
 las variables nuevas $\Vect{y}=\Mat{B}^{-1}\Vect{x}$, la forma cuadrática es la suma de los
 cuadrados de las componentes de $\Vect{y}$, cada uno multiplicado por el elemento correspondiente
 de la diagonal. Las variables nuevas son:
@@ -4661,10 +4706,10 @@ dprint(sympy.expand(-(yo|1)**2 + 3*(yo|2)**2 - xs*X*xs))
 #+RESULTS:
 =0=
 
-*Quiero la factorización LU de una matriz.* Si las submatrices principales superiores de la matriz
-son invertibles, la matriz es el producto de una triangular inferior por una triangular superior
+*Quiero la factorización LU de una matriz.* Si las {{{libro(targ:SubmatrizPrincipalSuperior,submatrices principales superiores)}}} de la matriz,
+de orden menor que el suyo, son invertibles, la matriz es el producto de una triangular inferior por una triangular superior
 con unos en la diagonal ({{{libro(target:FactorizacionLU,factorización LU)}}}, en el apéndice de la lección 19 del libro). Las dos salen de la eliminación de
-izquierda a derecha que usa solo transformaciones de tipo I, que es ~elim(1)~ (lección 4): la
+izquierda a derecha que usa solo transformaciones Tipo I, que es ~elim(1)~ (lección 4): la
 forma pre-escalonada es la triangular inferior,
 
 #+BEGIN_SRC jupyter-python :exports code :results none
@@ -4824,7 +4869,7 @@ vector respecto de este producto es ~sympy.sqrt(v*Ach*v)~.
 :CUSTOM_ID: metodos-por-filas
 :END:
 
-El libro elimina con las columnas, y así trabajan las tareas de esta guía. Este apartado es para
+El libro elimina con las columnas, y así trabajan las tareas de esta guía. Esta parte es para
 quien viene de un texto que opera con las filas (eliminación gaussiana sobre la matriz ampliada) y
 quiere usar NAcAL de esa manera. No hace falta nada nuevo: son órdenes que ya han aparecido,
 usadas de otro modo. Las transformaciones de las filas se escriben debajo de las flechas.
@@ -4832,7 +4877,7 @@ usadas de otro modo. Las transformaciones de las filas se escriben debajo de las
 *Quiero escalonar una matriz operando con las filas.* ~A.U()~ da una forma escalonada por filas
 (triangular superior si la matriz es cuadrada) y ~A.UR()~ la forma escalonada reducida por filas;
 con un 1 como argumento muestran el desarrollo, que queda guardado en el atributo ~tex~
-({{{libro(target:TransfElementalesFilas,eliminación por filas)}}}):
+({{{libro(target:TransfElementalesFilas,eliminación por filas)}}}, {{{libro(target:MatrizEscalonadaPorFilas,matriz escalonada por filas)}}}):
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 Af = Matrix([[1, 2, 1], [2, 5, 3], [1, 3, 3]])
@@ -4856,7 +4901,7 @@ $\big[\Mat{A}\,|\,\Mat{I}\big]$ hasta llegar a $\big[\Mat{I}\,|\,\Mat{A}^{-1}\bi
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 Bf = Matrix([[1, 2], [3, 7]])
-InvMatF(Bf, 1)
+Bi = InvMatF(Bf, 1)
 #+END_SRC
 
 #+LATEX: {\footnotesize
@@ -4871,20 +4916,20 @@ $$\left[ \begin{array}{cc|cc}1&2&1&0\\3&7&0&1\\ \end{array} \right]\xrightarrow[
 #+LATEX: }
 
 *Quiero resolver $\Mat{A}\Vect{x}=\Vect{b}$ operando con las filas.* Se forma la matriz
-ampliada $\big[\Mat{A}\,|\,\Vect{b}\big]$ con ~concatena~ (el 1 dibuja la línea vertical) y se
+ampliada $\big[\Mat{A}\,|\,\Vect{b}\big]$ con ~amplia~ (el 1 dibuja la línea vertical) y se
 reduce por filas con ~UR~. Al llegar a la forma reducida no hace falta la sustitución hacia atrás:
 si la matriz es invertible, la solución es la última columna.
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 bf = Vector([1, 2, 3])
-Ab = Af.concatena(Matrix([bf]), 1)
+Ab = Af.amplia(bf, 1)
 Rf = Ab.UR(1)
 #+END_SRC
 
 #+LATEX: {\footnotesize
 #+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
 bf = Vector([1, 2, 3])
-Ab = Af.concatena(Matrix([bf]), 1)
+Ab = Af.amplia(bf, 1)
 Rf = Ab.UR()
 displaymath(Rf.tex)
 #+END_SRC
@@ -4911,14 +4956,14 @@ ampliada:
 #+BEGIN_SRC jupyter-python :exports code :results none
 Cf = Matrix([[1, 1, 2], [1, 2, 5], [2, 3, 7]])
 cf = Vector([1, 3, 4])
-Rc = Cf.concatena(Matrix([cf]), 1).UR(1)
+Rc = Cf.amplia(cf, 1).UR(1)
 #+END_SRC
 
 #+LATEX: {\footnotesize
 #+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
 Cf = Matrix([[1, 1, 2], [1, 2, 5], [2, 3, 7]])
 cf = Vector([1, 3, 4])
-Rc = Cf.concatena(Matrix([cf]), 1).UR()
+Rc = Cf.amplia(cf, 1).UR()
 displaymath(Rc.tex)
 #+END_SRC
 
@@ -4938,13 +4983,13 @@ argumento indica el espacio nulo de esa matriz, y el 1 final hace que se escriba
 tal como se ha dado; lección 12):
 
 #+BEGIN_SRC jupyter-python :exports code :results none
-coef = Matrix(Rc|(1,2,3))
+coef = Rc|(1,2,3)
 EAfin(coef, Vector([-1, 2, 0]), 1)
 #+END_SRC
 
 #+LATEX: {\footnotesize
 #+BEGIN_SRC jupyter-python :exports results :results raw :results output replace
-coef = Matrix(Rc|(1,2,3))
+coef = Rc|(1,2,3)
 dmath(EAfin(coef, Vector([-1, 2, 0]), 1))
 #+END_SRC
 
@@ -5019,7 +5064,8 @@ dprint(idioma())
 
 *Quiero que una orden muestre sus pasos al ejecutarla.* En un Notebook se añade ~1~ como último
 argumento (o ~rep=1~): ~G.K(1)~, ~InvMat(M, 1)~, ~Homogenea(B, 1)~, ~SEL(P, d, 1)~,
-~Determinante(D, 1)~, ~DiagonalizaS(F, [6, 1], 1)~. Fuera de un Notebook no se muestra nada; el
+~Determinante(D, 1)~, ~DiagonalizaS(F, [6, 1], 1)~. En ~Cartesianas~ se escribe siempre
+~rep=1~, porque su segundo argumento es el punto. Fuera de un Notebook no se muestra nada; el
 desarrollo está en el atributo ~tex~.
 
 *Quiero menos pasos en el desarrollo, o resaltar algo.* Véanse {{{doc(agrupacion-de-los-pasos,Cómo se reparten los pasos en las flechas: ~agrupaPasos~)}}} y
@@ -5032,7 +5078,7 @@ desarrollo está en el atributo ~tex~.
 
 Con el paquete PythonTeX, un documento \LaTeX{} ejecuta código de Python y escribe sus resultados.
 Así los datos de un ejercicio se escriben una sola vez y todo lo demás (el enunciado, los pasos, la
-solución) lo escribe NAcAL. En este apartado, cada recuadro es código que va en el documento y
+solución) lo escribe NAcAL. En esta parte, cada recuadro es código que va en el documento y
 debajo aparece lo que queda escrito en la página.
 
 *Quiero usar NAcAL en un documento.* Los datos y los cálculos van en un entorno ~pycode~, que no
