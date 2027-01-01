@@ -79,7 +79,10 @@ de Jupyter, y quien escribe ejercicios, apuntes o exámenes y quiere que las cue
 escritura en LaTeX, salgan de NAcAL. No hace falta leer el código. Cómo está programado el módulo
 se explica en otro documento, la [[https://mbujosab.github.io/nacallib/nacal_src.pdf][documentación del código]].
 
-El módulo se instala con =pip install nacal=.
+El módulo se instala con =pip install nacal=. Si ya estaba instalado, se pone al día con
+=pip install --upgrade nacal=, y la versión que se tiene se ve con ~nacal.__version__~ (tras
+~import nacal~). Esta guía corresponde a la versión 0.6.0; lo que cambia de una versión a otra
+está en el fichero [[https://github.com/mbujosab/nacallib/blob/master/NOVEDADES.md][=NOVEDADES.md=]] del repositorio.
 
 * Cómo plantear un ejercicio con NAcAL
 :PROPERTIES:
@@ -528,7 +531,7 @@ dmath(Vector([1, k, 2*k]))
 $$\begin{pmatrix}1\\ k\\ 2 k\end{pmatrix}$$
 
 *Quiero una componente de un vector.* Con la barra vertical ~|~ y la posición, contando desde
-uno, como en el libro ({{{libro(target:LeccVectoresYMatrices,notación del libro)}}}; {{{doc(selector-por-la-derecha,Implementación del operador selector por la derecha para la clase ~Sistema~)}}}):
+uno, como en el libro ({{{libro(target:OperadorSelector,operador selector)}}}; {{{doc(selector-por-la-derecha,Implementación del operador selector por la derecha para la clase ~Sistema~)}}}):
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 v|2
@@ -542,7 +545,7 @@ dprint(v|2)
 =2=
 
 *Quiero una columna, una fila o un elemento de una matriz.* El número a la derecha de la barra
-selecciona una columna, y a la izquierda una fila ({{{doc(selector-por-la-izquierda,Operador selector por la izquierda)}}}). Con
+selecciona una columna, y a la izquierda una fila ({{{libro(target:ColumnasDeUnaMatriz,columnas)}}} y {{{libro(target:FilasDeUnaMatriz,filas de una matriz)}}}; {{{doc(selector-por-la-izquierda,Operador selector por la izquierda)}}}). Con
 los dos se selecciona un elemento:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
@@ -614,7 +617,7 @@ dmath((2,1)|A)
 #+RESULTS:
 $$\left[ \begin{array}{ccc}4&5&6\\1&2&3\\ \end{array} \right]$$
 
-*Quiero la transpuesta.* Se escribe con la tilde delante: =~A= ({{{doc(transposicion-de-un-blockm,Transposición de un BlockM)}}}).
+*Quiero la transpuesta.* Se escribe con la tilde delante: =~A= ({{{libro(target:MatrizTranspuesta,matriz transpuesta)}}}; {{{doc(transposicion-de-un-blockm,Transposición de un BlockM)}}}).
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 ~A
@@ -656,7 +659,7 @@ $$\begin{pmatrix}1\\ 4\\ 7\end{pmatrix}$$
 *Quiero la matriz identidad, una matriz nula o un vector nulo.* ~I(n)~ es la identidad de orden
 $n$; ~M0(m,n)~ es la matriz nula de $m$ filas y $n$ columnas, y ~M1(m,n)~ la que tiene todos sus
 elementos iguales a uno; ~V0(n)~ y ~V1(n)~ son los vectores de $n$ componentes nulas o iguales a
-uno ({{{doc(subclases-m0-m1-i,Las subclases ~M0~\, ~M1~ e ~I~)}}}, {{{doc(subclases-v0-v1,Las subclases ~V0~ y ~V1~)}}}).
+uno ({{{libro(target:MatrizIdentidad,matriz identidad)}}}, {{{libro(target:MatrizNula,matriz nula)}}}; {{{doc(subclases-m0-m1-i,Las subclases ~M0~\, ~M1~ e ~I~)}}}, {{{doc(subclases-v0-v1,Las subclases ~V0~ y ~V1~)}}}).
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 I(3)
@@ -762,7 +765,7 @@ dmath(1*(A|1) + 2*(A|2) + 3*(A|3))
 $$\begin{pmatrix}14\\ 32\end{pmatrix}$$
 
 *Quiero una combinación lineal de las filas.* Es el producto de un vector, a la izquierda, por la
-matriz:
+matriz ({{{libro(target:VectorPorMatriz,vector por matriz)}}}):
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 Vector([1, -1])*A
@@ -821,7 +824,7 @@ dmath(C)
 $$\left[ \begin{array}{cc}1&2\\0&1\\ \end{array} \right]$$
 
 *Quiero multiplicar matrices.* Con ~*~. Cada columna del producto es la primera matriz por la
-columna correspondiente de la segunda.
+columna correspondiente de la segunda ({{{libro(target:ProductoDeMatrices,producto de matrices)}}}).
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 C*A
@@ -846,7 +849,7 @@ dprint((C*A)|2 == C*(A|2))
 =True=
 
 *Quiero una potencia de una matriz cuadrada.* Con ~**~. El exponente $-1$ da la inversa
-(lección 5; {{{doc(potencias-de-una-matrix,Potencias de una ~Matrix~ cuadrada)}}}).
+({{{libro(target:PotenciasDeUnaMatriz,potencias de una matriz)}}}; la inversa, en la lección 5; {{{doc(potencias-de-una-matrix,Potencias de una ~Matrix~ cuadrada)}}}).
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 C**3
@@ -892,7 +895,7 @@ en el [[#nacal-en-un-documento-latex][apartado de PythonTeX]].)
 *Quiero saber si una matriz es simétrica, triangular o diagonal, o su traza.* Con los métodos
 ~es_simetrica()~, ~es_triangularSup()~, ~es_triangularInf()~, ~es_triangular()~, ~es_diagonal()~
 y ~traza()~. Un método se escribe tras el objeto y un punto, y lleva paréntesis aunque no tenga
-argumentos ({{{doc(traza-de-una-matrix,Traza de una ~Matrix~)}}}).
+argumentos ({{{libro(target:MatrizSimetrica,matriz simétrica)}}}, {{{libro(target:MatrizTriangular,matrices triangulares)}}}, {{{libro(target:Traza,traza)}}}; {{{doc(traza-de-una-matrix,Traza de una ~Matrix~)}}}).
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 C.es_triangularSup()
@@ -1434,7 +1437,7 @@ $$\left[ \begin{array}{cccc}1&2&1&4\\0&0&0&-3\\0&0&0&0\\ \end{array} \right]$$
 
 *Quiero reordenar las columnas de una matriz, o una matriz de permutación.* Una permutación es una
 secuencia de intercambios, y una matriz de permutación es la identidad con sus columnas
-reordenadas ({{{libro(target:MatrizIntercambio,matrices de intercambio y de permutación)}}}). Se obtiene aplicando los intercambios a la identidad:
+reordenadas ({{{libro(target:MatrizIntercambio,matrices de intercambio)}}} y {{{libro(target:MatrizPermutacion,de permutación)}}}). Se obtiene aplicando los intercambios a la identidad:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 Pm = I(4) & T([{1,3}, {4,2}, {3,2}])
@@ -3157,7 +3160,7 @@ $$\sqrt{6}$$
 
 *Quiero saber si dos vectores son perpendiculares, o el coseno del ángulo que forman.* Son
 perpendiculares cuando su producto punto es cero. El coseno es el producto punto dividido por el
-producto de las normas ({{{libro(target:NormaYAngulo,perpendicularidad y ángulo)}}}):
+producto de las normas ({{{libro(target:NormaYAngulo,perpendicularidad)}}}, {{{libro(target:CosenoDelAngulo,coseno del ángulo)}}}):
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 fracc(u1*u2, u1.norma()*u2.norma())
@@ -3337,7 +3340,7 @@ displaymath(S.EcParametricas())
 $$\left\{ \boldsymbol{v}\in\mathbb{R}^3\ \left|\ \text{existe}\ \boldsymbol{p}\in\mathbb{R}^2\ \text{tal que}\ \boldsymbol{v}= \left[ \begin{array}{cc}1&1\\0&1\\1&0\\ \end{array} \right]\boldsymbol{p}\right. \right\}$$
 
 *Quiero un espacio afín (una recta o un plano que no pasan por el origen).* ~EAfin(Z, p)~ es el
-conjunto de los vectores que son ~p~ más una combinación lineal de los vectores de ~Z~. Sus
+conjunto de los vectores que son ~p~ más una combinación lineal de los vectores de ~Z~ ({{{libro(target:EspacioAfin,espacio afín)}}}). Sus
 ecuaciones se piden como las de un subespacio (~EcCartesianas~, ~EcParametricas~), e ~in~ dice si
 un vector pertenece a él. No tiene ~base~, ~dim~ ni ~cart~: se piden a su atributo ~S~, que es el
 subespacio de las combinaciones de ~Z~; el punto es su atributo ~v~. En lugar del sistema ~Z~ se
@@ -3865,7 +3868,7 @@ dprint(sympy.solve(Dk.determinante(), k))
 #+RESULTS:
 =[-1/3]=
 
-*Quiero un menor o un cofactor.* El {{{libro(target:ExpansionDeLaplace,menor)}}} de un elemento es el determinante de la submatriz que
+*Quiero un menor o un cofactor.* El {{{libro(target:Menor,menor)}}} de un elemento es el determinante de la submatriz que
 queda al quitar su fila y su columna. La submatriz se elige con el selector, indicando las filas y
 las columnas que se conservan. Para el elemento de la fila 2 y la columna 1 de ~D~ se conservan las
 filas 1 y 3 y las columnas 2 y 3:
@@ -4597,7 +4600,7 @@ dmath(Dc.diag())
 #+RESULTS:
 $$\begin{pmatrix}1\\ -3\end{pmatrix}$$
 
-*Quiero escribir una forma cuadrática como suma de cuadrados (completar el cuadrado).* La diagonalización por congruencia
+*Quiero escribir una forma cuadrática como suma de cuadrados (completar el cuadrado).* ({{{libro(target:CompletarElCuadrado,Completar el cuadrado)}}}.) La diagonalización por congruencia
 da una matriz $\Mat{B}$ (el atributo ~B~) tal que $\Mat{B}^\intercal\Mat{X}\Mat{B}$ es diagonal. Con
 las variables nuevas $\Vect{y}=\Mat{B}^{-1}\Vect{x}$, la forma cuadrática es la suma de los
 cuadrados de las componentes de $\Vect{y}$, cada uno multiplicado por el elemento correspondiente
@@ -4660,7 +4663,7 @@ dprint(sympy.expand(-(yo|1)**2 + 3*(yo|2)**2 - xs*X*xs))
 
 *Quiero la factorización LU de una matriz.* Si las submatrices principales superiores de la matriz
 son invertibles, la matriz es el producto de una triangular inferior por una triangular superior
-con unos en la diagonal (apéndice de la lección 19 del libro). Las dos salen de la eliminación de
+con unos en la diagonal ({{{libro(target:FactorizacionLU,factorización LU)}}}, en el apéndice de la lección 19 del libro). Las dos salen de la eliminación de
 izquierda a derecha que usa solo transformaciones de tipo I, que es ~elim(1)~ (lección 4): la
 forma pre-escalonada es la triangular inferior,
 
@@ -4706,7 +4709,7 @@ dprint(Kch*Uch == Ach)
 Hace falta ~elim(1)~ y no ~K()~, porque ~K()~ multiplica columnas para evitar las fracciones, y
 entonces la matriz de la derecha no tiene unos en la diagonal.
 
-Para la factorización LDU se separan los pivotes, que son la diagonal de la primera matriz. El
+Para la {{{libro(target:FactorizacionLDU,factorización LDU)}}} se separan los pivotes, que son la diagonal de la primera matriz. El
 método ~diag()~ de una matriz da su diagonal como un vector, y el de un vector da la matriz
 diagonal con sus componentes:
 
@@ -4748,9 +4751,9 @@ dprint(Lch == ~Uch)
 =True=
 
 *Quiero la factorización de Cholesky.* Una matriz simétrica y definida positiva es el producto de
-una matriz triangular inferior, con la diagonal positiva, por su transpuesta (apéndice de la
-lección 19 del libro). La matriz ~Ach~ de la entrada anterior es definida positiva, porque sus
-pivotes (la diagonal de ~Dch~) son positivos. La triangular inferior se obtiene multiplicando ~Lch~
+una matriz triangular inferior, con la diagonal positiva, por su transpuesta ({{{libro(target:FactorizacionCholesky,factorización de Cholesky)}}}).
+La matriz ~Ach~ de la entrada anterior es definida positiva, porque sus
+pivotes (la diagonal de ~Dch~) son positivos ({{{libro(target:CriterioDeLosPivotes,criterio de los pivotes)}}}). La triangular inferior se obtiene multiplicando ~Lch~
 por la matriz diagonal con las raíces cuadradas de los pivotes:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
@@ -4778,11 +4781,11 @@ dprint(Cch * ~Cch == Ach)
 
 *Quiero una base ortogonal respecto de otro producto escalar.* Con una matriz $\Mat{A}$ simétrica
 y definida positiva, $\Vect{x}\Mat{A}\Vect{y}$ es un producto escalar en $\mathbb{R}^n$
-({{{libro(target:ProductoEscalar,producto escalar)}}}; apéndice de la lección 19 del libro), y se escribe tal cual: ~x*A*y~. El libro
+({{{libro(target:ProductoEscalar,producto escalar)}}}; {{{libro(target:ProductosEscalaresEnRn,productos escalares en $\R[n]$)}}}), y se escribe tal cual: ~x*A*y~. El libro
 expone el método de Gram-Schmidt con el producto punto, y eso es lo que hace ~GS()~. Con otro
 producto escalar el libro no lo desarrolla, pero sí da lo que hace falta: la proyección sobre unos
 vectores ortogonales se calcula con los mismos cocientes de la lección 13, escritos con el producto
-escalar que se use (al final de la lección 13 del libro). Así, los pasos se dan a mano: a cada vector se le resta su proyección sobre
+escalar que se use ({{{libro(target:CoeficientesDeFourierEstrella,al final de la lección 13 del libro)}}}). Así, los pasos se dan a mano: a cada vector se le resta su proyección sobre
 cada uno de los anteriores. Con la matriz ~Ach~ y dos vectores:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
