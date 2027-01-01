@@ -644,7 +644,12 @@ def filtradopasos(pasos):
 
 
 def simplify(self):
-    """Devuelve las expresiones simplificadas (si recibe un Sistema, lo modifica y lo devuelve)"""
+    """Devuelve las expresiones simplificadas (si recibe un Sistema, lo modifica y lo devuelve)
+
+    >>> a = sympy.symbols('a')
+    >>> simplify((a**2 - 1)/(a - 1))
+    a + 1
+    """
     if isinstance(self, (list, tuple)):
         return type(self)([ simplify(e) for e in self ])
     elif isinstance(self, Sistema):
@@ -656,7 +661,12 @@ def simplify(self):
         return (sympy.sympify(self)).simplify()
     
 def factor(self):
-    """Devuelve las expresiones factorizadas (si recibe un Sistema, lo modifica y lo devuelve)"""
+    """Devuelve las expresiones factorizadas (si recibe un Sistema, lo modifica y lo devuelve)
+
+    >>> a = sympy.symbols('a')
+    >>> factor(a**2 - 1)
+    (a - 1)*(a + 1)
+    """
     if isinstance(self, (list, tuple)):
         return type(self)([ factor(e) for e in self ])
     elif isinstance(self, Sistema):
@@ -1716,12 +1726,22 @@ class Sistema:
         
     
     def simplify(self):
-        """Simplifica las expresiones simbólicas (modifica el Sistema y lo devuelve)"""
+        """Simplifica las expresiones simbólicas (modifica el Sistema y lo devuelve)
+    
+        >>> a = sympy.symbols('a')
+        >>> Vector([(a**2 - 1)/(a - 1), sympy.sin(a)**2 + sympy.cos(a)**2]).simplify()
+        Vector([a + 1, 1])
+        """
         self.lista = [simplify(elemento) for elemento in self.lista]
         return self
     
     def factor(self):
-        """Factoriza las expresiones simbólicas (modifica el Sistema y lo devuelve)"""
+        """Factoriza las expresiones simbólicas (modifica el Sistema y lo devuelve)
+    
+        >>> a = sympy.symbols('a')
+        >>> Vector([a**2 - 1, a**2 + 2*a + 1]).factor()
+        Vector([(a - 1)*(a + 1), (a + 1)**2])
+        """
         self.lista = [factor(elemento) for elemento in self.lista]
         return self
     
@@ -1772,7 +1792,16 @@ class Sistema:
     
     
     def es_nulo(self, sust=[]):
-        """Indica si es cierto que el Sistema es nulo"""
+        """Indica si es cierto que el Sistema es nulo
+    
+        Con sust, lo indica para los valores dados a las variables simbólicas.
+    
+        >>> a = sympy.symbols('a')
+        >>> Vector([0,0]).es_nulo(), Vector([0,1]).es_nulo()
+        (True, False)
+        >>> Matrix([[a,0],[0,0]]).es_nulo(), Matrix([[a,0],[0,0]]).es_nulo(sust=[(a,0)])
+        (False, True)
+        """
         def nulo(elemento):
             if isinstance(elemento, Sistema):
                 return elemento.es_nulo()
@@ -1787,7 +1816,11 @@ class Sistema:
         return all(nulo(elemento) for elemento in self.subs(sust))
     
     def no_es_nulo(self, sust=[]):
-        """Indica si es cierto que el Sistema no es nulo"""
+        """Indica si es cierto que el Sistema no es nulo
+    
+        >>> Vector([0,1]).no_es_nulo(), Vector([0,0]).no_es_nulo()
+        (True, False)
+        """
         return not self.es_nulo(sust)
     
     def indices_nulos(self, sust=[]):
@@ -4509,7 +4542,14 @@ class T:
         
     
     def subs(self, sust=[]):
-        '''Sustitución simbólica en transformaciones elementales'''
+        '''Sustitución simbólica en transformaciones elementales
+    
+        Solo se sustituye en los coeficientes; los índices no cambian.
+    
+        >>> a = sympy.symbols('a')
+        >>> T([(a,1), (2*a,1,2), {1,2}]).subs([(a,3)])
+        T([(3, 1), (6, 1, 2), {1, 2}])
+        '''
         
         def sustitucion(operacion, regla_de_sustitucion):
             if isinstance(operacion, tuple):
