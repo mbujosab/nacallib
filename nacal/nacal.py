@@ -669,7 +669,14 @@ def factor(self):
         return sympy.S.Zero if es_cero(factorizada) else factorizada
 
 def expand(self):
-    """Devuelve las expresiones desarrolladas (si recibe un Sistema, lo modifica y lo devuelve)"""
+    """Devuelve las expresiones desarrolladas (si recibe un Sistema, lo modifica y lo devuelve)
+
+    >>> a = sympy.symbols('a')
+    >>> expand((a+1)**2)
+    a**2 + 2*a + 1
+    >>> expand([(a+1)*a, 2])
+    [a**2 + a, 2]
+    """
     if isinstance(self, (list, tuple)):
         return type(self)([ expand(e) for e in self ])
     elif isinstance(self, Sistema):
@@ -1717,7 +1724,12 @@ class Sistema:
         return self
     
     def expand(self):
-        """Desarrolla las expresiones simbólicas (modifica el Sistema y lo devuelve)"""
+        """Desarrolla las expresiones simbólicas (modifica el Sistema y lo devuelve)
+    
+        >>> a = sympy.symbols('a')
+        >>> Vector([(a+1)**2, a*(a-1)]).expand()
+        Vector([a**2 + 2*a + 1, a**2 - a])
+        """
         self.lista = [expand(elemento) for elemento in self.lista]
         return self
     
@@ -3514,6 +3526,12 @@ class Matrix(BlockM):
         """Matriz con las columnas (o, con opcion='Filas', las filas) divididas por su norma
     
         La opción se puede escribir con mayúsculas o con minúsculas.
+    
+        >>> A = Matrix([[3,0],[4,2]])
+        >>> A.normalizada()
+        Matrix([Vector([3/5, 4/5]), Vector([0, 1])])
+        >>> A.normalizada('filas')
+        Matrix([Vector([1, 2*sqrt(5)/5]), Vector([0, sqrt(5)/5])])
         """
         if str(opcion).lower() not in ('columnas', 'filas'):
             raise ValueError(texto_de_salida('opcion_de_normalizada').format(opcion))
@@ -4873,14 +4891,16 @@ class SubEspacio:
     def EcParametricas(self, d=0, parametros=None, palabras=True, vector=None, vector_parametros=None):
         """Representación paramétrica del SubEspacio
     
-        Los argumentos son los de EcParametricas de EAfin.
+        Devuelve el código LaTeX (con d=1 lo muestra además en Jupyter). Los
+        argumentos son los de EcParametricas de EAfin.
         """
         return EAfin(self.sgen, self._vector_nulo()).EcParametricas(d, parametros, palabras, vector or getattr(self, '_vector', None), vector_parametros)
     
     def EcCartesianas(self, d=0, vector=None, desarrolladas=False, incognitas=None):
         """Representación cartesiana del SubEspacio
     
-        Los argumentos son los de EcCartesianas de EAfin.
+        Devuelve el código LaTeX (con d=1 lo muestra además en Jupyter). Los
+        argumentos son los de EcCartesianas de EAfin.
         """
         return EAfin(self.sgen, self._vector_nulo()).EcCartesianas(d, vector or getattr(self, '_vector', None), desarrolladas, incognitas)
     
@@ -4888,8 +4908,15 @@ class SubEspacio:
         """Ecuaciones del SubEspacio con las demás variables despejadas
         en función de las libres
     
-        Los argumentos son los de EcDespejadas de EAfin; aquí hay que
-        indicar las variables libres.
+        Devuelve el código LaTeX (con d=1 lo muestra además en Jupyter). Los
+        argumentos son los de EcDespejadas de EAfin; aquí hay que indicar
+        las variables libres.
+    
+        >>> S = SubEspacio(Sistema([Vector([1,1,0]), Vector([0,1,1])]))
+        >>> print(S.EcDespejadas(libres=(1,2)))
+        v_{3}=- v_{1} + v_{2}
+        >>> print(S.EcDespejadas(libres=(2,3)))
+        v_{1}=v_{2} - v_{3}
         """
         return EAfin(self.sgen, self._vector_nulo()).repre(getattr(self, '_vector', None)).EcDespejadas(d, libres, incognitas, con_libres)
     
@@ -5890,8 +5917,15 @@ class SEL:
         """Conjunto de soluciones escrito con las demás variables
         despejadas en función de las libres
     
-        Los argumentos son los de EcDespejadas de EAfin; aquí hay que
-        indicar las variables libres.
+        Devuelve el código LaTeX (con d=1 lo muestra además en Jupyter). Los
+        argumentos son los de EcDespejadas de EAfin; aquí hay que indicar
+        las variables libres.
+    
+        >>> R = SEL(Matrix([[1,1,-1]]), Vector([2]))       # x + y - z = 2
+        >>> print(R.EcDespejadas(libres=(2,3)))
+        v_{1}=2 - v_{2} + v_{3}
+        >>> print(R.EcDespejadas(libres=(1,2)))
+        v_{3}=- 2 + v_{1} + v_{2}
         """
         if hasattr(self, '_casos'):
             raise ValueError(texto_de_salida('varios_lados_derechos'))
@@ -5914,8 +5948,8 @@ class SEL:
     def EcCombinacion(self, vector=None):
         """Conjunto de soluciones descrito mediante la ecuación que se resuelve
     
-        Con vector se elige la letra del elemento del conjunto, en lugar
-        de v, como en EcParametricas de EAfin.
+        Devuelve el código LaTeX. Con vector se elige la letra del elemento
+        del conjunto, en lugar de v, como en EcParametricas de EAfin.
         """
         x = letra_en_negrita(vector, r'\boldsymbol{v}')
         return r'\left\{ ' + x + r'\in\mathbb{R}^' + exponente_tex(self.sistema.n) \
