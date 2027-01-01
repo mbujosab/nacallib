@@ -2402,3 +2402,34 @@ def test_print_de_SEL_y_Homogenea_es_el_de_su_conjunto():
 def test_print_con_matrices_o_polinomios_es_el_de_repr():
     for S in (SubEspacio(Sistema([Polinomio([1, 2])])), SubEspacio(Sistema([Matrix([[1, 2], [3, 4]])]))):
         assert str(S) == repr(S)
+
+
+# ---------------------------------------------------------------------------
+# Versión 0.5.72: escritura de los vectores con nombre y print de las matrices por bloques
+# ---------------------------------------------------------------------------
+
+def test_VectorSimbol_se_escribe_en_el_orden_de_la_base_y_con_el_coeficiente_delante():
+    u, h, p = (VectorSimbol(I(5)|i, n) for i, n in ((1, 'u'), (2, 'h'), (3, 'p')))
+    a = sympy.symbols('a')
+    C = Sistema([u, h, p]) * Matrix([Vector([1, 2, 0]), Vector([0, -1, 1]), Vector([1, a, 0])])
+    assert [latex(c) for c in C] == [r'\boldsymbol{u} + 2 \boldsymbol{h}', r'- \boldsymbol{h} + \boldsymbol{p}',
+                                     r'\boldsymbol{u} + a \boldsymbol{h}']
+    assert latex(C.elim(0)|3) == r'\left(a - 2\right) \boldsymbol{p}'
+    assert repr(2*h + u) == 'VectorSimbol(Vector([1, 2, 0, 0, 0]), "u + 2*h")'
+    assert repr(u - u) == 'VectorSimbol(Vector([0, 0, 0, 0, 0]), "0")'
+    assert (u + h).sistema == Vector([1, 1, 0, 0, 0])            # el atributo sigue a las operaciones
+    copia = (u + h).copy()
+    assert repr(copia) == repr(u + h) and latex(copia + p) == r'\boldsymbol{u} + \boldsymbol{h} + \boldsymbol{p}'
+
+
+def test_MatrixSimbol_se_escribe_igual():
+    A, D = MatrixSimbol(Matrix([[1, 1], [1, 1]]), 'A'), MatrixSimbol(I(2), 'D')
+    assert repr(D + 2*A) == 'MatrixSimbol(Matrix([Vector([3, 2]), Vector([2, 3])]), "2*A + D")'
+    assert latex(D - A) == r'- \boldsymbol{\mathsf{A}} + \boldsymbol{\mathsf{D}}'
+
+
+def test_print_de_una_matriz_por_bloques_pone_los_bloques_uno_al_lado_de_otro():
+    B = Matrix([[1, 2], [3, 4]])
+    assert str(BlockM([[B, I(2)]])) == '|1 2| |1 0|\n|3 4| |0 1|'
+    assert str(BlockM([[B*10, I(2)], [M0(2), B]])) == '|10 20| |1 0|\n|30 40| |0 1|\n\n|0 0|   |1 2|\n|0 0|   |3 4|'
+    assert str(B) == '|1 2|\n|3 4|'                               # una matriz de números, como antes

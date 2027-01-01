@@ -3404,6 +3404,16 @@ class BlockM(Sistema):
     
     def __str__(self):
         """ Muestra un BlockM en su representación Python str """
+        if any('\n' in str(e) for c in self for e in c):
+            # bloques de varias líneas (matrices): cada fila de bloques, con sus bloques uno al lado de otro
+            textos = [[str(e).split('\n') for e in fila] for fila in ~self]
+            anchos = [max(len(linea) for fila in textos for linea in fila[j]) for j in range(self.n)]
+            filas_de_bloques = []
+            for fila in textos:
+                alto  = max(len(t) for t in fila)
+                fila  = [[linea.ljust(ancho) for linea in t + ['']*(alto - len(t))] for t, ancho in zip(fila, anchos)]
+                filas_de_bloques.append('\n'.join(' '.join(lineas).rstrip() for lineas in zip(*fila)))
+            return '\n\n'.join(filas_de_bloques)
         car = max([len(str(e)) for c in self for e in c])
     
         def escribeFila(f,d=0):
@@ -4180,31 +4190,71 @@ class SistemaSimbol(BlockV):
         """Uso interno: el símbolo con que se escribe (y su versión LaTeX); el 0 si el sistema es nulo"""
         letra = sympy.Symbol('0', zero=True) if self.es_nulo() else sympy.Symbol(char.upper())
         simbolo_latex = sympy.Symbol(r'\mathsf{0}', zero=True) if self.es_nulo() else  sympy.Symbol(r'\mathsf{'+str(letra)+'}')
+        self._registra(letra, simbolo_latex)
         return letra, simbolo_latex
     
     def es_nulo(self, sust=[]):
         """Indica si es cierto que el sistema simbólico es nulo"""
-        # tras operar con el sistema simbólico, el sistema al que representa
-        # es el primer elemento de la lista (el atributo sistema no se actualiza)
-        sistema = self.lista[0] if hasattr(self, 'lista') else self.sistema
-        return CreaSistema(sistema).es_nulo(sust)
+        return CreaSistema(self.sistema).es_nulo(sust)
     
     def copy(self):
         """ Genera una copia de un SistemaSimbol """
-        return type(self)(self.lista[0], str(self.lista[2]))
+        copia = type(self).__new__(type(self))
+        copia.__dict__.update(self.__dict__)
+        copia.lista        = list(self.lista)
+        copia.corteSistema = set(self.corteSistema)
+        return copia
+
+    _orden = {}     # nombre de cada símbolo -> orden en que se creó (el más reciente, al final)
+
+    @property
+    def sistema(self):
+        """El sistema al que representa el símbolo (tras operar, el resultado de la operación)"""
+        return self.lista[0] if 'lista' in self.__dict__ else self._sistema
+
+    @sistema.setter
+    def sistema(self, valor):
+        self._sistema = valor
+
+    @staticmethod
+    def _registra(*simbolos):
+        """Uso interno: anota el orden de creación de los símbolos con nombre (no el del nulo)"""
+        for simbolo in simbolos:
+            if not simbolo.is_zero:
+                SistemaSimbol._orden[simbolo.name] = max(SistemaSimbol._orden.values(), default=0) + 1
+
+    @staticmethod
+    def _combinacion(expresion):
+        """Uso interno: (coeficientes, símbolos con nombre) de la combinación lineal, en el
+        orden en que se crearon los símbolos; None si la expresión no es una combinación
+        lineal de ellos (entonces se escribe como la escribe SymPy)"""
+        expresion = sympy.expand(expresion)
+        orden     = SistemaSimbol._orden
+        simbolos  = sorted((x for x in expresion.free_symbols if x.name in orden), key=lambda x: orden[x.name])
+        coefs     = [sympy.factor(expresion.coeff(x)) for x in simbolos]
+        if not simbolos or sympy.expand(expresion - sum(c*x for c, x in zip(coefs, simbolos))) != 0:
+            return None
+        return coefs, [x.name for x in simbolos]
+
+    def _nombre(self):
+        """Uso interno: el nombre como texto, con los sumandos en el orden de la base y el coeficiente delante"""
+        combinacion = self._combinacion(self.lista[2])
+        return combinacion_texto(*combinacion) if combinacion else str(self.lista[2])
 
     def __str__(self):
         """ Muestra un SistemaSimbol en su representación python """
-        return str(self.lista[2])
-    
+        return self._nombre()
+
     def __repr__(self):
         """ Muestra un SistemaSimbol en su representación python """
-        return 'SistemaSimbol(' + repr(self.lista[0]) + ', "' + repr(self.lista[2]) + '")'
-    
+        return type(self).__name__ + '(' + repr(self.lista[0]) + ', "' + self._nombre() + '")'
+
     def latex(self):
-        """ Construye el comando LaTeX para representar un SistemaSimbol """
-        return latex(self.lista[1])
-        
+        """Código LaTeX del nombre: la combinación lineal de los símbolos, en
+        el orden en que se crearon y con el coeficiente delante"""
+        combinacion = self._combinacion(self.lista[1])
+        return combinacion_tex(*combinacion) if combinacion else latex(self.lista[1])
+
     def _repr_latex_(self):
         """ Representación para el entorno jupyter en Emacs """
         return '$'+self.latex()+'$'
@@ -4243,18 +4293,12 @@ class MatrixSimbol(SistemaSimbol):
         """Uso interno: el símbolo con que se escribe (y su versión LaTeX); el 0 si el sistema es nulo"""
         letra = sympy.Symbol('0', zero=True) if self.es_nulo() else sympy.Symbol(char.upper())
         simbolo_latex = sympy.Symbol(r'\boldsymbol{\mathsf{0}}', zero=True) if self.es_nulo() else  sympy.Symbol(r'\boldsymbol{\mathsf{'+str(letra)+'}}')
+        self._registra(letra, simbolo_latex)
         return letra, simbolo_latex
     
-    def __repr__(self):
-        """ Muestra un MatrixSimbol en su representación python """
-        return 'MatrixSimbol(' + repr(self.lista[0]) + ', "' + repr(self.lista[2]) + '")'
-    
-    def latex(self):
-        """ Construye el comando LaTeX para representar un MatrixSimbol """
-        return latex(self.lista[1])
     
 class VectorSimbol(SistemaSimbol):
-    """Vector que se escribe con una letra: lleva sus coordenadas y su nombre
+    r"""Vector que se escribe con una letra: lleva sus coordenadas y su nombre
 
     VectorSimbol(coordenadas, 'u') es un vector u del que se conocen las
     coordenadas respecto de una base; los de la propia base son
@@ -4264,8 +4308,10 @@ class VectorSimbol(SistemaSimbol):
     se escalona como uno de números y el desarrollo se escribe con letras.
 
     >>> u = VectorSimbol(I(3)|1, 'u');  v = VectorSimbol(I(3)|2, 'v')
-    >>> u + 2*v
+    >>> 2*v + u                    # se escribe en el orden en que se crearon u y v
     VectorSimbol(Vector([1, 2, 0]), "u + 2*v")
+    >>> print(latex(2*v + u))
+    \boldsymbol{u} + 2 \boldsymbol{v}
     >>> # ¿Son u+v, u-v y 2u linealmente independientes? Uno se anula
     >>> Sistema([u + v, u - v, 2*u]).K()
     Sistema([VectorSimbol(Vector([1, 1, 0]), "u + v"); VectorSimbol(Vector([0, -2, 0]), "-2*v"); VectorSimbol(Vector([0, 0, 0]), "0");])
@@ -4283,15 +4329,9 @@ class VectorSimbol(SistemaSimbol):
         """Uso interno: el símbolo con que se escribe (y su versión LaTeX); el 0 si el sistema es nulo"""
         letra = sympy.Symbol('0', zero=True) if self.es_nulo() else sympy.Symbol(char.lower())
         simbolo_latex = sympy.Symbol(r'\boldsymbol{0}', zero=True) if self.es_nulo() else  sympy.Symbol(r'\boldsymbol{'+str(letra)+'}')
+        self._registra(letra, simbolo_latex)
         return letra, simbolo_latex
 
-    def __repr__(self):
-        """ Muestra un VectorSimbol en su representación python """
-        return 'VectorSimbol(' + repr(self.lista[0]) + ', "' + repr(self.lista[2]) + '")'
-    
-    def latex(self):
-        """ Construye el comando LaTeX para representar un VectorSimbol """
-        return latex(self.lista[1])
     
 
 RistraTypes = (tuple, list, Sistema)
