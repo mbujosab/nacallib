@@ -2433,3 +2433,21 @@ def test_print_de_una_matriz_por_bloques_pone_los_bloques_uno_al_lado_de_otro():
     assert str(BlockM([[B, I(2)]])) == '|1 2| |1 0|\n|3 4| |0 1|'
     assert str(BlockM([[B*10, I(2)], [M0(2), B]])) == '|10 20| |1 0|\n|30 40| |0 1|\n\n|0 0|   |1 2|\n|0 0|   |3 4|'
     assert str(B) == '|1 2|\n|3 4|'                               # una matriz de números, como antes
+
+
+# ---------------------------------------------------------------------------
+# Versión 0.5.73: True y False no son índices ni exponentes
+# ---------------------------------------------------------------------------
+
+def test_True_no_vale_como_indice_ni_como_exponente():
+    A, v = Matrix([[1, 2], [3, 4]]), Vector([1, 2])
+    for seleccion in (lambda: A | True, lambda: v | True, lambda: A | (1, True), lambda: Polinomio([1, 2]) | True):
+        with pytest.raises(TypeError, match='derecha'):
+            seleccion()
+    for seleccion in (lambda: True | A, lambda: True | v, lambda: (True, 1) | A):
+        with pytest.raises(TypeError, match='izquierda'):
+            seleccion()
+    for potencia in (lambda: A**True, lambda: T((2, 1))**True):
+        with pytest.raises(ValueError):
+            potencia()
+    assert A | 1 == Vector([1, 3]) and 1 | A == Vector([1, 2]) and A**1 == A

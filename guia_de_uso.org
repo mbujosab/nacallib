@@ -101,7 +101,7 @@ larga, lo habitual es que se esté rehaciendo a mano algo que una orden ya hace.
    el atributo ~pasos~ las transformaciones elementales que ha aplicado, y en el atributo ~tex~ el
    código LaTeX del desarrollo completo, listo para incluirlo en un documento. Si el desarrollo es
    largo y no cabe en el ancho de la página, ~desarrollo~ lo reparte en varias líneas. No tienen
-   desarrollo ~SubEspacio~, ~EAfin~ ni ~DiagonalizaO~; el de un subespacio se pide a
+   desarrollo ~SubEspacio~, ~EAfin~ (salvo el que devuelve ~en_funcion_de~) ni ~DiagonalizaO~; el de un subespacio se pide a
    ~Homogenea~, a ~Cartesianas~ o a la eliminación de la matriz.
 4. *Se piden vectores y subespacios, no posiciones.* Una base se pide con ~.base~; las soluciones
    especiales, con ~.sgen~ (si la dimensión del subespacio es cero, ~.sgen~ contiene el vector nulo y ~.base~ es una lista
@@ -1778,7 +1778,8 @@ La representación describe el mismo conjunto de dos maneras (lección 12). A la
 ecuaciones paramétricas: los vectores que son combinación lineal de las columnas de esa matriz. Son
 solo dos columnas, porque el tercer vector de ~Z~ es la suma de los otros dos y no hace falta para
 generar el subespacio. A la derecha, con unas ecuaciones cartesianas: los vectores que cumplen la
-ecuación $-x+y+z=0$. Esta representación aparece cada vez que se muestra un subespacio.
+ecuación $-x+y+z=0$. Esta representación aparece cada vez que se muestra un subespacio. Fuera de un
+Notebook, ~print(S)~ escribe las mismas dos descripciones como texto.
 
 *Quiero el subespacio generado por las columnas de una matriz.* Es el subespacio generado por el
 sistema de sus columnas: ~SubEspacio(N.sis())~, que se puede abreviar ~N.span()~. Atención:

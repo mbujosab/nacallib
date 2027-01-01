@@ -2125,7 +2125,7 @@ class Sistema:
         
         """
         j = enteros_de_python(j)
-        if isinstance(j, int):
+        if isinstance(j, int) and not isinstance(j, bool):
             if not -len(self) < j <= len(self):
                 raise IndexError(error_de_indice(self, j))
             return self[j-1]
@@ -2147,7 +2147,7 @@ class Sistema:
         """Hace exactamente lo mismo que el método __or__ por la derecha."""
         i = enteros_de_python(i)
         for indice in (i if isinstance(i, (list,tuple)) else [i]):
-            if not isinstance(indice, (int,list,tuple,slice)):
+            if isinstance(indice, bool) or not isinstance(indice, (int,list,tuple,slice)):
                 raise TypeError(error_de_dato_del_selector(indice, izquierda=True))
         return self | i
     
@@ -3314,13 +3314,13 @@ class BlockM(Sistema):
         i = enteros_de_python(i)
         if not isinstance(i, slice):
             for indice in (i if isinstance(i, (list,tuple)) else [i]):
-                if isinstance(indice, int):
+                if isinstance(indice, int) and not isinstance(indice, bool):
                     if not -self.m < indice <= self.m:
                         raise IndexError(error_de_indice(self, indice, filas=True))
                 elif not isinstance(indice, (list,tuple,slice)):
                     raise TypeError(error_de_dato_del_selector(indice, izquierda=True))
     
-        if isinstance(i,int):
+        if isinstance(i,int) and not isinstance(i,bool):
             return  BlockV( (~self)|i , rpr='h' )
     
         elif isinstance(i, (list,tuple,slice)):        
@@ -3640,7 +3640,7 @@ class Matrix(BlockM):
     def __pow__(self,n):
         """Calcula la n-ésima potencia de una Matrix"""
         n = enteros_de_python(n)
-        if not isinstance(n,int): raise ValueError('La potencia no es un entero')
+        if not isinstance(n,int) or isinstance(n,bool): raise ValueError('La potencia no es un entero')
         if not self.es_cuadrada():  raise ValueError(error_no_cuadrada(self))
     
         M = self if n else I(self.n)
@@ -4557,7 +4557,7 @@ class T:
             return ~T( operaciones, rpr=self.rpr)
             
         n = enteros_de_python(n)
-        if not isinstance(n,int):
+        if not isinstance(n,int) or isinstance(n,bool):
             raise ValueError('La potencia no es un entero')
     
         potencia = lambda T, n: T if n==1 else T & potencia(T, n-1)
@@ -5312,7 +5312,7 @@ class EAfin:
     
         Es el complemento ortogonal del subespacio generado por el vector v
         y los generadores de S. El complemento ortogonal del subespacio
-        paralelo (las direcciones normales) es ~E.S.
+        paralelo es ~E.S.
     
         Ejemplos:
         >>> E = EAfin(Sistema([Vector([1,0,1])]), Vector([1,1,1]))
