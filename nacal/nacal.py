@@ -77,7 +77,22 @@ def racional(x):
         return x
         
 def fracc(a,b):
-    """Transforma la fracción a/b en un número racional si ello es posible"""
+    """Transforma la fracción a/b en un número racional si ello es posible
+
+    En Python 1/3 es un número con decimales (0.3333333333333333);
+    fracc(1,3) es la fracción exacta, y con ella se hacen las cuentas sin
+    redondeos. Si a o b no son números (un símbolo, por ejemplo), devuelve
+    el cociente a/b.
+
+    >>> fracc(2,6)
+    1/3
+    >>> fracc(1,3) + fracc(1,6)
+    1/2
+    >>> Vector([1,2]) * fracc(1,2)
+    Vector([1/2, 1])
+    >>> fracc(sympy.Symbol('a'), 2)
+    a/2
+    """
     a, b = racional(a), racional(b)
     if all( [ isinstance(i, (int, sympy.Rational) ) for i in (a,b) ] ):
         return sympy.Rational(a, b)
@@ -1665,7 +1680,20 @@ class Sistema:
         return BlockV(vectoriza(self))
     
     def subs(self, sust=[]):
-        """Sustitución de variables simbólicas: sust es una lista de pares (símbolo, valor)"""
+        """Sustitución de variables simbólicas: sust es una lista de pares (símbolo, valor)
+    
+        Devuelve un sistema nuevo; el original no cambia. También se admite
+        un solo par o un diccionario {símbolo: valor}.
+    
+        >>> a, b = sympy.symbols('a b')
+        >>> B = Matrix([[a,1],[b,a]])
+        >>> B.subs([(a,2)])
+        Matrix([Vector([2, b]), Vector([1, 2])])
+        >>> B.subs([(a,2), (b,0)])
+        Matrix([Vector([2, 0]), Vector([1, 2])])
+        >>> Vector([a, a+b]).subs((b,1))
+        Vector([a, a + 1])
+        """
         
         def sustitucion(elemento, regla_de_sustitucion):
             if es_numero(elemento):
@@ -1711,7 +1739,21 @@ class Sistema:
     
     
     def sis(self):
-        """Devuelve el Sistema en su forma genérica"""
+        """Devuelve el Sistema en su forma genérica: el mismo contenido, como Sistema
+    
+        Con una Matrix es el Sistema de sus columnas, y con un Vector, el de
+        sus componentes. Sirve, por ejemplo, para pedir el subespacio que
+        generan las columnas de una matriz: SubEspacio(A.sis()), pues
+        SubEspacio(A) es el espacio nulo de A.
+    
+        >>> A = Matrix([[1,2],[2,4]])
+        >>> A.sis()
+        Sistema([Vector([1, 2]); Vector([2, 4]);])
+        >>> SubEspacio(A.sis()).base, SubEspacio(A).base
+        (Sistema([Vector([1, 2]);]), Sistema([Vector([-2, 1]);]))
+        >>> Vector([1,2,3]).sis()
+        Sistema([1; 2; 3;])
+        """
         return Sistema(self.lista)
     
     
@@ -2766,7 +2808,11 @@ class Vector(BlockV):
     
     
     def diag(self):
-        """Crea una Matrix diagonal cuya diagonal es self"""
+        """Crea una Matrix diagonal cuya diagonal es self
+    
+        >>> Vector([1,2,3]).diag()
+        Matrix([Vector([1, 0, 0]), Vector([0, 2, 0]), Vector([0, 0, 3])])
+        """
         return Matrix([a*(I(self.n)|j) for j,a in enumerate(self, 1)])
     
     
@@ -3430,17 +3476,37 @@ class Matrix(BlockM):
         return self.es_triangularSup() | self.es_triangularInf()
         
     def es_diagonal(self):
-        """Indica si es cierto que la Matrix es diagonal"""
+        """Indica si es cierto que la Matrix es diagonal
+    
+        >>> Matrix([[1,0],[0,4]]).es_diagonal(), Matrix([[1,2],[3,4]]).es_diagonal()
+        (True, False)
+        >>> Matrix([[1,0,0],[0,4,0]]).es_diagonal()         # no hace falta que sea cuadrada
+        True
+        """
         return self.es_triangularSup() & self.es_triangularInf()
     
     
     def diag(self):
-        """Crea un Vector a partir de la diagonal de la Matriz"""
+        """Crea un Vector a partir de la diagonal de la Matriz
+    
+        >>> A = Matrix([[1,2],[3,4]])
+        >>> A.diag()
+        Vector([1, 4])
+        >>> # La matriz diagonal con la misma diagonal que A
+        >>> A.diag().diag()
+        Matrix([Vector([1, 0]), Vector([0, 4])])
+        >>> Matrix([[1,2,3],[4,5,6]]).diag()
+        Vector([1, 5])
+        """
         return Vector([ (j|self|j) for j in range(1,min(self.m,self.n)+1)])
     
     
     def traza(self):
-        """Devuelve la traza de la Matrix"""
+        """Devuelve la traza de la Matrix (la suma de su diagonal)
+    
+        >>> Matrix([[1,2],[3,4]]).traza()
+        5
+        """
         return sum(self.diag())
     
     
