@@ -1688,8 +1688,9 @@ dprint(Ak.subs((k, 2)).rango())
 =2=
 
 Para no fijar a mano la posición del pivote (y no dejarse ninguno), el método
-~posiciones_pivotes()~ da, para cada columna con pivote, el par (columna, fila) de su posición; con
-ella se escriben los pivotes y los valores de $k$ que anulan alguno:
+~posiciones_pivotes()~ da, para cada columna con pivote, el par (columna, fila) de su posición (el
+orden en que se seleccionan en NAcAL; el argumento ~resalta~ de ~latex~ las quiere al revés, como
+(fila, columna)); con ella se escriben los pivotes y los valores de $k$ que anulan alguno:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 Lk.posiciones_pivotes()
@@ -3960,7 +3961,7 @@ dprint(Adj*fracc(1, D.determinante()) == D**-1)
 *Quiero resolver un sistema con la regla de Cramer.* Cada componente de la solución es un cociente de
 determinantes: el de la matriz con el vector del lado derecho en lugar de la columna
 correspondiente, entre el de la matriz (sección «Regla de Cramer» de la lección 15 del libro). La
-matriz con ~bc~ en lugar de la segunda columna se escribe dando sus columnas:
+regla vale cuando la matriz es cuadrada y su determinante no es cero. La matriz con ~bc~ en lugar de la segunda columna se escribe dando sus columnas:
 
 #+BEGIN_SRC jupyter-python :exports code :results none
 bc = Vector([1, 3, 5])

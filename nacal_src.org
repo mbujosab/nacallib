@@ -1159,6 +1159,8 @@ def espacio_nulo(self, sust=[], Rn=[]):
 
     Parámetros:
         sust (list): reglas de sustitución de variables simbólicas
+        Rn (int): solo para un sistema vacío, que no dice de qué espacio
+            es su espacio nulo: Sistema([]).espacio_nulo(Rn=3) es R^3
 
     Ejemplos:
     >>> A = Matrix([[1,2,0],[2,4,1]])
@@ -11399,14 +11401,14 @@ class EAfin:
             que generan sus elementos; con una Matrix M, el de
             SubEspacio(M), que es el espacio nulo de M (no el generado
             por sus columnas: para este, use M.sis())
-        v (Vector o Matrix): un elemento del espacio afín
+        v (Vector, Matrix o Polinomio): un elemento del espacio afín
         vi (bool): si es cierto, v se guarda tal cual; si no, se
             sustituye por el elemento del espacio afín que deja la
             eliminación (el que se ve en las ecuaciones paramétricas)
 
     Atributos:
         S (SubEspacio): el subespacio cuyos vectores se suman a v
-        v (Vector): un elemento del espacio afín
+        v (Vector, Matrix o Polinomio): un elemento del espacio afín
         Rn (int o par): como en SubEspacio
 
     Operaciones y métodos:
