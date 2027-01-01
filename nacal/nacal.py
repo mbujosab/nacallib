@@ -2643,7 +2643,18 @@ class Sistema:
         determinados elementos del sistema
     
         Cada índice k del conjunto pone una línea tras el elemento k. Sin
-        argumentos (o con un conjunto vacío) quita las marcas.
+        argumentos (o con un conjunto vacío) quita las marcas. Las líneas
+        solo afectan a cómo se escribe el sistema (con print y en LaTeX).
+    
+        >>> A = Matrix([[1,2,3],[4,5,6]])
+        >>> print(A.csis({1}))
+        |1|2 3|
+        |4|5 6|
+        >>> print(Vector([1,2,3]).csis({2}))
+        (1, 2,|3,)
+        >>> print(A.csis())                        # sin argumentos, quita las líneas
+        |1 2 3|
+        |4 5 6|
         """
         self.corteSistema = set(conjuntoIndices) if conjuntoIndices else {0}
         return self
@@ -2698,7 +2709,19 @@ class BlockV(Sistema):
             self.__class__ = Vector
     
     def repre(self, rpr='h'):
-        """ Devuelve el BlockV con la representación indicada """
+        r"""Devuelve el BlockV con la representación indicada
+    
+        Con rpr='h' se escribe en horizontal, y con cualquier otro valor, en
+        vertical. Solo cambia el código LaTeX; el vector es el mismo.
+    
+        >>> v = Vector([1,2])
+        >>> print(latex(v))
+        \begin{pmatrix}1\\ 2\end{pmatrix}
+        >>> print(latex(v.repre('h')))
+        \begin{pmatrix}1,& 2,\end{pmatrix}
+        >>> v.repre('h') == v
+        True
+        """
         v = self.fullcopy()
         v.rpr = rpr
         return v
@@ -3313,6 +3336,18 @@ class BlockM(Sistema):
         """Modifica el atributo .corteElementos para insertar líneas
         horizontales entre las filas del BlockM
     
+        Cada índice k del conjunto pone una línea tras la fila k. Sin
+        argumentos (o con un conjunto vacío) quita las marcas.
+    
+        >>> A = Matrix([[1,2,3],[4,5,6]])
+        >>> print(A.cele({1}))
+        |1 2 3|
+        -------
+        |4 5 6|
+        >>> print(A.csis({2}).cele({1}))           # líneas entre columnas y entre filas
+        |1 2|3|
+        -------
+        |4 5|6|
         """
         self.corteElementos = set(conjuntoIndices) if conjuntoIndices else {0}
         self.lista = [v.csis(self.corteElementos) for v in self.lista]
@@ -3444,7 +3479,11 @@ class Matrix(BlockM):
             
     
     def es_cuadrada(self):
-        """Indica si es cierto que la Matrix es cuadrada"""
+        """Indica si es cierto que la Matrix es cuadrada
+    
+        >>> Matrix([[1,2],[3,4]]).es_cuadrada(), Matrix([[1,2,3],[4,5,6]]).es_cuadrada()
+        (True, False)
+        """
         return self.m==self.n
         
     def es_simetrica(self):
@@ -3471,11 +3510,21 @@ class Matrix(BlockM):
         return self.es_cuadrada() and (self + ~self).es_nulo()
         
     def es_triangularSup(self):
-        """Indica si es cierto que la Matrix es triangular superior"""
+        """Indica si es cierto que la Matrix es triangular superior
+    
+        >>> Matrix([[1,2],[0,3]]).es_triangularSup(), Matrix([[1,2],[3,4]]).es_triangularSup()
+        (True, False)
+        >>> Matrix([[1,2,3],[0,4,5]]).es_triangularSup()          # no hace falta que sea cuadrada
+        True
+        """
         return all(es_cero(i|self|j) for j in range(1,self.n+1) for i in range(j+1,self.m+1))
         
     def es_triangularInf(self):
-        """Indica si es cierto que la Matrix es triangular inferior"""
+        """Indica si es cierto que la Matrix es triangular inferior
+    
+        >>> Matrix([[1,0],[2,3]]).es_triangularInf(), Matrix([[1,2],[3,4]]).es_triangularInf()
+        (True, False)
+        """
         return (~self).es_triangularSup()
         
     def es_triangular(self):
@@ -3721,7 +3770,17 @@ class Matrix(BlockM):
         """Inversa de Matrix
     
         Con una lista de sustituciones (sust) hace lo mismo que
-        InvMat(self, rep, sust, repsust)"""
+        InvMat(self, rep, sust, repsust). Si la matriz no es cuadrada o es
+        singular se obtiene un ValueError que lo dice.
+    
+        >>> B = Matrix([[1,2],[3,4]])
+        >>> B.inversa()
+        Matrix([Vector([-2, 3/2]), Vector([1, -1/2])])
+        >>> B * B.inversa()
+        Matrix([Vector([1, 0]), Vector([0, 1])])
+        >>> B.inversa() == B**-1
+        True
+        """
         if sust:
             return InvMat(self, rep, sust, repsust)
         if not self.es_cuadrada():
@@ -4718,7 +4777,13 @@ class SubEspacio:
     
     
     def contenido_en(self, other):
-        """Indica si este SubEspacio está contenido en other"""
+        """Indica si este SubEspacio está contenido en other (un SubEspacio o un EAfin)
+    
+        >>> recta = SubEspacio(Sistema([Vector([1,1,0])]))
+        >>> plano = SubEspacio(Sistema([Vector([1,1,0]), Vector([0,1,1])]))
+        >>> recta.contenido_en(plano), plano.contenido_en(recta)
+        (True, False)
+        """
         self, other = self._en_el_mismo_espacio(other)
         self._verificacion(other)
         if isinstance(other, SubEspacio):
@@ -5081,7 +5146,16 @@ class EAfin:
     
     
     def contenido_en(self, other):
-        """Indica si este EAfin está contenido en other"""
+        """Indica si este EAfin está contenido en other (un EAfin o un SubEspacio)
+    
+        >>> plano = EAfin(Sistema([Vector([1,1,0]), Vector([0,1,1])]), Vector([1,0,0]))
+        >>> recta = EAfin(Sistema([Vector([1,1,0])]), Vector([1,0,0]))
+        >>> recta.contenido_en(plano), plano.contenido_en(recta)
+        (True, False)
+        >>> # La recta paralela que pasa por el origen no está en ese plano
+        >>> SubEspacio(Sistema([Vector([1,1,0])])).contenido_en(plano)
+        False
+        """
         self, other = self._en_el_mismo_espacio(other)
         self._verificacion(other)
         
