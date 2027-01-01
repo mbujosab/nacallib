@@ -1,11 +1,75 @@
 [[https://mybinder.org/v2/gh/mbujosab/nacallib/master?filepath=doc%2FNotebooks%2FNotebook.ipynb][https://mybinder.org/badge_logo.svg]] [[https://mybinder.org/v2/gh/mbujosab/nacal-Jupyter-Notebooks/master][https://mybinder.org/badge_logo.svg]]
 
-* Módulo "NAcAL" (Notación Asociativa para un Curso de Álgebra Lineal)
-  :PROPERTIES:
-  :CUSTOM_ID: módulo-nacal-notación-asociativa-para-un-curso-de-álgebra-lineal
-  :END:
 
-Este módulo implementa la notación, los objetos y los procedimientos descritos en el [[https://mbujosab.github.io/CursoDeAlgebraLineal/libro.pdf][libro]] del [[https://mbujosab.github.io/CursoDeAlgebraLineal/][Curso de ÁLgebra Lineal]]
+/English first; el texto en español está más abajo./
+
+* NAcAL (Associative Notation for a Linear Algebra Course)
+
+NAcAL is a Python module that implements the notation, the objects and the procedures of the book of the
+[[https://mbujosab.github.io/CursoDeAlgebraLineal/index-en.html][Linear Algebra Course]] by Marcos Bujosa (the Spanish edition, [[https://mbujosab.github.io/CursoDeAlgebraLineal/libro.pdf][libro.pdf]], is complete; the English edition,
+[[https://mbujosab.github.io/CursoDeAlgebraLineal/libro-en.pdf][libro-en.pdf]], is being translated).
+
+The module reaches most of the results of a Linear Algebra course by elimination. NAcAL does not only solve
+systems of equations, invert matrices, compute determinants or diagonalize matrices (by similarity and by
+congruence): it shows every step, as one would write it with pencil and paper, and gives the \LaTeX{} code of the
+whole process. It also works with subspaces and affine spaces (bases, spanning sets, parametric and Cartesian
+equations, orthogonal complements, intersection, membership...). It can work with symbols, since it uses the
+basic objects of [[https://www.sympy.org/en/index.html][SymPy]].
+
+It is meant to be used in [[https://jupyter.org/][Jupyter Notebooks]] and from \LaTeX{} documents, although it also works in a terminal.
+You can try it without installing anything in the [[https://mbujosab.github.io/nacal-Jupyter-Notebooks/index-en.html][Notebooks of the course]], which open in MyBinder (it may
+take a few minutes to load).
+
+** What is in English and what is not
+
+- *The names of the commands are in Spanish* (=SubEspacio=, =EcParametricas=, =DiagonalizaS=...), as in the
+  Spanish book.
+- *The text the module writes can be in English:* =idioma('en')= switches to English the words of the
+  representations (such as "there exists... such that") and most error messages.
+- The Notebooks and the slides of the course exist in English.
+- The [[https://mbujosab.github.io/nacallib/guia_de_uso.pdf][user guide]] (how to set up an exercise with NAcAL and which command does each task, lesson by lesson),
+  the help texts (=help(Matrix)=) and the [[https://mbujosab.github.io/nacallib/nacal_src.pdf][documentation of the code]] are in Spanish for now.
+
+** Installation
+
+[[https://pypi.org/project/nacal/][nacal]] works with Python >=3.9 and SymPy >=1.7.1. Install it from PyPI with pip:
+
+#+BEGIN_SRC sh
+  pip3 install nacal
+#+END_SRC
+
+SymPy and IPython are installed with it. To update an installed copy, =pip3 install --upgrade nacal=; to remove
+it, =pip3 uninstall nacal=. The installed version is =nacal.__version__=.
+
+** Use
+
+In a Python console or in a code cell of a Jupyter Notebook:
+
+#+BEGIN_EXAMPLE
+  from nacal import *
+#+END_EXAMPLE
+
+An example: a matrix, its pre-echelon form by column elimination, and the solution set of a system of equations,
+written with its parametric and Cartesian equations.
+
+#+BEGIN_EXAMPLE
+  >>> idioma('en')
+  >>> A = Matrix([[1,2,3],[2,4,7]])
+  >>> print(A.K())
+  |1 0 0|
+  |2 0 1|
+  >>> print(SEL(A, Vector([1,3])))
+  { v in R^3 | v = (-2, 0, 1,) + a*(-2, 1, 0,) }  =  { v in R^3 | v1 + 2*v2 = -2,  v3 = 1 }
+#+END_EXAMPLE
+
+In a Notebook, =A.K(1)= and =SEL(A, Vector([1,3]), 1)= also show every step of the elimination. What changes
+from one version to the next is in [[https://github.com/mbujosab/nacallib/blob/master/NOVEDADES.md][NOVEDADES.md]] (in Spanish).
+
+-----
+
+* Módulo NAcAL (Notación Asociativa para un Curso de Álgebra Lineal)
+
+Este módulo implementa la notación, los objetos y los procedimientos descritos en el [[https://mbujosab.github.io/CursoDeAlgebraLineal/libro.pdf][libro]] del [[https://mbujosab.github.io/CursoDeAlgebraLineal/][Curso de Álgebra Lineal]]
 correspondiente a la asignatura [[https://www.ucm.es/fundamentos-analisis-economico2/algebra-2][Matemáticas II.]]
 
 Aunque es posible su uso desde un terminal, este módulo está pensado para ser empleado en [[https://jupyter.org/][Notebooks de Jupyter]] (y
@@ -28,9 +92,6 @@ Puede ver el uso del módulo sin necesidad de instalar nada, tan solo accediendo
 minutos en cargar el módulo y el Notebook de demostración).
 
 ** Instalación
-   :PROPERTIES:
-   :CUSTOM_ID: instalación
-   :END:
 
 [[https://pypi.org/project/nacal/][nacal]] funciona con Python >=3.9 y SymPy >=1.7.1.  Puede instalar el paquete desde PyPI via pip:
 
@@ -42,9 +103,6 @@ minutos en cargar el módulo y el Notebook de demostración).
 
 
 ** Uso
-   :PROPERTIES:
-   :CUSTOM_ID: uso
-   :END:
 
 Para emplear este módulo en una consola de Python, una vez instalada:
 
@@ -53,17 +111,29 @@ Para emplear este módulo en una consola de Python, una vez instalada:
   >>> from nacal import *
 #+END_SRC
 
-Para emplearlo en un Notebook de Jupyter, ejecute en un "Cell" de código
+Para emplearlo en un Notebook de Jupyter, ejecute en una celda de código
 
 #+BEGIN_EXAMPLE
   from nacal import *
 #+END_EXAMPLE
 
+Un ejemplo: una matriz, su forma pre-escalonada por eliminación por columnas y el conjunto de soluciones de
+un sistema de ecuaciones, escrito con sus ecuaciones paramétricas y cartesianas.
+
+#+BEGIN_EXAMPLE
+  >>> A = Matrix([[1,2,3],[2,4,7]])
+  >>> print(A.K())
+  |1 0 0|
+  |2 0 1|
+  >>> print(SEL(A, Vector([1,3])))
+  { v en R^3 | v = (-2, 0, 1,) + a*(-2, 1, 0,) }  =  { v en R^3 | v1 + 2*v2 = -2,  v3 = 1 }
+#+END_EXAMPLE
+
+En un Notebook, =A.K(1)= y =SEL(A, Vector([1,3]), 1)= muestran además todos los pasos de la eliminación.
+Lo que cambia de una versión a otra está en [[https://github.com/mbujosab/nacallib/blob/master/NOVEDADES.md][NOVEDADES.md]].
+
 
 ** Desinstalación
-   :PROPERTIES:
-   :CUSTOM_ID: desinstalación
-   :END:
 
 Para desinstalar [[https://pypi.org/project/nacal/][nacal]]:
 
