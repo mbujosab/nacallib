@@ -316,6 +316,7 @@ TEXTOS_DE_SALIDA = {
             'indices_de_variables': 'Los índices de las variables deben ser números enteros distintos entre 1 y {}',
             'GS_solo_reales': 'GS es para matrices de números reales: el producto punto de un vector complejo no nulo por sí mismo puede ser cero',
             'opcion_de_normalizada': "La opción de normalizada debe ser 'Columnas' o 'Filas', y se ha indicado {!r}",
+            'en_el_espacio': 'en',
             'lado_derecho_de_otro_orden': 'El lado derecho tiene {} componentes y la matriz de coeficientes tiene {} filas: tienen que coincidir',
             'subespacio_de_numeros': 'Con un Vector v hay que decir qué subespacio se quiere: SubEspacio(Sistema([v])) es el que genera v, y v.espacio_nulo() el de los vectores perpendiculares a v',
             'matriz_de_numeros': 'Una matriz se escribe con una lista por cada fila: para una matriz de una fila escriba Matrix([{0}])',
@@ -408,6 +409,7 @@ TEXTOS_DE_SALIDA = {
             'indices_de_variables': 'The indices of the variables must be distinct integers between 1 and {}',
             'GS_solo_reales': 'GS is for matrices of real numbers: the dot product of a nonzero complex vector with itself can be zero',
             'opcion_de_normalizada': "The option of normalizada must be 'Columnas' or 'Filas', and {!r} was given",
+            'en_el_espacio': 'in',
             'lado_derecho_de_otro_orden': 'The right-hand side has {} components and the coefficient matrix has {} rows: they must match',
             'subespacio_de_numeros': 'With a Vector v you must say which subspace you want: SubEspacio(Sistema([v])) is the one spanned by v, and v.espacio_nulo() the one of the vectors perpendicular to v',
             'matriz_de_numeros': 'A matrix is written with one list per row: for a one-row matrix write Matrix([{0}])',
@@ -4884,6 +4886,18 @@ class SubEspacio:
         que lo crea a partir de un sistema generador"""
         return 'SubEspacio(Sistema([' + ', '.join(repr(v) for v in self.sgen) + ']))'
     
+    def __str__(self):
+        """Texto que escribe print: las ecuaciones paramétricas y las cartesianas
+    
+        Con un subespacio de matrices o de polinomios es el de repr.
+    
+        >>> print(SubEspacio(Sistema([Vector([1,1,0]), Vector([0,1,1])])))
+        { v en R^3 | v = a*(1, 1, 0,) + b*(0, 1, 1,) }  =  { v en R^3 | v1 - v2 + v3 = 0 }
+        """
+        if not (isinstance(self.Rn, int) and all(type(v) is Vector for v in self.sgen)):
+            return repr(self)
+        return str(EAfin(self.sgen, self._vector_nulo()))
+    
     def _repr_html_(self):
         """Construye la representación para el entorno Jupyter Notebook"""
         return html(self.latex())
@@ -5246,6 +5260,32 @@ class EAfin:
         que lo crea a partir de un sistema generador del subespacio y un vector"""
         return 'EAfin(Sistema([' + ', '.join(repr(v) for v in self.S.sgen) + ']), ' + repr(self.v) + ', 1)'
     
+    def __str__(self):
+        """Texto que escribe print: las ecuaciones paramétricas y las cartesianas
+    
+        Con un espacio afín de matrices o de polinomios es el de repr.
+    
+        >>> E = EAfin(Sistema([Vector([1,1,0]), Vector([0,1,1])]), Vector([1,0,0]))
+        >>> print(E)
+        { v en R^3 | v = (0, 0, 1,) + a*(1, 1, 0,) + b*(0, 1, 1,) }  =  { v en R^3 | v1 - v2 + v3 = 1 }
+        """
+        if not (isinstance(self.S.Rn, int) and type(self.v) is Vector):
+            return repr(self)
+        n        = self.S.Rn
+        conjunto = '{ v ' + texto_de_salida('en_el_espacio') + ' R^' + str(n) + ' | '
+        base     = list(self.S.base)
+        letras   = 'abcdefgh' if len(base) <= 8 else ['p' + str(i) for i in range(1, len(base)+1)]
+        sumandos = ([str(self.v)] if not (self.v.es_nulo() and base) else []) \
+                   + [letra + '*' + str(b) for letra, b in zip(letras, base)]
+        parametricas = conjunto + 'v = ' + ' + '.join(sumandos) + ' }'
+        if not self.S.cart.m or self.S.cart.es_nulo():
+            return parametricas + '  =  R^' + str(n)
+        nombres = ['v' + str(i) for i in range(1, n+1)]
+        lado    = self.S.cart*self.v
+        cartesianas = ',  '.join(combinacion_texto((i|self.S.cart).lista, nombres) + ' = ' + str(c)
+                                for i, c in zip(range(1, self.S.cart.m+1), lado.lista))
+        return parametricas + '  =  ' + conjunto + cartesianas + ' }'
+    
     def _repr_html_(self):
         """Construye la representación para el entorno Jupyter Notebook"""
         return html(self.latex())
@@ -5592,6 +5632,10 @@ class Homogenea:
         """Muestra el Espacio Nulo de una matriz en su representación Python"""
         return texto_de_salida('combinaciones') + ' (' + repr(self.sgen) + ')'
     
+    def __str__(self):
+        """Texto que escribe print: el del espacio nulo (un SubEspacio)"""
+        return str(self.enulo) if isinstance(getattr(self, 'enulo', None), SubEspacio) else repr(self)
+    
     def _repr_html_(self):
         """Construye la representación para el entorno Jupyter Notebook"""
         return html(self.latex())
@@ -5671,6 +5715,10 @@ class Interseccion:
     def __repr__(self):
         """Muestra el Espacio Nulo de una matriz en su representación Python"""
         return texto_de_salida('combinaciones') + ' (' + repr(self.sgen) + ')'
+    
+    def __str__(self):
+        """Texto que escribe print: el del espacio nulo (un SubEspacio)"""
+        return str(self.enulo) if isinstance(getattr(self, 'enulo', None), SubEspacio) else repr(self)
     
     def _repr_html_(self):
         """Construye la representación para el entorno Jupyter Notebook"""
@@ -5941,6 +5989,10 @@ class SEL:
             return repr(set())       # sin solución: el conjunto vacío
         return repr(self.solP) + ' + ' + texto_de_salida('combinaciones') + ' (' + repr(self.sgen) + ')'
     
+    def __str__(self):
+        """Texto que escribe print: el del conjunto de soluciones (un EAfin)"""
+        return str(self.eafin) if isinstance(getattr(self, 'eafin', None), EAfin) else repr(self)
+    
     def _repr_html_(self):
         """Construye la representación para el entorno Jupyter Notebook"""
         return html(self.latex())
@@ -6000,6 +6052,29 @@ class CodigoLatex(sympy.Symbol):
     un código ya escrito"""
     def _latex(self, printer):
         return self.name
+
+def combinacion_texto(coeficientes, nombres):
+    """Uso interno: combinación lineal escrita como texto, para print
+
+    >>> combinacion_texto([2, 0, -3, 1], ['x', 'y', 'z', 'w'])
+    '2*x - 3*z + w'
+    >>> combinacion_texto([-1, fracc(1,2)], ['v1', 'v2'])
+    '-v1 + 1/2*v2'
+    """
+    texto = ''
+    for c, nombre in zip(coeficientes, nombres):
+        c = sympy.sympify(c)
+        if es_cero(c):
+            continue
+        if isinstance(c, sympy.Add):
+            negativo, cuerpo = False, '(' + str(c) + ')'
+        elif c.could_extract_minus_sign():
+            negativo, cuerpo = True, str(-c)
+        else:
+            negativo, cuerpo = False, str(c)
+        sumando = nombre if cuerpo == '1' else cuerpo + '*' + nombre
+        texto  += ((' - ' if negativo else ' + ') if texto else ('-' if negativo else '')) + sumando
+    return texto or '0'
 
 def combinacion_tex(coeficientes, nombres, ceros=False):
     r"""Código LaTeX de la combinación lineal de unos vectores o incógnitas

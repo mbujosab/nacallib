@@ -2374,3 +2374,31 @@ def test_SEL_con_un_lado_derecho_de_otro_orden_lo_dice():
     with pytest.raises(ValueError, match='2 filas'):
         SEL(A, Matrix([[1, 2], [3, 4], [5, 6]]))
     assert SEL(A, Matrix([[5, 1], [6, 0]])).solP == Matrix([Vector([-4, fracc(9, 2)]), Vector([-2, fracc(3, 2)])])
+
+
+# ---------------------------------------------------------------------------
+# Versión 0.5.71: print de los subespacios y espacios afines
+# ---------------------------------------------------------------------------
+
+def test_print_de_un_subespacio_y_de_un_espacio_afin_escribe_las_ecuaciones():
+    gen = Sistema([Vector([1, 1, 0]), Vector([0, 1, 1])])
+    S, E = SubEspacio(gen), EAfin(gen, Vector([1, 0, 0]))
+    assert str(S) == '{ v en R^3 | v = a*(1, 1, 0,) + b*(0, 1, 1,) }  =  { v en R^3 | v1 - v2 + v3 = 0 }'
+    assert str(E) == '{ v en R^3 | v = (0, 0, 1,) + a*(1, 1, 0,) + b*(0, 1, 1,) }  =  { v en R^3 | v1 - v2 + v3 = 1 }'
+    assert repr(S) == 'SubEspacio(Sistema([Vector([1, 1, 0]), Vector([0, 1, 1])]))'      # repr no cambia
+    assert str(SubEspacio(I(2).sis())).endswith('=  R^2')
+    assert str(SubEspacio(Sistema([V0(2)]))) == '{ v en R^2 | v = (0, 0,) }  =  { v en R^2 | v1 = 0,  v2 = 0 }'
+    k = sympy.symbols('k')
+    assert '(-k - 1)*v1 + v2 = 0' in str(SubEspacio(Sistema([Vector([1, k + 1])])))
+
+
+def test_print_de_SEL_y_Homogenea_es_el_de_su_conjunto():
+    A = Matrix([[1, 2, 0], [2, 4, 1]])
+    assert str(SEL(A, Vector([1, 3]))) == str(A.sel(Vector([1, 3])))
+    assert str(Homogenea(A)) == str(A.espacio_nulo())
+    assert str(SEL(Matrix([[1, 1], [1, 1]]), Vector([1, 2]))) == 'set()'             # sin solución
+
+
+def test_print_con_matrices_o_polinomios_es_el_de_repr():
+    for S in (SubEspacio(Sistema([Polinomio([1, 2])])), SubEspacio(Sistema([Matrix([[1, 2], [3, 4]])]))):
+        assert str(S) == repr(S)
